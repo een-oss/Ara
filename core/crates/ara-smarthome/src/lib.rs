@@ -26,12 +26,18 @@
 //! **Local network, not the public internet:** unlike API Hub (`ara-cloud`,
 //! https-only, no exceptions), a typical self-hosted Home Assistant
 //! instance on a home LAN runs over plain `http://`, with no public
-//! certificate to present. Requiring https here would make this simply not
-//! work for most real installs, so [`validate_base_url`] accepts either
-//! scheme — but still rejects anything that is not actually a network host
-//! (no `javascript:`/`file:`/etc., no embedded credentials, no query
-//! string), and callers should still warn the user that an unencrypted LAN
-//! connection carries the token in the clear on that network segment.
+//! certificate to present. Requiring https *everywhere* would make this
+//! simply not work for most real installs. But the long-lived access token
+//! travels as a `Bearer` header, so over plain http it is exposed to every
+//! network on the path — acceptable only when the path is the user's own
+//! LAN. [`validate_base_url`] therefore accepts `http://` only for hosts
+//! that are by construction local (private/loopback/link-local IPs, `.local`
+//! mDNS names, single-label LAN hostnames like `homeassistant`) and
+//! requires `https://` for anything reachable over the public internet.
+//! Every form of URL that is not a network host is still rejected (no
+//! `javascript:`/`file:`/etc., no embedded credentials, no query string),
+//! and the UI still warns next to an `http://` URL that the connection is
+//! unencrypted within the local network.
 
 use ara_core_api::{AraError, AraResult};
 use serde::{Deserialize, Serialize};
@@ -49,19 +55,64 @@ pub struct EntityState {
 
 /// Validates a Home Assistant base URL: `http://` or `https://`, a real
 /// host, no embedded credentials, no query/fragment — the same shape of
-/// check `ara-cloud::validate_base_url` does, minus the https-only rule
-/// (see module docs for why).
+/// check `ara-cloud::validate_base_url` does. The https-only rule is
+/// relaxed for `http://` *only* when the host is provably on the local
+/// network (see [`is_lan_host`]); a public host over plain http would leak
+/// the access token to every network on the path, so it is refused.
 pub fn validate_base_url(url: &str) -> AraResult<String> {
     let u = url.trim().trim_end_matches('/');
-    let rest = u
-        .strip_prefix("https://")
-        .or_else(|| u.strip_prefix("http://"))
-        .ok_or_else(|| AraError::InvalidInput("URL must be http:// or https://".into()))?;
+    let (scheme, rest) = match u.strip_prefix("https://") {
+        Some(r) => ("https", r),
+        None => u
+            .strip_prefix("http://")
+            .map(|r| ("http", r))
+            .ok_or_else(|| AraError::InvalidInput("URL must be http:// or https://".into()))?,
+    };
     let host = rest.split('/').next().unwrap_or("");
     if host.is_empty() || host.contains('@') || u.contains('?') || u.contains('#') {
         return Err(AraError::InvalidInput("invalid Home Assistant URL".into()));
     }
+    if scheme == "http" && !is_lan_host(host) {
+        return Err(AraError::InvalidInput(
+            "http is only allowed for Home Assistant on your local network; use https for a remote host".into(),
+        ));
+    }
     Ok(u.to_string())
+}
+
+/// True when `host` (with optional `:port`) can only resolve to a machine
+/// on the user's own network: a private/loopback/link-local IP address, a
+/// `.local` mDNS name, `localhost`, or a single-label hostname like
+/// `homeassistant` (no dots — such a name can only resolve via mDNS/LLMNR
+/// or the LAN's own DNS search domain). Anything else — a public IP or a
+/// multi-label public DNS name — must be reached over https.
+fn is_lan_host(host: &str) -> bool {
+    let h = host_only(host);
+    if h.is_empty() {
+        return false;
+    }
+    if h.eq_ignore_ascii_case("localhost") || h.ends_with(".local") || !h.contains('.') {
+        return true;
+    }
+    match h.parse::<std::net::IpAddr>() {
+        Ok(std::net::IpAddr::V4(v4)) => v4.is_private() || v4.is_loopback() || v4.is_link_local(),
+        Ok(std::net::IpAddr::V6(v6)) => {
+            v6.is_loopback() || v6.is_unique_local() || v6.is_unicast_link_local()
+        }
+        Err(_) => false,
+    }
+}
+
+/// Strips an optional `:port` (and the brackets around a literal IPv6
+/// address) so the address checks above see the bare host.
+fn host_only(host_port: &str) -> &str {
+    if let Some(rest) = host_port.strip_prefix('[') {
+        return rest.split(']').next().unwrap_or("");
+    }
+    match host_port.rsplit_once(':') {
+        Some((h, p)) if !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit()) => h,
+        _ => host_port,
+    }
 }
 
 fn agent() -> ureq::Agent {
@@ -201,6 +252,40 @@ mod tests {
         for bad in ["ftp://x", "https://", "https://u:p@x.com", "http://x.com?a=b", "javascript:alert(1)"] {
             assert!(validate_base_url(bad).is_err(), "{bad}");
         }
+    }
+
+    // Plain http leaks the Bearer token to every network on the path, so it
+    // is accepted only where there is no path but the user's own LAN.
+    #[test]
+    fn http_is_limited_to_local_network_hosts() {
+        // Local: allowed over http.
+        for local in [
+            "http://homeassistant:8123",
+            "http://homeassistant.local:8123",
+            "http://localhost:8123",
+            "http://192.168.1.20:8123",
+            "http://10.0.0.5",
+            "http://172.16.4.2",
+            "http://127.0.0.1:8123",
+            "http://169.254.1.1",
+            "http://[fe80::1]:8123",
+            "http://[fd00::1]",
+        ] {
+            assert!(validate_base_url(local).is_ok(), "{local}");
+        }
+        // Public over http: refused — the token would cross the internet in
+        // the clear. The same hosts are fine over https.
+        for remote in [
+            "http://ha.example.com",
+            "http://8.8.8.8:8123",
+            "http://1.1.1.1",
+        ] {
+            let err = validate_base_url(remote).unwrap_err().to_string();
+            assert!(err.contains("local network"), "{remote}: {err}");
+            assert!(validate_base_url(&remote.replacen("http://", "https://", 1)).is_ok());
+        }
+        // 172.15 is outside 172.16/12, so it is a public address.
+        assert!(validate_base_url("http://172.15.0.1").is_err());
     }
 
     #[test]

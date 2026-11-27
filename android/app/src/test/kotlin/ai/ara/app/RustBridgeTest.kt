@@ -53,7 +53,7 @@ class RustBridgeTest {
     @Test
     fun araCoreWorksAcrossTheBridge() {
         val dir = java.nio.file.Files.createTempDirectory("ara").toString()
-        val core = AraCore(dir)
+        val core = AraCore(dir, null)
         val models = core.models("{}", "automatic", "ar", "software_engineer")
         assertTrue(models, models.contains("qwen2.5-coder-1.5b-instruct-q4_k_m"))
         val id = core.createConversation("اختبار", "security")
@@ -76,7 +76,7 @@ class RustBridgeTest {
 
     @Test
     fun documentsSearchAndMemoryAcrossTheBridge() {
-        val core = AraCore(java.nio.file.Files.createTempDirectory("ara").toString())
+        val core = AraCore(java.nio.file.Files.createTempDirectory("ara").toString(), null)
         core.importDocument("ملاحظات.txt", "موعد الدكتور يوم الأحد\nالمفتاح مع أحمد".toByteArray())
         val hits = core.searchDocuments("احمد")
         assertTrue(hits, hits.contains("ملاحظات.txt") && hits.contains("\"line\":2"))
@@ -91,7 +91,7 @@ class RustBridgeTest {
 
     @Test
     fun apiHubEnforcesConsent() {
-        val core = AraCore(java.nio.file.Files.createTempDirectory("ara").toString())
+        val core = AraCore(java.nio.file.Files.createTempDirectory("ara").toString(), null)
         core.saveProvider("""{"id":"kimi","name":"Kimi","base_url":"https://api.moonshot.ai/v1","model":"kimi-k3"}""")
         try {
             core.useCloudModel("kimi", "sk-test-0000000000000")
@@ -106,7 +106,7 @@ class RustBridgeTest {
 
     @Test
     fun missionsAndSecurityAcrossTheBridge() {
-        val core = AraCore(java.nio.file.Files.createTempDirectory("ara").toString())
+        val core = AraCore(java.nio.file.Files.createTempDirectory("ara").toString(), null)
         val m = core.createMission("راجع الملفات", "analyst", 10u, 60u)
         assertTrue(m, m.contains("\"status\":\"running\""))
         try {

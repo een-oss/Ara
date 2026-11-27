@@ -4,7 +4,12 @@
 //! Layout under the store root (app-private storage on Android):
 //! - `<id>.gguf`       verified, installed model
 //! - `<id>.gguf.part`  in-progress download (resumed with HTTP Range)
-//! - `<id>.lock`       exclusive lock while a download runs (create_new)
+//! - `<id>.lock`       exclusively flock'ed while a download runs
+//!
+//! The lock is a real OS file lock, not just a marker file: when the app is
+//! killed mid-download (crash, force-stop, OOM) the OS releases the lock,
+//! so the leftover `.lock` file never blocks the next attempt — before this,
+//! one crash left "download already in progress" forever for that model.
 //!
 //! A model file only gets its final name after its checksum matched, so an
 //! installed file is never partial. Catalog entries without a checksum are
@@ -14,7 +19,7 @@ use ara_core_api::{AraError, AraResult, CancellationToken};
 use ara_model_registry::ModelSpec;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
-use std::fs::{self, File, OpenOptions};
+use std::fs::{self, File, OpenOptions, TryLockError};
 use std::io::{Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -63,11 +68,17 @@ pub struct ModelStore {
     allow_http: bool,
 }
 
-/// Releases the per-model lock file on drop.
-struct LockGuard(PathBuf);
+/// Releases the per-model lock on drop: the OS flock first, then the file
+/// itself. Holding the [File] for the guard's lifetime is what keeps the
+/// lock held — closing the descriptor would release it immediately.
+struct LockGuard {
+    file: File,
+    path: PathBuf,
+}
 impl Drop for LockGuard {
     fn drop(&mut self) {
-        let _ = fs::remove_file(&self.0);
+        let _ = self.file.unlock();
+        let _ = fs::remove_file(&self.path);
     }
 }
 
@@ -100,6 +111,23 @@ impl ModelStore {
     }
     fn lock_path(&self, id: &str) -> PathBuf {
         self.root.join(format!("{id}.lock"))
+    }
+
+    /// Tries to take the model's download lock: an exclusive `flock` on the
+    /// `<id>.lock` file. `Ok(None)` means another live process or thread is
+    /// downloading this model right now. A `.lock` file left behind by a
+    /// dead process holds no flock, so it is simply re-acquired here — which
+    /// is exactly the crash-recovery this exists for. `flock` conflicts even
+    /// between two independent opens in the same process (it is per open
+    /// file description), so a double-tap in one app instance is caught too.
+    fn try_acquire_lock(&self, id: &str) -> AraResult<Option<LockGuard>> {
+        let path = self.lock_path(id);
+        let file = OpenOptions::new().write(true).create(true).open(&path)?;
+        match file.try_lock() {
+            Ok(()) => Ok(Some(LockGuard { file, path })),
+            Err(TryLockError::WouldBlock) => Ok(None),
+            Err(TryLockError::Error(e)) => Err(e.into()),
+        }
     }
 
     pub fn state(&self, spec: &ModelSpec) -> InstallState {
@@ -177,13 +205,11 @@ impl ModelStore {
         if final_path.is_file() {
             return Ok(final_path);
         }
-        let lock = self.lock_path(&spec.id);
-        OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .open(&lock)
-            .map_err(|_| AraError::InvalidInput("download already in progress".into()))?;
-        let _guard = LockGuard(lock);
+        let Some(_guard) = self.try_acquire_lock(&spec.id)? else {
+            return Err(AraError::InvalidInput(
+                "download already in progress".into(),
+            ));
+        };
 
         let part = self.part_path(&spec.id);
         let mut have = fs::metadata(&part).map(|m| m.len()).unwrap_or(0);
@@ -306,7 +332,9 @@ impl ModelStore {
         if in_use {
             return Err(AraError::InvalidInput("model is currently loaded".into()));
         }
-        if self.lock_path(id).exists() {
+        // A live download owns the flock; a stale `.lock` file from a killed
+        // process holds nothing and must not block deletion.
+        if self.try_acquire_lock(id)?.is_none() {
             return Err(AraError::InvalidInput("download in progress".into()));
         }
         for p in [self.model_path(id), self.part_path(id)] {
@@ -502,13 +530,6 @@ mod tests {
             .is_err());
 
         let s = spec_for(&url, &d);
-        fs::write(store.lock_path("m"), b"").unwrap();
-        let err = store
-            .download(&s, &policy(), &CancellationToken::new(), &mut |_| {})
-            .unwrap_err();
-        assert!(err.to_string().contains("already in progress"));
-        fs::remove_file(store.lock_path("m")).unwrap();
-
         let capped = StoragePolicy {
             max_total_bytes: Some(1000),
             min_free_after_bytes: 0,
@@ -538,6 +559,52 @@ mod tests {
         assert_eq!(err, AraError::Cancelled);
         assert!(matches!(store.state(&s), InstallState::Partial { .. }));
         assert!(!store.lock_path("m").exists(), "lock released");
+        // And the very next attempt is not blocked by what was left behind.
+        store
+            .download(&s, &policy(), &CancellationToken::new(), &mut |_| {})
+            .unwrap();
+        assert_eq!(store.state(&s), InstallState::Installed);
+    }
+
+    #[test]
+    fn stale_lock_file_from_a_crash_does_not_block_the_download() {
+        // Simulates an app kill mid-download: the `.lock` file is left on
+        // disk but no process holds its flock, so the next attempt must
+        // proceed — before OS locks this failed "already in progress"
+        // forever and the model could never be downloaded again.
+        let d = data();
+        let (url, _) = serve(d.clone(), None, true);
+        let dir = tempfile::tempdir().unwrap();
+        let store = ModelStore::open_test(dir.path());
+        let s = spec_for(&url, &d);
+        fs::write(store.lock_path("m"), b"").unwrap();
+        store
+            .download(&s, &policy(), &CancellationToken::new(), &mut |_| {})
+            .unwrap();
+        assert_eq!(store.state(&s), InstallState::Installed);
+    }
+
+    #[test]
+    fn a_live_lock_still_blocks_a_second_download_of_the_same_model() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = ModelStore::open_test(dir.path());
+        let held = store
+            .try_acquire_lock("m")
+            .unwrap()
+            .expect("first acquisition succeeds");
+        assert!(
+            store.try_acquire_lock("m").unwrap().is_none(),
+            "a held flock blocks, even in the same process"
+        );
+        assert!(
+            store.delete("m", false).is_err(),
+            "delete refuses while a live download holds the lock"
+        );
+        drop(held);
+        assert!(
+            store.try_acquire_lock("m").unwrap().is_some(),
+            "dropping the guard frees the model again"
+        );
     }
 
     #[test]

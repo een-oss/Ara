@@ -1,18 +1,20 @@
-//! Local conversation storage: one JSON file per conversation in app-private
+//! Local conversation storage: one file per conversation in app-private
 //! storage, written atomically (tmp + rename). Never uploaded. A SQLite store
 //! with full-text search replaces this in the search stage (G5); the API stays.
 //!
 //! **Encryption at rest (T1.8, ADR-018):** `open_with_key` makes every
 //! conversation file AES-256-GCM-sealed on disk (`ara_crypto::seal`/`open`).
-//! `open` (no key) keeps the original plaintext behaviour unchanged — a
-//! caller that does not opt in sees no behaviour change at all. The two
-//! modes are *not* interchangeable on the same directory: an encrypted
-//! store cannot read plaintext files or vice versa (by design — silently
-//! treating one as the other would be a worse failure than a clear error).
-//! Still TODO: `ara-ffi` wires a *real* Keystore-unwrapped key through from
-//! Kotlin before this is used for real — today nothing calls
-//! `open_with_key` outside this module's own tests, same honesty as
-//! `NetworkPolicy`'s `TODO(T1.7)` in `ara-cloud`.
+//! The Android app always opens the store this way: Kotlin generates a
+//! 256-bit DEK once, keeps it wrapped by an Android-Keystore-held KEK in
+//! `KeyVault`, and passes the unwrapped DEK to `AraCore::new` on every start.
+//! Plaintext files left by an install from before this wiring are sealed in
+//! place by [`ConversationStore::seal_plaintext_files`] during that first
+//! keyed open, so history survives the upgrade instead of being stranded.
+//! `open` (no key) keeps the original plaintext behaviour for hosts that do
+//! not opt in (unit tests, CLI). The two modes are *not* interchangeable on
+//! the same directory: an encrypted store cannot read plaintext files or
+//! vice versa (by design — silently treating one as the other would be a
+//! worse failure than a clear error).
 
 use ara_core_api::{AraError, AraResult};
 use ara_inference::ChatMessage;
@@ -84,6 +86,45 @@ impl ConversationStore {
             dir,
             key: Some(key),
         })
+    }
+
+    /// One-time migration for installs that predate the keyed open (T1.8):
+    /// seals every *plaintext* conversation file in `dir` with `key`, in
+    /// place, one atomic tmp+rename per file. Files already sealed with this
+    /// key are skipped, and files readable as neither (corrupt, foreign) are
+    /// left alone — `list` skips those anyway, so deleting them here would
+    /// only destroy a recovery chance. Returns how many files were sealed.
+    ///
+    /// Detection is unambiguous in practice: a plaintext file starts with
+    /// the JSON byte `{`, which fails `ara_crypto::open`'s format-version
+    /// check outright, and a sealed blob is random binary that never parses
+    /// as a `Conversation` JSON document.
+    pub fn seal_plaintext_files(dir: &Path, key: &ara_crypto::Key) -> AraResult<usize> {
+        let mut sealed = 0;
+        if !dir.is_dir() {
+            return Ok(0);
+        }
+        for e in fs::read_dir(dir)? {
+            let p = e?.path();
+            if p.extension().and_then(|x| x.to_str()) != Some("json") {
+                continue;
+            }
+            let Ok(bytes) = fs::read(&p) else {
+                continue;
+            };
+            if ara_crypto::open(key, &bytes).is_ok() {
+                continue; // already sealed with this key
+            }
+            if serde_json::from_slice::<Conversation>(&bytes).is_err() {
+                continue; // not a plaintext conversation — leave it
+            }
+            let blob = ara_crypto::seal(key, &bytes)?;
+            let tmp = p.with_extension("json.tmp");
+            fs::write(&tmp, blob)?;
+            fs::rename(&tmp, &p)?;
+            sealed += 1;
+        }
+        Ok(sealed)
     }
 
     fn path(&self, id: &str) -> PathBuf {
@@ -288,6 +329,47 @@ mod tests {
         assert!(
             encrypted.get(&c.id).is_err(),
             "a plaintext file must not be misread as a valid encrypted one"
+        );
+    }
+
+    // T1.8 migration: a pre-encryption install's plaintext files are sealed
+    // in place and stay fully readable; already-sealed and corrupt files are
+    // left untouched.
+    #[test]
+    fn seal_plaintext_files_migrates_only_what_needs_it() {
+        let d = tempfile::tempdir().unwrap();
+        let plain = ConversationStore::open(d.path()).unwrap();
+        let c = plain.create_t("قبل التشفير").unwrap();
+        plain
+            .append(&c.id, &[ChatMessage::new(Role::User, "محادثة قديمة")])
+            .unwrap();
+        fs::write(d.path().join("broken.json"), b"{not json").unwrap();
+
+        let key = ara_crypto::generate_key().unwrap();
+        assert_eq!(
+            ConversationStore::seal_plaintext_files(d.path(), &key).unwrap(),
+            1,
+            "only the one real plaintext conversation is sealed"
+        );
+
+        let on_disk = fs::read(d.path().join(format!("{}.json", c.id))).unwrap();
+        assert!(!String::from_utf8_lossy(&on_disk).contains("محادثة قديمة"));
+
+        let keyed = ConversationStore::open_with_key(d.path(), key).unwrap();
+        let got = keyed.get(&c.id).unwrap();
+        assert_eq!(got.title, "قبل التشفير");
+        assert_eq!(got.messages.len(), 1);
+        assert_eq!(keyed.list().unwrap().len(), 1, "broken.json stays skipped");
+
+        // Idempotent: a second migration pass seals nothing.
+        assert_eq!(
+            ConversationStore::seal_plaintext_files(d.path(), &key).unwrap(),
+            0
+        );
+        // The corrupt file was never touched.
+        assert_eq!(
+            fs::read(d.path().join("broken.json")).unwrap(),
+            b"{not json"
         );
     }
 }

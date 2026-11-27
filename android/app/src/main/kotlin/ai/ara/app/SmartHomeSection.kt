@@ -109,6 +109,15 @@ fun SmartHomeSection(bridge: CoreBridge) {
                     placeholder = { Text("http://homeassistant.local:8123") },
                     singleLine = true,
                 )
+                // http is accepted only for a hub on the user's own LAN (the
+                // Rust side refuses anything else) — say so plainly here.
+                if (baseUrl.trim().startsWith("http://")) {
+                    Text(
+                        stringResource(R.string.smarthome_http_warning),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 OutlinedTextField(
                     token, { token = it }, Modifier.fillMaxWidth(),
                     label = { Text(stringResource(R.string.smarthome_token)) },

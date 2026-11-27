@@ -211,4 +211,14 @@
     <string name="startup_error_title">آرا معرفتش تبدأ</string>
     <string name="startup_error_retry">جرّب تاني</string>
     <string name="copy">نسخ</string>
+
+    <string name="tab_more">المزيد</string>
+    <string name="more_skills_subtitle">المهارات والأنماط المتخصصة</string>
+    <string name="more_security_subtitle">فحص الأمان وسجل الخصوصية</string>
+    <string name="more_settings_subtitle">التخزين والخصوصية والمظهر</string>
+    <string name="theme_title">المظهر</string>
+    <string name="theme_system">تلقائي (النظام)</string>
+    <string name="theme_light">فاتح</string>
+    <string name="theme_dark">داكن</string>
+    <string name="smarthome_http_warning">اتصال غير مشفر — مقبول فقط داخل شبكتك المحلية.</string>
 </resources>

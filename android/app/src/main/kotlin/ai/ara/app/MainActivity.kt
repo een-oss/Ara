@@ -87,7 +87,8 @@ class MainActivity : ComponentActivity() {
         // starts fresh rather than re-surfacing an old crash forever.
         val lastCrash = CrashReporter.read(this)
         setContent {
-            AraTheme {
+            var themeMode by remember { mutableStateOf(readThemeModePref(this@MainActivity)) }
+            AraTheme(themeMode) {
                 var bridge by remember { mutableStateOf<CoreBridge?>(null) }
                 var startupError by remember { mutableStateOf<String?>(lastCrash) }
                 var retry by remember { mutableIntStateOf(0) }
@@ -128,7 +129,15 @@ class MainActivity : ComponentActivity() {
                             )
                         }
                     }
-                    else -> AraApp(b, prefillText)
+                    else -> AraApp(
+                        b,
+                        prefillText,
+                        themeMode = themeMode,
+                        onThemeModeChange = {
+                            themeMode = it
+                            writeThemeModePref(this@MainActivity, it)
+                        },
+                    )
                 }
             }
         }
@@ -255,24 +264,44 @@ private val AraShapes = androidx.compose.material3.Shapes(
 )
 
 @Composable
-fun AraTheme(content: @Composable () -> Unit) {
+fun AraTheme(mode: ThemeMode = ThemeMode.System, content: @Composable () -> Unit) {
     // Fixed brand palette: dynamic (wallpaper) color is intentionally off.
-    val scheme = if (isSystemInDarkTheme()) AraDark else AraLight
-    MaterialTheme(colorScheme = scheme, shapes = AraShapes, content = content)
+    val dark = when (mode) {
+        ThemeMode.System -> isSystemInDarkTheme()
+        ThemeMode.Light -> false
+        ThemeMode.Dark -> true
+    }
+    MaterialTheme(colorScheme = if (dark) AraDark else AraLight, shapes = AraShapes, content = content)
 }
 
-private enum class Tab(val label: Int, val icon: Int) {
+/** Every destination in the app. Only [primary] entries show in the bottom
+ *  bar — seven items there were unreadably cramped, so the three secondary
+ *  screens live behind [More] (a real menu with labelled rows) instead. */
+enum class Tab(val label: Int, val icon: Int) {
     Chat(R.string.tab_chat, R.drawable.ic_tab_chat),
     Files(R.string.tab_files, R.drawable.ic_tab_files),
     Models(R.string.tab_models, R.drawable.ic_tab_models),
     Missions(R.string.tab_missions, R.drawable.ic_tab_missions),
+    More(R.string.tab_more, R.drawable.ic_tab_more),
     Skills(R.string.tab_skills, R.drawable.ic_tab_skills),
     Security(R.string.tab_security, R.drawable.ic_tab_security),
-    Settings(R.string.tab_settings, R.drawable.ic_tab_settings),
+    Settings(R.string.tab_settings, R.drawable.ic_tab_settings);
+
+    companion object {
+        /** Bottom-bar destinations, in display order. */
+        val primary = listOf(Chat, Files, Models, Missions, More)
+        /** Destinations reachable from the More menu. */
+        val secondary = listOf(Skills, Security, Settings)
+    }
 }
 
 @Composable
-private fun AraApp(bridge: CoreBridge, prefillText: String? = null) {
+private fun AraApp(
+    bridge: CoreBridge,
+    prefillText: String? = null,
+    themeMode: ThemeMode = ThemeMode.System,
+    onThemeModeChange: (ThemeMode) -> Unit = {},
+) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     val ctx = LocalContext.current
     val notifLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
@@ -301,10 +330,14 @@ private fun AraApp(bridge: CoreBridge, prefillText: String? = null) {
         Scaffold(
             bottomBar = {
                 NavigationBar {
-                    Tab.entries.forEachIndexed { i, t ->
+                    val current = Tab.entries[tab]
+                    Tab.primary.forEach { t ->
                         NavigationBarItem(
-                            selected = tab == i,
-                            onClick = { tab = i },
+                            // More stays highlighted while one of its child
+                            // screens is open, so the bar never shows "nothing
+                            // selected" on a secondary screen.
+                            selected = current == t || (t == Tab.More && current in Tab.secondary),
+                            onClick = { tab = t.ordinal },
                             icon = { Icon(painterResource(t.icon), contentDescription = null) },
                             label = { Text(stringResource(t.label)) },
                         )
@@ -330,6 +363,7 @@ private fun AraApp(bridge: CoreBridge, prefillText: String? = null) {
                         Tab.Files -> FilesScreen(bridge)
                         Tab.Models -> ModelsScreen(bridge)
                         Tab.Missions -> MissionsScreen(bridge)
+                        Tab.More -> MoreScreen(onOpen = { tab = it.ordinal })
                         Tab.Skills -> SkillsScreen(bridge)
                         Tab.Security -> SecurityScreen(bridge)
                         Tab.Settings -> SettingsScreen(
@@ -338,6 +372,8 @@ private fun AraApp(bridge: CoreBridge, prefillText: String? = null) {
                             onReduceMotionChange = { reduceMotionPref = it; writeReduceMotionPref(ctx, it) },
                             speakReplies = speakRepliesPref,
                             onSpeakRepliesChange = { speakRepliesPref = it; writeSpeakRepliesPref(ctx, it) },
+                            themeMode = themeMode,
+                            onThemeModeChange = onThemeModeChange,
                         )
                     }
                 }

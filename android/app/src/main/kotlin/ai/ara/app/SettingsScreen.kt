@@ -42,6 +42,8 @@ fun SettingsScreen(
     onReduceMotionChange: (Boolean) -> Unit,
     speakReplies: Boolean,
     onSpeakRepliesChange: (Boolean) -> Unit,
+    themeMode: ThemeMode = ThemeMode.System,
+    onThemeModeChange: (ThemeMode) -> Unit = {},
 ) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -61,6 +63,26 @@ fun SettingsScreen(
                 style = MaterialTheme.typography.headlineSmall,
                 modifier = Modifier.padding(top = 16.dp),
             )
+        }
+        item {
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.theme_title), style = MaterialTheme.typography.titleMedium)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf(
+                            ThemeMode.System to R.string.theme_system,
+                            ThemeMode.Light to R.string.theme_light,
+                            ThemeMode.Dark to R.string.theme_dark,
+                        ).forEach { (mode, label) ->
+                            FilterChip(
+                                selected = themeMode == mode,
+                                onClick = { onThemeModeChange(mode) },
+                                label = { Text(stringResource(label)) },
+                            )
+                        }
+                    }
+                }
+            }
         }
         storage?.let { st ->
             item {

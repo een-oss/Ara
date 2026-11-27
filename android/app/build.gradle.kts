@@ -49,7 +49,13 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            // R8 shrinking + obfuscation (was disabled). The keep rules the
+            // app itself needs live in proguard-rules.pro (JNA/UniFFI reach
+            // code reflectively); Compose, androidx and Kotlin coroutines
+            // ship their own consumer rules inside their AARs.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
     compileOptions {
@@ -148,7 +154,7 @@ if (skipRust) {
                     """
                     package uniffi.ara_ffi
                     private const val MSG = "Ara core is not built. Rebuild with the full Rust toolchain (see README) — this build was produced with -Para.skipRust=true."
-                    class AraCore(@Suppress("UNUSED_PARAMETER") dataDir: String) { init { throw UnsatisfiedLinkError(MSG) } }
+                    class AraCore(@Suppress("UNUSED_PARAMETER") dataDir: String, @Suppress("UNUSED_PARAMETER") conversationKey: ByteArray?) { init { throw UnsatisfiedLinkError(MSG) } }
                     class CancelHandle { fun cancel() = Unit }
                     interface ProgressListener { fun onProgress(done: ULong, total: ULong) }
                     interface TextListener { fun onText(text: String) }

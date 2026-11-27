@@ -23,12 +23,32 @@ val LocalReduceMotion = compositionLocalOf { false }
 
 private const val PREFS = "ara_ui_prefs"
 private const val KEY_REDUCE_MOTION = "reduce_motion"
+private const val KEY_THEME_MODE = "theme_mode"
 
 fun readReduceMotionPref(ctx: Context): Boolean =
     ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_REDUCE_MOTION, false)
 
 fun writeReduceMotionPref(ctx: Context, value: Boolean) {
     ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_REDUCE_MOTION, value).apply()
+}
+
+/** User-chosen appearance: follow the system (default) or force light/dark. */
+enum class ThemeMode { System, Light, Dark }
+
+fun readThemeModePref(ctx: Context): ThemeMode =
+    when (ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_THEME_MODE, null)) {
+        "light" -> ThemeMode.Light
+        "dark" -> ThemeMode.Dark
+        else -> ThemeMode.System
+    }
+
+fun writeThemeModePref(ctx: Context, mode: ThemeMode) {
+    val v = when (mode) {
+        ThemeMode.Light -> "light"
+        ThemeMode.Dark -> "dark"
+        ThemeMode.System -> "system"
+    }
+    ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_THEME_MODE, v).apply()
 }
 
 @Composable

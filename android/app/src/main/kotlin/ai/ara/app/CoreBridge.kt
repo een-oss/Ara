@@ -6,6 +6,8 @@ import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
 import android.provider.OpenableColumns
+import android.util.Base64
+import java.security.SecureRandom
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -25,9 +27,38 @@ import uniffi.ara_ffi.TextListener
 @SuppressLint("StaticFieldLeak") // the singleton only ever holds applicationContext (below), never an Activity
 class CoreBridge private constructor(private val context: Context) {
 
-    val core: AraCore = AraCore(context.filesDir.resolve("ara").path)
+    val core: AraCore = AraCore(context.filesDir.resolve("ara").path, conversationKey(context))
+
+    /**
+     * The 32-byte data-encryption key for the on-disk conversation store
+     * (T1.8/ADR-018). Generated once, stored wrapped by the same Android
+     * Keystore KEK [KeyVault] uses for API keys — the raw key never touches
+     * disk — and handed to the Rust core on every start, which seals the
+     * conversation files with it (migrating any plaintext files a
+     * pre-encryption install left behind).
+     *
+     * If the wrapped key exists but can no longer be decrypted (Keystore
+     * key invalidated, e.g. after a device lock change) we fail loudly
+     * instead of silently generating a fresh key: a fresh key would make
+     * every existing conversation permanently unreadable while the app
+     * looked merely "empty", which is a much worse failure to discover.
+     */
+    private fun conversationKey(context: Context): ByteArray {
+        val vault = KeyVault(context)
+        vault.get(DEK_ID)?.let { return Base64.decode(it, Base64.NO_WRAP) }
+        check(!vault.has(DEK_ID)) {
+            "The conversation encryption key is stored but can no longer be decrypted " +
+                "(the Android Keystore key was invalidated). Existing conversations cannot " +
+                "be recovered without it; refusing to silently start over with a new key."
+        }
+        val dek = ByteArray(32)
+        SecureRandom().nextBytes(dek)
+        vault.put(DEK_ID, Base64.encodeToString(dek, Base64.NO_WRAP))
+        return dek
+    }
 
     companion object {
+        private const val DEK_ID = "conversation_dek"
         @Volatile private var instance: CoreBridge? = null
         fun get(context: Context): CoreBridge =
             instance ?: synchronized(this) {

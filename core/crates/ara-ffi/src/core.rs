@@ -288,8 +288,15 @@ impl AraCore {
 
 #[uniffi::export]
 impl AraCore {
+    /// `conversation_key` (T1.8, ADR-018): the 32-byte data-encryption key
+    /// the host already unwrapped from its own hardware-backed storage
+    /// (Android: `KeyVault`'s Keystore KEK). `Some` opens the conversation
+    /// store AES-256-GCM-sealed and first seals any plaintext files a
+    /// pre-encryption install left behind, in place, so history survives
+    /// the upgrade. `None` keeps the store plaintext — unit tests and
+    /// non-Android hosts only.
     #[uniffi::constructor]
-    pub fn new(data_dir: String) -> Result<Arc<Self>, FfiError> {
+    pub fn new(data_dir: String, conversation_key: Option<Vec<u8>>) -> Result<Arc<Self>, FfiError> {
         let home = PathBuf::from(data_dir);
         std::fs::create_dir_all(&home).map_err(AraError::from)?;
         let tools = ToolRegistry::with_builtins();
@@ -297,10 +304,21 @@ impl AraCore {
         for s in &skills {
             skills::validate_skill(s, &tools)?;
         }
+        let conversations_dir = home.join("conversations");
+        let conversations = match conversation_key {
+            Some(bytes) => {
+                let key: ara_crypto::Key = bytes.as_slice().try_into().map_err(|_| {
+                    AraError::InvalidInput("conversation key must be 32 bytes".into())
+                })?;
+                ConversationStore::seal_plaintext_files(&conversations_dir, &key)?;
+                ConversationStore::open_with_key(conversations_dir, key)?
+            }
+            None => ConversationStore::open(conversations_dir)?,
+        };
         Ok(Arc::new(Self {
             registry: ModelRegistry::from_json(CATALOG)?,
             store: ModelStore::open(home.join("models"))?,
-            conversations: ConversationStore::open(home.join("conversations"))?,
+            conversations,
             grants: Mutex::new(read_json(&home.join("permissions.json"))),
             settings: Mutex::new(read_json(&home.join("settings.json"))),
             model: Mutex::new(None),
@@ -1366,10 +1384,53 @@ mod tests {
         }
     }
 
+    // T1.8 wiring: with a key, everything under conversations/ is sealed on
+    // disk, files from a pre-encryption plaintext install are migrated in
+    // place and stay readable, and a bad-length key is rejected outright.
+    #[test]
+    fn keyed_core_seals_conversations_and_migrates_plaintext_ones() {
+        let d = tempfile::tempdir().unwrap();
+        let home = d.path().to_string_lossy().to_string();
+        let conv_dir = d.path().join("conversations");
+
+        // Pre-encryption install: plaintext file on disk.
+        let core = AraCore::new(home.clone(), None).unwrap();
+        let id = core
+            .create_conversation("سرية".into(), "general".into())
+            .unwrap();
+        let file = conv_dir.join(format!("{id}.json"));
+        assert!(String::from_utf8_lossy(&std::fs::read(&file).unwrap()).contains("سرية"));
+        drop(core);
+
+        // First keyed open: the old file is sealed in place, still readable.
+        let key = ara_crypto::generate_key().unwrap();
+        let core = AraCore::new(home.clone(), Some(key.to_vec())).unwrap();
+        let conv: serde_json::Value =
+            serde_json::from_str(&core.conversation(id.clone()).unwrap()).unwrap();
+        assert_eq!(conv["title"], "سرية");
+        assert!(!String::from_utf8_lossy(&std::fs::read(&file).unwrap()).contains("سرية"));
+
+        // New conversations are sealed from the start.
+        let id2 = core
+            .create_conversation("جديدة".into(), "general".into())
+            .unwrap();
+        let disk2 = std::fs::read(conv_dir.join(format!("{id2}.json"))).unwrap();
+        assert!(!String::from_utf8_lossy(&disk2).contains("جديدة"));
+        drop(core);
+
+        // Reopening with the same key reads both.
+        let core = AraCore::new(home.clone(), Some(key.to_vec())).unwrap();
+        assert_eq!(core.conversations().unwrap().matches("id").count(), 2);
+        drop(core);
+
+        // A wrong-length key is a clear error, not a silent plaintext store.
+        assert!(AraCore::new(home, Some(vec![1, 2, 3])).is_err());
+    }
+
     #[test]
     fn models_lists_whole_catalog_with_fit_info() {
         let d = tempfile::tempdir().unwrap();
-        let core = AraCore::new(d.path().to_string_lossy().into()).unwrap();
+        let core = AraCore::new(d.path().to_string_lossy().into(), None).unwrap();
         let v: serde_json::Value = serde_json::from_str(
             &core
                 .models("{}".into(), "automatic".into(), "ar".into(), String::new())
@@ -1394,7 +1455,7 @@ mod tests {
     #[test]
     fn personas_drive_model_recommendations() {
         let d = tempfile::tempdir().unwrap();
-        let core = AraCore::new(d.path().to_string_lossy().into()).unwrap();
+        let core = AraCore::new(d.path().to_string_lossy().into(), None).unwrap();
         let v: serde_json::Value = serde_json::from_str(
             &core
                 .models(
@@ -1435,7 +1496,7 @@ mod tests {
     #[test]
     fn missions_and_security_through_core() {
         let d = tempfile::tempdir().unwrap();
-        let core = AraCore::new(d.path().to_string_lossy().into()).unwrap();
+        let core = AraCore::new(d.path().to_string_lossy().into(), None).unwrap();
         assert!(
             core.create_mission("x".into(), "general".into(), 5, 1441)
                 .is_err(),
@@ -1485,7 +1546,7 @@ mod tests {
         // clock, so this only checks the FFI plumbing (JSON shapes, that
         // nothing fires early, delete/list), not timing.
         let d = tempfile::tempdir().unwrap();
-        let core = AraCore::new(d.path().to_string_lossy().into()).unwrap();
+        let core = AraCore::new(d.path().to_string_lossy().into(), None).unwrap();
         assert!(
             core.create_scheduled_task("x".into(), "general".into(), 10, 60, 30, 10).is_err(),
             "repeat interval below the 15-minute floor must be rejected"
@@ -1515,7 +1576,7 @@ mod tests {
     #[test]
     fn event_rule_fires_into_a_mission_and_respects_its_cooldown() {
         let d = tempfile::tempdir().unwrap();
-        let core = AraCore::new(d.path().to_string_lossy().into()).unwrap();
+        let core = AraCore::new(d.path().to_string_lossy().into(), None).unwrap();
         assert!(core.create_event_rule("not_a_kind".into(), "g".into(), "general".into(), 10, 60).is_err());
 
         let r: serde_json::Value = serde_json::from_str(
@@ -1558,7 +1619,7 @@ mod tests {
     #[test]
     fn api_hub_requires_consent_and_never_stores_keys() {
         let d = tempfile::tempdir().unwrap();
-        let core = AraCore::new(d.path().to_string_lossy().into()).unwrap();
+        let core = AraCore::new(d.path().to_string_lossy().into(), None).unwrap();
         assert!(core.cloud_presets().unwrap().contains("api.moonshot.ai"));
         let p = r#"{"id":"kimi","name":"Kimi","base_url":"https://api.moonshot.ai/v1/","model":"kimi-k3"}"#;
         core.save_provider(p.replace("}", ",\"consent\":true}"))
@@ -1596,7 +1657,7 @@ mod tests {
         let d = tempfile::tempdir().unwrap();
         let p = d.path().to_string_lossy().to_string();
         {
-            let core = AraCore::new(p.clone()).unwrap();
+            let core = AraCore::new(p.clone(), None).unwrap();
             core.set_permission("compose_messages".into(), "always".into())
                 .unwrap();
             core.set_storage_cap(5 << 30).unwrap();
@@ -1606,7 +1667,7 @@ mod tests {
                 .is_err());
             assert!(core.set_context_tokens(10).is_err());
         }
-        let core = AraCore::new(p).unwrap();
+        let core = AraCore::new(p, None).unwrap();
         assert!(core.permissions().unwrap().contains("compose_messages"));
         let s: serde_json::Value = serde_json::from_str(&core.storage_info().unwrap()).unwrap();
         assert_eq!(s["cap_bytes"], 5u64 << 30);
@@ -1616,7 +1677,7 @@ mod tests {
     #[test]
     fn actions_require_model_and_confirmation_rules_hold() {
         let d = tempfile::tempdir().unwrap();
-        let core = AraCore::new(d.path().to_string_lossy().into()).unwrap();
+        let core = AraCore::new(d.path().to_string_lossy().into(), None).unwrap();
         let conv = core.create_conversation("t".into(), String::new()).unwrap();
         let err = core
             .send_message(
@@ -1653,7 +1714,7 @@ mod tests {
     #[test]
     fn documents_and_memory_through_core_and_tools() {
         let d = tempfile::tempdir().unwrap();
-        let core = AraCore::new(d.path().to_string_lossy().into()).unwrap();
+        let core = AraCore::new(d.path().to_string_lossy().into(), None).unwrap();
         core.import_document(
             "خطة.md".into(),
             "# الخطة\nالميزانية ٥٠٠٠ جنيه".as_bytes().to_vec(),
@@ -1710,7 +1771,7 @@ mod tests {
             eprintln!("skipped: ARA_TEST_HOME not set");
             return;
         };
-        let core = AraCore::new(home.to_string_lossy().into()).unwrap();
+        let core = AraCore::new(home.to_string_lossy().into(), None).unwrap();
         let id = core.store.installed_ids().unwrap().remove(0);
         core.load_model(id.clone()).unwrap();
         assert_eq!(core.loaded_model(), Some(id.clone()));
@@ -1756,7 +1817,7 @@ mod tests {
     fn import_skill_appears_in_skills_list_and_survives_restart() {
         let d = tempfile::tempdir().unwrap();
         let home = d.path().to_string_lossy().to_string();
-        let core = AraCore::new(home.clone()).unwrap();
+        let core = AraCore::new(home.clone(), None).unwrap();
         let id = core
             .import_skill(sample_manifest("custom-reminders").to_string())
             .unwrap();
@@ -1772,7 +1833,7 @@ mod tests {
         assert!(ids.contains(&"custom-reminders"));
 
         // Restart: a fresh AraCore over the same home dir must still see it.
-        let reopened = AraCore::new(home).unwrap();
+        let reopened = AraCore::new(home, None).unwrap();
         let v2: serde_json::Value = serde_json::from_str(&reopened.skills().unwrap()).unwrap();
         assert!(v2
             .as_array()
@@ -1784,7 +1845,7 @@ mod tests {
     #[test]
     fn imported_skill_cannot_claim_builtin_or_ara_verified_trust() {
         let d = tempfile::tempdir().unwrap();
-        let core = AraCore::new(d.path().to_string_lossy().into()).unwrap();
+        let core = AraCore::new(d.path().to_string_lossy().into(), None).unwrap();
         let mut manifest = sample_manifest("sneaky-skill");
         manifest["trust_tier"] = "ara_verified".into();
         manifest["signature"] = "deadbeef".into();
@@ -1807,7 +1868,7 @@ mod tests {
     #[test]
     fn import_skill_rejects_unknown_tools_and_builtin_id_collisions() {
         let d = tempfile::tempdir().unwrap();
-        let core = AraCore::new(d.path().to_string_lossy().into()).unwrap();
+        let core = AraCore::new(d.path().to_string_lossy().into(), None).unwrap();
 
         let mut bad_tool = sample_manifest("bad-tool-skill");
         bad_tool["tools"] = serde_json::json!(["run_shell"]);
@@ -1821,7 +1882,7 @@ mod tests {
     #[test]
     fn delete_imported_skill_revokes_it_immediately() {
         let d = tempfile::tempdir().unwrap();
-        let core = AraCore::new(d.path().to_string_lossy().into()).unwrap();
+        let core = AraCore::new(d.path().to_string_lossy().into(), None).unwrap();
         core.import_skill(sample_manifest("temp-skill").to_string())
             .unwrap();
         core.delete_imported_skill("temp-skill".into()).unwrap();
@@ -1839,7 +1900,7 @@ mod tests {
     #[test]
     fn blocklisted_id_cannot_be_imported() {
         let d = tempfile::tempdir().unwrap();
-        let core = AraCore::new(d.path().to_string_lossy().into()).unwrap();
+        let core = AraCore::new(d.path().to_string_lossy().into(), None).unwrap();
         core.set_skill_blocklist(vec!["evil-skill".into()]).unwrap();
         assert!(core.import_skill(sample_manifest("evil-skill").to_string()).is_err());
     }
@@ -1847,7 +1908,7 @@ mod tests {
     #[test]
     fn revoking_an_already_imported_skill_removes_it_immediately_with_no_reimport_or_restart() {
         let d = tempfile::tempdir().unwrap();
-        let core = AraCore::new(d.path().to_string_lossy().into()).unwrap();
+        let core = AraCore::new(d.path().to_string_lossy().into(), None).unwrap();
         core.import_skill(sample_manifest("later-revoked").to_string())
             .unwrap();
         let before: serde_json::Value = serde_json::from_str(&core.skills().unwrap()).unwrap();
@@ -1872,11 +1933,11 @@ mod tests {
     fn blocklist_persists_across_restart_with_no_network_call_needed() {
         let d = tempfile::tempdir().unwrap();
         let home = d.path().to_string_lossy().to_string();
-        let core = AraCore::new(home.clone()).unwrap();
+        let core = AraCore::new(home.clone(), None).unwrap();
         core.set_skill_blocklist(vec!["bad-one".into(), "bad-two".into()])
             .unwrap();
 
-        let reopened = AraCore::new(home).unwrap();
+        let reopened = AraCore::new(home, None).unwrap();
         let mut got = reopened.skill_blocklist();
         got.sort();
         assert_eq!(got, vec!["bad-one".to_string(), "bad-two".to_string()]);
@@ -1887,7 +1948,7 @@ mod tests {
     #[test]
     fn strict_offline_defaults_to_off_so_existing_installs_see_no_change() {
         let d = tempfile::tempdir().unwrap();
-        let core = AraCore::new(d.path().to_string_lossy().into()).unwrap();
+        let core = AraCore::new(d.path().to_string_lossy().into(), None).unwrap();
         assert!(!core.strict_offline());
     }
 
@@ -1895,7 +1956,7 @@ mod tests {
     fn strict_offline_setting_persists_and_blocks_cloud_calls_before_any_network_attempt() {
         let d = tempfile::tempdir().unwrap();
         let home = d.path().to_string_lossy().to_string();
-        let core = AraCore::new(home.clone()).unwrap();
+        let core = AraCore::new(home.clone(), None).unwrap();
         core.set_strict_offline(true).unwrap();
         assert!(core.strict_offline());
 
@@ -1908,14 +1969,14 @@ mod tests {
         );
 
         // A fresh core over the same home dir must still have it on.
-        let reopened = AraCore::new(home).unwrap();
+        let reopened = AraCore::new(home, None).unwrap();
         assert!(reopened.strict_offline());
     }
 
     #[test]
     fn strict_offline_off_lets_a_cloud_call_actually_attempt_the_network() {
         let d = tempfile::tempdir().unwrap();
-        let core = AraCore::new(d.path().to_string_lossy().into()).unwrap();
+        let core = AraCore::new(d.path().to_string_lossy().into(), None).unwrap();
         // Default is off: this must fail for a *connection* reason (no
         // such host/server here), never the StrictOffline policy message —
         // proving the policy gate is actually being bypassed when off, not
@@ -1985,7 +2046,7 @@ mod tests {
     #[test]
     fn smarthome_test_connection_and_devices_reach_a_real_mock_server() {
         let d = tempfile::tempdir().unwrap();
-        let core = AraCore::new(d.path().to_string_lossy().into()).unwrap();
+        let core = AraCore::new(d.path().to_string_lossy().into(), None).unwrap();
         let (url, seen) = mock_home_assistant(
             r#"[{"entity_id":"light.kitchen","state":"off","attributes":{"friendly_name":"Kitchen"}}]"#,
         );
@@ -2015,11 +2076,11 @@ mod tests {
         let path = d.path().to_string_lossy().to_string();
         let (url, _) = mock_home_assistant("[]");
         {
-            let core = AraCore::new(path.clone()).unwrap();
+            let core = AraCore::new(path.clone(), None).unwrap();
             core.smarthome_connect(url.clone(), "secret-tok".into()).unwrap();
             assert!(core.smarthome_connected());
         }
-        let reopened = AraCore::new(path).unwrap();
+        let reopened = AraCore::new(path, None).unwrap();
         assert_eq!(reopened.smarthome_base_url(), Some(url));
         assert!(!reopened.smarthome_connected(), "token must not survive a restart");
         let settings_raw = std::fs::read_to_string(d.path().join("settings.json")).unwrap();
@@ -2029,7 +2090,7 @@ mod tests {
     #[test]
     fn smarthome_control_through_confirm_action_reaches_the_mock_server_only_after_approval() {
         let d = tempfile::tempdir().unwrap();
-        let core = AraCore::new(d.path().to_string_lossy().into()).unwrap();
+        let core = AraCore::new(d.path().to_string_lossy().into(), None).unwrap();
         let (url, seen) = mock_home_assistant("[]");
         core.smarthome_connect(url, "tok".into()).unwrap();
         core.set_permission("smart_home".into(), "always".into()).unwrap();
@@ -2058,7 +2119,7 @@ mod tests {
     #[test]
     fn smarthome_actions_fail_clearly_when_nothing_is_connected() {
         let d = tempfile::tempdir().unwrap();
-        let core = AraCore::new(d.path().to_string_lossy().into()).unwrap();
+        let core = AraCore::new(d.path().to_string_lossy().into(), None).unwrap();
         assert!(core.smarthome_devices().unwrap_err().to_string().contains("not connected"));
         assert!(core
             .smarthome_call_service("light".into(), "turn_on".into(), "light.x".into())
@@ -2070,7 +2131,7 @@ mod tests {
     #[test]
     fn scan_lan_devices_returns_a_valid_json_array_through_the_ffi_boundary() {
         let d = tempfile::tempdir().unwrap();
-        let core = AraCore::new(d.path().to_string_lossy().into()).unwrap();
+        let core = AraCore::new(d.path().to_string_lossy().into(), None).unwrap();
         // No real UPnP devices in CI, so this just proves the FFI plumbing
         // (clamped timeout, JSON encoding) is sound, not that devices were
         // found — `ara_lan_discovery`'s own tests cover parsing/discovery.

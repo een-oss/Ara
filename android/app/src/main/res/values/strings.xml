@@ -209,4 +209,14 @@
     <string name="startup_error_title">Ara couldn\'t start</string>
     <string name="startup_error_retry">Try again</string>
     <string name="copy">Copy</string>
+
+    <string name="tab_more">More</string>
+    <string name="more_skills_subtitle">Skills and specialist modes</string>
+    <string name="more_security_subtitle">Security check and privacy log</string>
+    <string name="more_settings_subtitle">Storage, privacy and appearance</string>
+    <string name="theme_title">Appearance</string>
+    <string name="theme_system">System</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="smarthome_http_warning">Unencrypted connection — acceptable only inside your own local network.</string>
 </resources>

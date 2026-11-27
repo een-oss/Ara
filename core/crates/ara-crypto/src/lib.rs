@@ -10,9 +10,12 @@
 //! Keystore. The data-encryption key (DEK) this crate seals/opens with is
 //! raw key material the caller already has in memory; wrapping that DEK
 //! with a Keystore-held key-encryption key (KEK) is Kotlin's job, not
-//! Rust's — `ara-ffi` still passes a fixed placeholder today
-//! (`TODO(T1.8)`, same pattern as `NetworkPolicy` in ADR-015) until that
-//! wiring exists. Likewise, this crate never signs anything at runtime:
+//! Rust's — that wiring now exists (2026-11-28): `CoreBridge` generates the
+//! DEK once, stores it wrapped in `KeyVault`, and passes it to
+//! `AraCore::new`, which opens the conversation store with
+//! `ConversationStore::open_with_key` and seals any pre-encryption
+//! plaintext files in place. Likewise, this crate never signs anything at
+//! runtime:
 //! signing happens offline, once, when ARA's team reviews and publishes an
 //! "ara-verified" skill — the app only ever calls `verify_signature`.
 
