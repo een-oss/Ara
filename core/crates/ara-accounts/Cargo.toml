@@ -1,0 +1,13 @@
+[package]
+name = "ara-accounts"
+description = "Connected accounts: validates third-party credentials (GitHub PAT, Telegram bot token) over https, honoring strict-offline. Never stores tokens."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+ara-core-api.workspace = true
+ara-cloud = { path = "../ara-cloud", default-features = false }
+serde.workspace = true
+serde_json.workspace = true
+ureq = { version = "=3.5.1", default-features = false, features = ["rustls"] }
