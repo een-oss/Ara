@@ -41,13 +41,15 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-      # The ubuntu-latest runner image already ships the Android SDK (ANDROID_HOME
-      # is set and sdkmanager is on PATH); android-actions/setup-android@v3 fails on
-      # current runner images (legacy 'tools' package no longer exists).
+      # The ubuntu-latest runner image already ships the Android SDK under
+      # ANDROID_HOME, but sdkmanager is NOT on PATH (android-actions/
+      # setup-android@v3 is broken on current images: legacy 'tools' package
+      # no longer exists). Use the SDK's own cmdline-tools directly.
       - name: Install NDK
         run: |
-          yes | sdkmanager --licenses >/dev/null
-          sdkmanager "ndk;27.2.12479018"
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses >/dev/null
+          "$SDKMANAGER" "ndk;27.2.12479018"
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-linux-android, armv7-linux-androideabi, x86_64-linux-android
