@@ -41,7 +41,9 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-      - uses: android-actions/setup-android@v3
+      # The ubuntu-latest runner image already ships the Android SDK (ANDROID_HOME
+      # is set and sdkmanager is on PATH); android-actions/setup-android@v3 fails on
+      # current runner images (legacy 'tools' package no longer exists).
       - name: Install NDK
         run: |
           yes | sdkmanager --licenses >/dev/null
