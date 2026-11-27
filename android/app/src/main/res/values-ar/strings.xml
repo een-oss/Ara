@@ -221,4 +221,8 @@
     <string name="theme_light">فاتح</string>
     <string name="theme_dark">داكن</string>
     <string name="smarthome_http_warning">اتصال غير مشفر — مقبول فقط داخل شبكتك المحلية.</string>
+    <string name="open_menu">فتح القائمة</string>
+    <string name="switch_language">تغيير اللغة</string>
+    <string name="toggle_dark_mode">تبديل الوضع الليلي</string>
+    <string name="brand_name">ARA AI</string>
 </resources>

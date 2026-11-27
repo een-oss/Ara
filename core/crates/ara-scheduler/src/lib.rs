@@ -85,6 +85,22 @@ impl SchedulerStore {
         self.dir.join(format!("{id}.json"))
     }
 
+
+    /// `now_ms`-based ids must never be reused: the counter is the current
+    /// entry count, so after a delete a new entry created in the same
+    /// millisecond would collide with a live one and silently overwrite its
+    /// file. Bump the suffix until the id is actually free.
+    fn fresh_id(&self, now_ms: u64) -> AraResult<String> {
+        let mut n = self.list()?.len();
+        loop {
+            let id = format!("{now_ms:x}-{n}");
+            if !self.path(&id).exists() {
+                return Ok(id);
+            }
+            n += 1;
+        }
+    }
+
     fn save(&self, t: &ScheduledTask) -> AraResult<()> {
         let tmp = self.dir.join(format!("{}.tmp", t.id));
         fs::write(&tmp, serde_json::to_vec(t).map_err(|e| AraError::Internal(e.to_string()))?)?;
@@ -114,7 +130,7 @@ impl SchedulerStore {
             return Err(AraError::InvalidInput("scheduled time must be in the future".into()));
         }
         recurrence.interval()?; // validates the interval floor up front
-        let id = format!("{now_ms:x}-{}", self.list()?.len());
+                let id = self.fresh_id(now_ms)?;
         let t = ScheduledTask {
             id: id.clone(),
             goal,
@@ -323,4 +339,18 @@ mod tests {
         assert!(s.get("../../etc/passwd").is_err());
         assert!(s.delete("../x").is_err());
     }
+
+    #[test]
+    fn ids_are_never_reused_after_a_delete() {
+        let (_d, s) = store();
+        let a = s.create("a", "general", 10, H, 1000, Recurrence::Once, 0).unwrap();
+        let b = s.create("b", "general", 10, H, 1000, Recurrence::Once, 0).unwrap();
+        s.delete(&a.id).unwrap();
+        // Same millisecond: the old "count as suffix" id would now be b's,
+        // silently overwriting it.
+        let c = s.create("c", "general", 10, H, 1000, Recurrence::Once, 0).unwrap();
+        assert_ne!(c.id, b.id);
+        assert_eq!(s.get(&b.id).unwrap().goal, "b");
+    }
+
 }

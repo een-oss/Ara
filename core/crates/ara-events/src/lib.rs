@@ -79,6 +79,22 @@ impl EventStore {
         self.dir.join(format!("{id}.json"))
     }
 
+
+    /// `now_ms`-based ids must never be reused: the counter is the current
+    /// entry count, so after a delete a new entry created in the same
+    /// millisecond would collide with a live one and silently overwrite its
+    /// file. Bump the suffix until the id is actually free.
+    fn fresh_id(&self, now_ms: u64) -> AraResult<String> {
+        let mut n = self.list()?.len();
+        loop {
+            let id = format!("{now_ms:x}-{n}");
+            if !self.path(&id).exists() {
+                return Ok(id);
+            }
+            n += 1;
+        }
+    }
+
     fn save(&self, r: &EventRule) -> AraResult<()> {
         let tmp = self.dir.join(format!("{}.tmp", r.id));
         fs::write(&tmp, serde_json::to_vec(r).map_err(|e| AraError::Internal(e.to_string()))?)?;
@@ -103,7 +119,7 @@ impl EventStore {
         if goal.trim().is_empty() {
             return Err(AraError::InvalidInput("empty goal".into()));
         }
-        let id = format!("{now_ms:x}-{}", self.list()?.len());
+                let id = self.fresh_id(now_ms)?;
         let r = EventRule {
             id: id.clone(),
             kind,
@@ -279,4 +295,16 @@ mod tests {
         s.delete(&r.id).unwrap(); // no-op, not an error
         assert!(s.list().unwrap().is_empty());
     }
+
+    #[test]
+    fn ids_are_never_reused_after_a_delete() {
+        let (_d, s) = store();
+        let a = s.create(EventKind::BatteryLow, "a", "general", 10, H, 0).unwrap();
+        let b = s.create(EventKind::BatteryLow, "b", "general", 10, H, 0).unwrap();
+        s.delete(&a.id).unwrap();
+        let c = s.create(EventKind::BatteryLow, "c", "general", 10, H, 0).unwrap();
+        assert_ne!(c.id, b.id);
+        assert_eq!(s.get(&b.id).unwrap().goal, "b");
+    }
+
 }

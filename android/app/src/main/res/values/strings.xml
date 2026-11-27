@@ -219,4 +219,8 @@
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
     <string name="smarthome_http_warning">Unencrypted connection — acceptable only inside your own local network.</string>
+    <string name="open_menu">Open menu</string>
+    <string name="switch_language">Switch language</string>
+    <string name="toggle_dark_mode">Toggle dark mode</string>
+    <string name="brand_name">ARA AI</string>
 </resources>

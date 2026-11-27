@@ -24,6 +24,15 @@ val LocalReduceMotion = compositionLocalOf { false }
 private const val PREFS = "ara_ui_prefs"
 private const val KEY_REDUCE_MOTION = "reduce_motion"
 private const val KEY_THEME_MODE = "theme_mode"
+private const val KEY_APP_LOCALE = "app_locale"
+
+/** User-chosen app language: "system" (follow the phone, the default), "en" or "ar". */
+fun readAppLocalePref(ctx: Context): String =
+    ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_APP_LOCALE, null) ?: "system"
+
+fun writeAppLocalePref(ctx: Context, tag: String) {
+    ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_APP_LOCALE, tag).apply()
+}
 
 fun readReduceMotionPref(ctx: Context): Boolean =
     ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_REDUCE_MOTION, false)

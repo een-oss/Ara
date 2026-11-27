@@ -173,6 +173,21 @@ impl MissionStore {
         self.dir.join(format!("{id}.audit.jsonl"))
     }
 
+    /// `now_ms`-based ids must never be reused: the counter is the current
+    /// entry count, so after a delete a new entry created in the same
+    /// millisecond would collide with a live one and silently overwrite its
+    /// file. Bump the suffix until the id is actually free.
+    fn fresh_id(&self, now_ms: u64) -> AraResult<String> {
+        let mut n = self.list()?.len();
+        loop {
+            let id = format!("{now_ms:x}-{n}");
+            if !self.path(&id).exists() {
+                return Ok(id);
+            }
+            n += 1;
+        }
+    }
+
     fn save(&self, m: &Mission) -> AraResult<()> {
         let tmp = self.dir.join(format!("{}.tmp", m.id));
         fs::write(
@@ -223,7 +238,7 @@ impl MissionStore {
         if goal.trim().is_empty() {
             return Err(AraError::InvalidInput("empty goal".into()));
         }
-        let id = format!("{now_ms:x}-{}", self.list()?.len());
+                let id = self.fresh_id(now_ms)?;
         let m = Mission {
             id: id.clone(),
             goal,
@@ -657,4 +672,20 @@ mod tests {
             .unwrap();
         assert_eq!(f2.plan.len(), 1);
     }
+
+    #[test]
+    fn an_unreadable_file_does_not_cause_an_id_collision() {
+        let (d, s) = store();
+        let m = s.create("a", "analyst", Budget::new(10, H).unwrap(), 0x2a).unwrap();
+        // A file list() can't parse (e.g. an interrupted write) is skipped
+        // when counting; the id counter must still not reuse its name.
+        let corrupt = d.path().join(format!("{:x}-1.json", 0x2au64));
+        std::fs::write(&corrupt, b"not json").unwrap();
+        let m2 = s.create("b", "analyst", Budget::new(10, H).unwrap(), 0x2a).unwrap();
+        assert_ne!(m.id, m2.id);
+        assert!(corrupt.exists());
+        assert_eq!(s.get(&m.id).unwrap().goal, "a");
+        assert_eq!(s.get(&m2.id).unwrap().goal, "b");
+    }
+
 }

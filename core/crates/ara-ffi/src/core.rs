@@ -184,6 +184,11 @@ pub struct AraCore {
     /// `None` until the host has sent one — treated as "not hot" so a
     /// pre-Android-Q device or the first call keeps today's behavior.
     last_thermal: Mutex<Option<ara_device_profiler::ThermalState>>,
+    /// Test-only device profile override: recommendations otherwise read the
+    /// real host, which makes tests that assert "model X qualifies" fail on
+    /// any CI machine or dev box too small to fit X.
+    #[cfg(test)]
+    device_override: Mutex<Option<ara_device_profiler::DeviceProfile>>,
 }
 
 fn now_ms() -> u64 {
@@ -257,6 +262,16 @@ impl AraCore {
     }
     fn context(&self) -> u32 {
         lock(&self.settings).context_tokens.unwrap_or(4096)
+    }
+
+    /// The device profile recommendations run against. Tests can pin one so
+    /// assertions about which models qualify don't depend on the host's RAM.
+    fn device(&self, hints: HostHints) -> Result<ara_device_profiler::DeviceProfile, FfiError> {
+        #[cfg(test)]
+        if let Some(d) = lock(&self.device_override).clone() {
+            return Ok(d);
+        }
+        Ok(ara_device_profiler::collect(self.store.root(), hints)?)
     }
     fn network_policy(&self) -> ara_cloud::NetworkPolicy {
         if lock(&self.settings).strict_offline {
@@ -332,6 +347,8 @@ impl AraCore {
             skill_blocklist: Mutex::new(read_json(&home.join("skills_blocklist.json"))),
             smarthome: Mutex::new(None),
             last_thermal: Mutex::new(None),
+            #[cfg(test)]
+            device_override: Mutex::new(None),
             tools,
             skills,
             home,
@@ -364,7 +381,7 @@ impl AraCore {
         let capability: Capability = parse("capability", &format!("\"{}\"", persona.capability))?;
         let hints: HostHints = parse("hints", &hints_json)?;
         *lock(&self.last_thermal) = hints.thermal;
-        let device = ara_device_profiler::collect(self.store.root(), hints)?;
+        let device = self.device(hints)?;
         let installed: BTreeSet<String> = self.store.installed_ids()?.into_iter().collect();
         let mode = match mode.as_str() {
             "quality" => SelectionMode::Quality,
@@ -1456,6 +1473,19 @@ mod tests {
     fn personas_drive_model_recommendations() {
         let d = tempfile::tempdir().unwrap();
         let core = AraCore::new(d.path().to_string_lossy().into(), None).unwrap();
+        // Pin a roomy device: which models "qualify" must not depend on how
+        // much RAM the machine running the tests happens to have.
+        *lock(&core.device_override) = Some(ara_device_profiler::DeviceProfile {
+            cpu_features: vec![],
+            core_max_khz: vec![],
+            tier: String::new(),
+            arch: "aarch64".into(),
+            cpu_cores: 8,
+            total_ram_bytes: 16 << 30,
+            available_ram_bytes: 12 << 30,
+            free_storage_bytes: 64 << 30,
+            hints: ara_device_profiler::HostHints::default(),
+        });
         let v: serde_json::Value = serde_json::from_str(
             &core
                 .models(
