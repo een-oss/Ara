@@ -1,0 +1,164 @@
+package ai.ara.app
+
+/*
+ * Moved here 2026-11-27 from the tail of SkillsScreen.kt — it belongs with
+ * its own name, both for readability and so searching for "SettingsScreen"
+ * actually lands on the file that defines it. No behaviour change: this is
+ * the exact same composable, now compiled from its own file.
+ */
+
+import android.text.format.Formatter
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.Card
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
+import org.json.JSONObject
+
+@Composable
+fun SettingsScreen(
+    bridge: CoreBridge,
+    reduceMotion: Boolean,
+    onReduceMotionChange: (Boolean) -> Unit,
+    speakReplies: Boolean,
+    onSpeakRepliesChange: (Boolean) -> Unit,
+) {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var storage by remember { mutableStateOf<JSONObject?>(null) }
+    var strictOffline by remember { mutableStateOf(false) }
+    var reload by remember { mutableIntStateOf(0) }
+    LaunchedEffect(reload) {
+        storage = bridge.io { JSONObject(storageInfo()) }
+        strictOffline = bridge.io { strictOffline() }
+    }
+    val gib = 1L shl 30
+
+    LazyColumn(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item {
+            Text(
+                stringResource(R.string.tab_settings),
+                style = MaterialTheme.typography.headlineSmall,
+                modifier = Modifier.padding(top = 16.dp),
+            )
+        }
+        storage?.let { st ->
+            item {
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(stringResource(R.string.storage_limit), style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            stringResource(
+                                R.string.storage_used,
+                                Formatter.formatShortFileSize(ctx, st.getLong("models_bytes")),
+                            ),
+                        )
+                        val cap = if (st.isNull("cap_bytes")) 0L else st.getLong("cap_bytes")
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            listOf(0L, 2 * gib, 4 * gib, 8 * gib).forEach { v ->
+                                FilterChip(
+                                    selected = cap == v,
+                                    onClick = { scope.launch { bridge.io { setStorageCap(v.toULong()) }; reload++ } },
+                                    label = {
+                                        Text(if (v == 0L) stringResource(R.string.no_limit) else "${v / gib} GB")
+                                    },
+                                )
+                            }
+                        }
+                        Text(stringResource(R.string.context_size), style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(R.string.context_note), style = MaterialTheme.typography.bodySmall)
+                        val ctxTokens = st.getInt("context_tokens")
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            listOf(2048, 4096, 8192).forEach { v ->
+                                FilterChip(
+                                    selected = ctxTokens == v,
+                                    onClick = { scope.launch { bridge.io { setContextTokens(v.toUInt()) }; reload++ } },
+                                    label = { Text("${v / 1024}K") },
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        item {
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(stringResource(R.string.privacy_title), style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.privacy_body))
+                    Text(
+                        stringResource(R.string.core_version, bridge.core.let { uniffi.ara_ffi.coreVersion() }),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+            }
+        }
+        item {
+            Card(Modifier.fillMaxWidth()) {
+                Row(
+                    Modifier.fillMaxWidth().padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(R.string.strict_offline_title), style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(R.string.strict_offline_note), style = MaterialTheme.typography.bodySmall)
+                    }
+                    Switch(strictOffline, { on ->
+                        strictOffline = on
+                        scope.launch { bridge.io { setStrictOffline(on) } }
+                    })
+                }
+            }
+        }
+        item { SmartHomeSection(bridge) }
+        item {
+            Card(Modifier.fillMaxWidth()) {
+                Row(
+                    Modifier.fillMaxWidth().padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(R.string.reduce_motion_title), style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(R.string.reduce_motion_note), style = MaterialTheme.typography.bodySmall)
+                    }
+                    Switch(reduceMotion, onReduceMotionChange)
+                }
+            }
+        }
+        item {
+            Card(Modifier.fillMaxWidth()) {
+                Row(
+                    Modifier.fillMaxWidth().padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(R.string.speak_replies_title), style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(R.string.speak_replies_note), style = MaterialTheme.typography.bodySmall)
+                    }
+                    Switch(speakReplies, onSpeakRepliesChange)
+                }
+            }
+        }
+        item { Text("", Modifier.padding(bottom = 24.dp)) }
+    }
+}

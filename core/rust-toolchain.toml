@@ -1,0 +1,8 @@
+[toolchain]
+# Lowered 2026-11-27 from 1.100.0 (pre-release) to a stable, widely-installed
+# Rust. Any current `rustup toolchain install stable` picks up at least this
+# version — the old 1.100.0 pin was the reason `cargo build` failed silently
+# on most machines, which is what left the APK without the native core .so.
+channel = "stable"
+components = ["clippy", "rustfmt"]
+targets = ["aarch64-linux-android", "armv7-linux-androideabi", "x86_64-linux-android"]
