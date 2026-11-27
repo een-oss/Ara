@@ -35,6 +35,7 @@ ara-smarthome = { path = "../ara-smarthome" }
 ara-lan-discovery = { path = "../ara-lan-discovery" }
 ara-scheduler = { path = "../ara-scheduler" }
 ara-events = { path = "../ara-events" }
+ara-accounts = { path = "../ara-accounts" }
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true

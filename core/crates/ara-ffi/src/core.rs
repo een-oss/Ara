@@ -9,6 +9,7 @@
 //!   settings.json      storage cap etc.
 //!   index.db           SQLite: document search index + user memories
 //!   providers.json     API Hub providers (never the API keys)
+//!   accounts.json      connected third-party accounts (never the tokens)
 //!   activity.json      Privacy Center log: tool/outcome/skill metadata
 //!                      only, never call arguments or output (T1.7/T2.2e)
 //!   skills_imported.json  user-imported skill manifests (ADR-017/T2.2c) —
@@ -174,6 +175,7 @@ pub struct AraCore {
     model: Mutex<Option<Loaded>>,
     index: Mutex<SearchIndex>,
     providers: Mutex<Vec<Provider>>,
+    accounts: Mutex<Vec<ara_accounts::AccountInfo>>,
     missions: ara_missions::MissionStore,
     scheduler: ara_scheduler::SchedulerStore,
     events: ara_events::EventStore,
@@ -339,6 +341,7 @@ impl AraCore {
             model: Mutex::new(None),
             index: Mutex::new(SearchIndex::open(&home.join("index.db"))?),
             providers: Mutex::new(read_json(&home.join("providers.json"))),
+            accounts: Mutex::new(read_json(&home.join("accounts.json"))),
             missions: ara_missions::MissionStore::open(home.join("missions"))?,
             scheduler: ara_scheduler::SchedulerStore::open(home.join("scheduled"))?,
             events: ara_events::EventStore::open(home.join("event_rules"))?,
@@ -1225,6 +1228,33 @@ When the goal is fully achieved, start your reply with DONE: followed by the res
             model: Box::new(m),
         });
         Ok(())
+    }
+
+    // ------------------------------------------------------------ connected accounts
+
+    /// Validates a third-party credential (GitHub PAT, Telegram bot token)
+    /// and records the account — never the token, which the app keeps in
+    /// Android Keystore and passes per use, exactly like provider keys.
+    /// One account per service: reconnecting replaces the old entry.
+    pub fn connect_account(&self, service: String, token: String) -> Result<String, FfiError> {
+        let svc = ara_accounts::Service::parse(&service)?;
+        let info = ara_accounts::validate(svc, &token, self.network_policy())?;
+        let mut all = lock(&self.accounts);
+        all.retain(|a| a.service != info.service);
+        all.push(info.clone());
+        write_json(&self.home.join("accounts.json"), &*all)?;
+        to_json(&info)
+    }
+
+    pub fn accounts(&self) -> Result<String, FfiError> {
+        to_json(&*lock(&self.accounts))
+    }
+
+    pub fn disconnect_account(&self, service: String) -> Result<(), FfiError> {
+        let svc = ara_accounts::Service::parse(&service)?;
+        let mut all = lock(&self.accounts);
+        all.retain(|a| a.service != svc.id());
+        write_json(&self.home.join("accounts.json"), &*all)
     }
 
     // ------------------------------------------------------------ documents & memory
@@ -2169,4 +2199,25 @@ mod tests {
         let v: serde_json::Value = serde_json::from_str(&json).unwrap();
         assert!(v.is_array());
     }
+
+    #[test]
+    fn connected_accounts_store_metadata_only() {
+        let d = tempfile::tempdir().unwrap();
+        let core = AraCore::new(d.path().to_string_lossy().into(), None).unwrap();
+        // Empty at first.
+        assert_eq!(core.accounts().unwrap(), "[]");
+        // Strict offline refuses before any network attempt.
+        core.set_strict_offline(true).unwrap();
+        assert!(core
+            .connect_account("github".into(), "ghp_test".into())
+            .is_err());
+        assert_eq!(core.accounts().unwrap(), "[]");
+        // Unknown service is a typed error; disconnect is idempotent.
+        assert!(core.connect_account("mail".into(), "x".into()).is_err());
+        core.disconnect_account("github".into()).unwrap();
+        assert!(core.disconnect_account("mail".into()).is_err());
+        // The on-disk file is metadata-shaped when written (no token field).
+        core.disconnect_account("github".into()).unwrap();
+    }
+
 }

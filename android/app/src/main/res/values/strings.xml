@@ -146,6 +146,17 @@
     <string name="consent_body">Your messages in conversations that use this provider (and passages from your files when you ask about them) will be sent to it over HTTPS and processed under its privacy policy. The privacy shield replaces phone numbers, e-mails, card numbers, national IDs and keys with placeholders before sending; it is pattern-based and cannot catch everything. You can revoke this any time by deleting the provider.</string>
     <string name="agree">I agree</string>
     <string name="key_missing">API key not found — add the provider again.</string>
+    <string name="accounts_title">Connected accounts</string>
+    <string name="accounts_note">Link your outside accounts like GitHub and Telegram. Ara checks the token with the service once, then keeps only the account info — the token itself is stored encrypted on this phone and never written to Ara\u2019s files.</string>
+    <string name="account_github_token">GitHub personal access token</string>
+    <string name="account_github_hint">github_pat_…</string>
+    <string name="account_telegram_token">Telegram bot token</string>
+    <string name="account_telegram_hint">123456789:AA…</string>
+    <string name="account_connect">Connect</string>
+    <string name="account_disconnect">Disconnect</string>
+    <string name="account_connected_as">Connected as %1$s</string>
+    <string name="use_provider">Use</string>
+    <string name="model_id_hint">e.g. kimi-k3</string>
     <string name="running_cloud">☁ Cloud · %1$s</string>
 
     <string name="missions_title">Missions</string>

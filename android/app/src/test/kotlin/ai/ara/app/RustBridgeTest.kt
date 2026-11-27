@@ -117,4 +117,28 @@ class RustBridgeTest {
         val r = core.securityCheck("""{"screen_lock_set":false}""")
         assertTrue(r, r.contains("no_screen_lock"))
     }
+
+    @Test
+    fun connectedAccountsAcrossTheBridge() {
+        val core = AraCore(java.nio.file.Files.createTempDirectory("ara").toString(), null)
+        assertEquals("[]", core.accounts())
+        core.setStrictOffline(true)
+        try {
+            core.connectAccount("github", "ghp_test")
+            fail("strict offline must refuse before any network attempt")
+        } catch (e: FfiException) {
+        }
+        assertEquals("[]", core.accounts())
+        try {
+            core.connectAccount("mail", "x")
+            fail("unknown service")
+        } catch (e: FfiException) {
+        }
+        core.disconnectAccount("github") // idempotent
+        try {
+            core.disconnectAccount("mail")
+            fail("unknown service")
+        } catch (e: FfiException) {
+        }
+    }
 }

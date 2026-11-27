@@ -148,6 +148,17 @@
     <string name="consent_body">رسائلك في المحادثات التي تستخدم هذا المزود (ومقاطع من ملفاتك عندما تسأل عنها) سترسل إليه عبر HTTPS وتعالج حسب سياسة الخصوصية الخاصة به. درع الخصوصية يستبدل أرقام الهواتف والإيميلات وأرقام الكروت والرقم القومي والمفاتيح قبل الإرسال، لكنه يعتمد على أنماط ولا يلتقط كل شيء. يمكنك إلغاء الموافقة بحذف المزود في أي وقت.</string>
     <string name="agree">أوافق</string>
     <string name="key_missing">المفتاح غير موجود — أضف المزود مرة أخرى.</string>
+    <string name="accounts_title">الحسابات المتصلة</string>
+    <string name="accounts_note">اربط حساباتك الخارجية زي GitHub وتيليجرام. أرا بيتأكد من التوكن مع الخدمة مرة واحدة وبعدها بيحتفظ ببيانات الحساب بس — التوكن نفسه بيتخزن مشفّر على هاتفك ومش بيتكتب في ملفات أرا أبدًا.</string>
+    <string name="account_github_token">توكن GitHub الشخصي</string>
+    <string name="account_github_hint">github_pat_…</string>
+    <string name="account_telegram_token">توكن بوت تيليجرام</string>
+    <string name="account_telegram_hint">123456789:AA…</string>
+    <string name="account_connect">ربط</string>
+    <string name="account_disconnect">فصل</string>
+    <string name="account_connected_as">متصل كـ %1$s</string>
+    <string name="use_provider">استخدام</string>
+    <string name="model_id_hint">مثال: kimi-k3</string>
     <string name="running_cloud">☁ سحابي · %1$s</string>
 
     <string name="missions_title">المهام</string>

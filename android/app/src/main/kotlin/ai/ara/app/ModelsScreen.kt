@@ -214,13 +214,10 @@ fun ModelsScreen(bridge: CoreBridge) {
                 }
             }
         }
-        // ApiHubSection intentionally removed 2026-11-27: the product
-        // decision is local-only inference. Models run entirely on the
-        // user's device from GGUF files downloaded through the catalog
-        // above. No cloud chat/vision/image API is exposed to the user
-        // from the UI. The underlying ara-cloud crate is kept in the
-        // workspace for now (removing it would ripple through several
-        // callers); it is simply unreachable from the app.
+        // ApiHubSection lives in Settings (user decision 2026-11-28, see
+        // docs/ACCOUNT_LINKING_DESIGN.md): cloud providers with the user's
+        // own key are configured there and activated from there; this
+        // screen stays the on-device catalog.
         item { Text(stringResource(R.string.models_note), style = MaterialTheme.typography.bodySmall,
             modifier = Modifier.padding(bottom = 24.dp)) }
     }

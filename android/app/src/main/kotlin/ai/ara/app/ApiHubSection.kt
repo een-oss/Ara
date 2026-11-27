@@ -1,0 +1,272 @@
+package ai.ara.app
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
+import org.json.JSONArray
+import org.json.JSONObject
+
+/**
+ * API Hub in Settings (user decision 2026-11-28, see
+ * docs/ACCOUNT_LINKING_DESIGN.md): cloud providers with the user's own key,
+ * selectable as the active model. The 2026-11-27 local-only UI decision
+ * kept this out of ModelsScreen; the user has now explicitly asked for it,
+ * managed from Settings where the other credentials live.
+ *
+ * Security shape (unchanged from the FFI contract): the key lives only in
+ * [KeyVault] (Android Keystore), `providers.json` stores metadata without
+ * it, sending requires an explicit per-provider consent that the consent
+ * dialog records through `setCloudConsent`, the privacy shield defaults
+ * on, and the whole section is hidden under Strict offline — the core
+ * refuses every cloud call there before any socket opens.
+ */
+@Composable
+fun ApiHubSection(bridge: CoreBridge, strictOffline: Boolean) {
+    if (strictOffline) return
+    val ctx = LocalContext.current
+    val vault = remember { KeyVault(ctx) }
+    val scope = rememberCoroutineScope()
+    var presets by remember { mutableStateOf(emptyList<JSONObject>()) }
+    var providers by remember { mutableStateOf(emptyList<JSONObject>()) }
+    var adding by remember { mutableStateOf<JSONObject?>(null) } // preset being added
+    var model by remember { mutableStateOf("") }
+    var key by remember { mutableStateOf("") }
+    var shield by remember { mutableStateOf(true) }
+    var status by remember { mutableStateOf<String?>(null) }
+    var ok by remember { mutableStateOf<String?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    var consentFor by remember { mutableStateOf<JSONObject?>(null) }
+    var confirmDelete by remember { mutableStateOf<JSONObject?>(null) }
+    var reload by remember { mutableIntStateOf(0) }
+    val connectionOkTemplate = stringResource(R.string.connection_ok)
+    val runningCloudTemplate = stringResource(R.string.running_cloud)
+
+    LaunchedEffect(Unit) {
+        status = try {
+            presets = JSONArray(bridge.io { cloudPresets() }).objects()
+            null
+        } catch (e: Exception) {
+            e.rethrowIfCancellation().message
+        }
+    }
+    LaunchedEffect(reload) {
+        status = try {
+            providers = JSONArray(bridge.io { providers() }).objects()
+            null
+        } catch (e: Exception) {
+            e.rethrowIfCancellation().message
+        }
+    }
+
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.api_hub_title), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.api_hub_note), style = MaterialTheme.typography.bodySmall)
+
+            providers.forEach { p ->
+                val id = p.getString("id")
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(p.getString("name"))
+                        Text(
+                            "${p.getString("model")} · " + stringResource(
+                                if (p.optBoolean("shield", true)) R.string.shield_on else R.string.shield_off,
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
+                    TextButton(enabled = !busy, onClick = {
+                        scope.launch {
+                            busy = true
+                            ok = null
+                            status = try {
+                                val k = vault.get("apihub_$id")
+                                    ?: throw IllegalStateException(ctx.getString(R.string.key_missing))
+                                bridge.io { useCloudModel(id, k) }
+                                ok = String.format(runningCloudTemplate, p.getString("model"))
+                                reload++
+                                null
+                            } catch (e: Exception) {
+                                e.rethrowIfCancellation().message
+                            }
+                            busy = false
+                        }
+                    }) { Text(stringResource(R.string.use_provider)) }
+                    TextButton(enabled = !busy, onClick = { confirmDelete = p }) {
+                        Text(stringResource(R.string.delete))
+                    }
+                }
+            }
+
+            if (adding == null) {
+                var menu by remember { mutableStateOf(false) }
+                Box {
+                    OutlinedButton(onClick = { menu = true }) { Text(stringResource(R.string.add_provider)) }
+                    DropdownMenu(menu, { menu = false }) {
+                        presets.filter { pr -> providers.none { it.getString("id") == pr.getString("id") } }
+                            .forEach { pr ->
+                                DropdownMenuItem(
+                                    text = {
+                                        Column {
+                                            Text(pr.getString("name"))
+                                            Text(pr.optStringOrNull("note").orEmpty(), style = MaterialTheme.typography.bodySmall)
+                                        }
+                                    },
+                                    onClick = {
+                                        adding = pr
+                                        model = ""
+                                        key = ""
+                                        shield = true
+                                        menu = false
+                                    },
+                                )
+                            }
+                    }
+                }
+            } else {
+                val preset = adding!!
+                Text(preset.getString("name"), style = MaterialTheme.typography.titleSmall)
+                OutlinedTextField(
+                    model, { model = it }, Modifier.fillMaxWidth(),
+                    label = { Text(stringResource(R.string.model_id)) },
+                    placeholder = { Text(stringResource(R.string.model_id_hint)) },
+                    singleLine = true,
+                )
+                OutlinedTextField(
+                    key, { key = it }, Modifier.fillMaxWidth(),
+                    label = { Text(stringResource(R.string.api_key)) },
+                    singleLine = true,
+                    visualTransformation = PasswordVisualTransformation(),
+                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(R.string.privacy_shield), style = MaterialTheme.typography.bodySmall)
+                    }
+                    Switch(shield, { shield = it })
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(enabled = !busy && key.isNotBlank(), onClick = {
+                        scope.launch {
+                            busy = true
+                            ok = null
+                            status = try {
+                                val count = bridge.io {
+                                    cloudModels(preset.getString("base_url"), key.trim()).size
+                                }
+                                ok = String.format(connectionOkTemplate, count)
+                                null
+                            } catch (e: Exception) {
+                                e.rethrowIfCancellation().message
+                            }
+                            busy = false
+                        }
+                    }) { Text(stringResource(R.string.test_connection)) }
+                    Button(enabled = !busy && model.isNotBlank() && key.isNotBlank(), onClick = {
+                        consentFor = preset
+                    }) { Text(stringResource(R.string.save)) }
+                    TextButton(onClick = { adding = null }) { Text(stringResource(R.string.cancel)) }
+                }
+            }
+
+            AnimatedVisibility(ok != null, enter = fadeIn(tween(motionMillis())), exit = fadeOut(tween(motionMillis()))) {
+                Text(ok.orEmpty(), color = MaterialTheme.colorScheme.primary)
+            }
+            AnimatedVisibility(status != null, enter = fadeIn(tween(motionMillis())), exit = fadeOut(tween(motionMillis()))) {
+                Text(status.orEmpty(), color = MaterialTheme.colorScheme.error, modifier = Modifier.liveRegionAnnounce())
+            }
+        }
+    }
+
+    consentFor?.let { preset ->
+        AlertDialog(
+            onDismissRequest = { consentFor = null },
+            title = { Text(stringResource(R.string.consent_title, preset.getString("name"))) },
+            text = { Text(stringResource(R.string.consent_body)) },
+            confirmButton = {
+                Button(onClick = {
+                    consentFor = null
+                    scope.launch {
+                        busy = true
+                        ok = null
+                        status = try {
+                            bridge.io {
+                                saveProvider(
+                                    JSONObject()
+                                        .put("id", preset.getString("id"))
+                                        .put("name", preset.getString("name"))
+                                        .put("base_url", preset.getString("base_url"))
+                                        .put("model", model.trim())
+                                        .put("shield", shield)
+                                        .toString(),
+                                )
+                                setCloudConsent(preset.getString("id"), true)
+                            }
+                            vault.put("apihub_${preset.getString("id")}", key.trim())
+                            adding = null
+                            key = ""
+                            reload++
+                            null
+                        } catch (e: Exception) {
+                            e.rethrowIfCancellation().message
+                        }
+                        busy = false
+                    }
+                }) { Text(stringResource(R.string.agree)) }
+            },
+            dismissButton = { TextButton({ consentFor = null }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
+
+    confirmDelete?.let { p ->
+        AlertDialog(
+            onDismissRequest = { confirmDelete = null },
+            title = { Text(stringResource(R.string.delete_provider_title)) },
+            text = { Text(stringResource(R.string.delete_provider_body, p.getString("name"))) },
+            confirmButton = {
+                Button(onClick = {
+                    confirmDelete = null
+                    scope.launch {
+                        val id = p.getString("id")
+                        bridge.io { deleteProvider(id) }
+                        vault.remove("apihub_$id")
+                        reload++
+                    }
+                }) { Text(stringResource(R.string.delete)) }
+            },
+            dismissButton = { TextButton({ confirmDelete = null }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
+}
