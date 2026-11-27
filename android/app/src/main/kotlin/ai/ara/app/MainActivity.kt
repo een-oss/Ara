@@ -39,20 +39,15 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import androidx.compose.material3.Button
-import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalDrawerSheet
-import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberDrawerState
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
@@ -348,8 +343,6 @@ private fun AraApp(
         ThemeMode.Light -> false
         ThemeMode.System -> isSystemInDarkTheme()
     }
-    val drawerState = rememberDrawerState(DrawerValue.Closed)
-    val scope = androidx.compose.runtime.rememberCoroutineScope()
 
     // Resume missions left running across an app close/reboot, and ask
     // (once) for the permission that lets their notifications show. Both
@@ -368,54 +361,11 @@ private fun AraApp(
     }
 
     CompositionLocalProvider(LocalReduceMotion provides reduceMotion) {
-        ModalNavigationDrawer(
-            drawerState = drawerState,
-            drawerContent = {
-                ModalDrawerSheet {
-                    Row(
-                        Modifier.padding(horizontal = 16.dp, vertical = 18.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        BrandMark()
-                        Text(
-                            stringResource(R.string.brand_name),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                        )
-                    }
-                    val open: (Tab) -> Unit = {
-                        tab = it.ordinal
-                        scope.launch { drawerState.close() }
-                    }
-                    (Tab.primary - Tab.More).forEach { t ->
-                        NavigationDrawerItem(
-                            label = { Text(stringResource(t.label)) },
-                            icon = { Icon(painterResource(t.icon), contentDescription = null) },
-                            selected = Tab.entries[tab] == t,
-                            onClick = { open(t) },
-                            modifier = Modifier.padding(horizontal = 12.dp),
-                        )
-                    }
-                    HorizontalDivider(Modifier.padding(vertical = 8.dp))
-                    Tab.secondary.forEach { t ->
-                        NavigationDrawerItem(
-                            label = { Text(stringResource(t.label)) },
-                            icon = { Icon(painterResource(t.icon), contentDescription = null) },
-                            selected = Tab.entries[tab] == t,
-                            onClick = { open(t) },
-                            modifier = Modifier.padding(horizontal = 12.dp),
-                        )
-                    }
-                }
-            },
-        ) {
         Scaffold(
             topBar = {
                 AraTopBar(
                     isDark = isDark,
                     languageLabel = languageLabel,
-                    onMenu = { scope.launch { drawerState.open() } },
                     onLanguageToggle = onLanguageToggle,
                     onThemeToggle = { onThemeModeChange(if (isDark) ThemeMode.Light else ThemeMode.Dark) },
                 )
@@ -471,7 +421,6 @@ private fun AraApp(
                 }
             }
         }
-        }
     }
 }
 
@@ -493,13 +442,13 @@ private fun BrandMark() {
     }
 }
 
-/** Top bar matching the ARA web app: hamburger, logo + name on one side,
- *  language toggle and dark-mode toggle on the other, thin divider below. */
+/** Top bar matching the ARA web app: logo + name on one side, language
+ *  toggle and dark-mode toggle on the other, thin divider below. Navigation
+ *  itself stays in the bottom bar (user decision 2026-11-28: no side drawer). */
 @Composable
 private fun AraTopBar(
     isDark: Boolean,
     languageLabel: String,
-    onMenu: () -> Unit,
     onLanguageToggle: () -> Unit,
     onThemeToggle: () -> Unit,
 ) {
@@ -508,16 +457,9 @@ private fun AraTopBar(
             Modifier
                 .fillMaxWidth()
                 .background(MaterialTheme.colorScheme.background)
-                .padding(horizontal = 6.dp, vertical = 4.dp),
+                .padding(horizontal = 12.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconButton(onClick = onMenu) {
-                Icon(
-                    painterResource(R.drawable.ic_menu),
-                    contentDescription = stringResource(R.string.open_menu),
-                    tint = MaterialTheme.colorScheme.onBackground,
-                )
-            }
             BrandMark()
             Spacer(Modifier.width(8.dp))
             Text(
