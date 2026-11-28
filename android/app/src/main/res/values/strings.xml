@@ -253,5 +253,5 @@
     <string name="terms_s8_title">8. Changes to these terms</string>
     <string name="terms_s8_body">These terms may be updated as the app evolves, and the latest text always appears on this page. Continuing to use the app after an update means accepting the new text. These terms are governed by the laws of the Arab Republic of Egypt.</string>
     <string name="terms_s9_title">9. Contact</string>
-    <string name="terms_s9_body">For any question or refund request: via the project page on GitHub (een-oss/Ara), or the contact channel the owner announces inside the app.</string>
+    <string name="terms_s9_body">For any question or refund request: via the owner\u2019s Telegram bot (its link appears in the store screen as soon as the bot is connected to the app).</string>
 </resources>
