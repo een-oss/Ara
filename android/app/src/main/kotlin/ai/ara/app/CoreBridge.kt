@@ -133,6 +133,12 @@ class CoreBridge private constructor(private val context: Context) {
             }, cancel))
         }
 
+    // Item 17: encrypted backup export/import and full data wipe.
+    suspend fun exportBackup(passphrase: String): ByteArray = io { exportBackup(passphrase) }
+    suspend fun importBackup(archive: ByteArray, passphrase: String): Int =
+        io { importBackup(archive, passphrase).toInt() }
+    suspend fun wipeData() = io { wipeData() }
+
     suspend fun conversations(): JSONArray = io { JSONArray(conversations()) }
     suspend fun conversation(id: String): JSONObject = io { JSONObject(conversation(id)) }
 }

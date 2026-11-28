@@ -32,10 +32,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.selection.toggleable
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -92,6 +95,42 @@ fun SettingsScreen(
     var languageDialog by remember { mutableStateOf(false) }
     var showLicenses by remember { mutableStateOf(false) }
     var showTerms by remember { mutableStateOf(false) }
+    // Item 17b: encrypted backup export/import + delete all data.
+    var exportPass by remember { mutableStateOf<String?>(null) }
+    var importPass by remember { mutableStateOf<String?>(null) }
+    var wipeConfirm by remember { mutableStateOf(false) }
+    var dataMessage by remember { mutableStateOf<String?>(null) }
+    var pendingExportPass by remember { mutableStateOf<String?>(null) }
+    var pendingImportBytes by remember { mutableStateOf<ByteArray?>(null) }
+    val exportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/octet-stream"),
+    ) { uri ->
+        val pass = pendingExportPass
+        pendingExportPass = null
+        if (uri != null && pass != null) {
+            scope.launch {
+                runCatching {
+                    val bytes = bridge.exportBackup(pass)
+                    ctx.contentResolver.openOutputStream(uri)?.use { it.write(bytes) }
+                        ?: error("cannot open output")
+                }.onSuccess { dataMessage = ctx.getString(R.string.export_done) }
+                    .onFailure { dataMessage = it.message }
+            }
+        }
+    }
+    val importLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri != null) {
+            val bytes = runCatching {
+                ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+            }.getOrNull()
+            if (bytes != null) {
+                pendingImportBytes = bytes
+                importPass = ""
+            }
+        }
+    }
 
     LazyColumn(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
@@ -128,6 +167,27 @@ fun SettingsScreen(
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(stringResource(R.string.privacy_title), style = MaterialTheme.typography.titleMedium)
                     Text(stringResource(R.string.privacy_body))
+                }
+            }
+        }
+        item {
+            // Export / restore / delete (item 17): the archive is encrypted
+            // with a passphrase the user chooses; models are never included
+            // (large, re-downloadable, no personal data).
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.data_title), style = MaterialTheme.typography.titleMedium)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TextButton(onClick = { exportPass = "" }) { Text(stringResource(R.string.export_data)) }
+                        TextButton(onClick = { importLauncher.launch(arrayOf("*/*")) }) {
+                            Text(stringResource(R.string.import_data))
+                        }
+                        TextButton(onClick = { wipeConfirm = true }) {
+                            Text(stringResource(R.string.delete_all_data),
+                                color = MaterialTheme.colorScheme.error)
+                        }
+                    }
+                    dataMessage?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
                 }
             }
         }
@@ -388,6 +448,104 @@ fun SettingsScreen(
             text = { Text(stringResource(R.string.licenses_body)) },
             confirmButton = {
                 TextButton(onClick = { showLicenses = false }) { Text(stringResource(R.string.close)) }
+            },
+        )
+    }
+    exportPass?.let { pass ->
+        var value by remember { mutableStateOf(pass) }
+        AlertDialog(
+            onDismissRequest = { exportPass = null },
+            title = { Text(stringResource(R.string.backup_passphrase_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.backup_passphrase_note),
+                        style = MaterialTheme.typography.bodySmall)
+                    OutlinedTextField(
+                        value = value,
+                        onValueChange = { value = it },
+                        singleLine = true,
+                        label = { Text(stringResource(R.string.passphrase_hint)) },
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = value.isNotBlank(),
+                    onClick = {
+                        exportPass = null
+                        pendingExportPass = value
+                        exportLauncher.launch("ara-backup.arab")
+                    },
+                ) { Text(stringResource(R.string.export_data)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { exportPass = null }) { Text(stringResource(R.string.cancel)) }
+            },
+        )
+    }
+    importPass?.let { pass ->
+        var value by remember { mutableStateOf(pass) }
+        AlertDialog(
+            onDismissRequest = { importPass = null; pendingImportBytes = null },
+            title = { Text(stringResource(R.string.backup_passphrase_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.restore_passphrase_note),
+                        style = MaterialTheme.typography.bodySmall)
+                    OutlinedTextField(
+                        value = value,
+                        onValueChange = { value = it },
+                        singleLine = true,
+                        label = { Text(stringResource(R.string.passphrase_hint)) },
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = value.isNotBlank(),
+                    onClick = {
+                        val bytes = pendingImportBytes
+                        importPass = null
+                        pendingImportBytes = null
+                        if (bytes != null) {
+                            scope.launch {
+                                runCatching { bridge.importBackup(bytes, value) }
+                                    .onSuccess {
+                                        dataMessage = ctx.getString(R.string.import_done_restart)
+                                    }
+                                    .onFailure { dataMessage = it.message }
+                            }
+                        }
+                    },
+                ) { Text(stringResource(R.string.import_data)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { importPass = null; pendingImportBytes = null }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            },
+        )
+    }
+    if (wipeConfirm) {
+        AlertDialog(
+            onDismissRequest = { wipeConfirm = false },
+            title = { Text(stringResource(R.string.wipe_confirm_title)) },
+            text = { Text(stringResource(R.string.wipe_confirm_body)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    wipeConfirm = false
+                    scope.launch {
+                        runCatching { bridge.wipeData() }
+                            .onSuccess { dataMessage = ctx.getString(R.string.wipe_done_restart) }
+                            .onFailure { dataMessage = it.message }
+                    }
+                }) {
+                    Text(stringResource(R.string.delete_all_data),
+                        color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { wipeConfirm = false }) { Text(stringResource(R.string.cancel)) }
             },
         )
     }

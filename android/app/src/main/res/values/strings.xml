@@ -375,4 +375,17 @@
     <string name="missions_settings_note">For scheduled missions to run and notify on time, allow Ara in these system settings:</string>
     <string name="battery_settings">Battery</string>
     <string name="notification_settings">Notifications</string>
+    <string name="data_title">Your data</string>
+    <string name="export_data">Export backup</string>
+    <string name="import_data">Restore backup</string>
+    <string name="delete_all_data">Delete all data</string>
+    <string name="backup_passphrase_title">Backup passphrase</string>
+    <string name="backup_passphrase_note">Choose a passphrase. The backup cannot be restored without it.</string>
+    <string name="restore_passphrase_note">Enter the passphrase you chose when you exported this backup.</string>
+    <string name="passphrase_hint">Passphrase</string>
+    <string name="export_done">Backup exported.</string>
+    <string name="import_done_restart">Backup restored. Restart the app to load it.</string>
+    <string name="wipe_confirm_title">Delete all data?</string>
+    <string name="wipe_confirm_body">This deletes every conversation, file and setting on this phone. Downloaded models are kept. This cannot be undone.</string>
+    <string name="wipe_done_restart">All data deleted. Restart the app.</string>
 </resources>

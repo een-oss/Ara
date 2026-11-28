@@ -377,4 +377,17 @@
     <string name="missions_settings_note">لكي تعمل المهام المجدولة وتُشعرك في وقتها، اسمح لآرا في إعدادات النظام هذه:</string>
     <string name="battery_settings">البطارية</string>
     <string name="notification_settings">الإشعارات</string>
+    <string name="data_title">بياناتك</string>
+    <string name="export_data">تصدير نسخة احتياطية</string>
+    <string name="import_data">استعادة نسخة احتياطية</string>
+    <string name="delete_all_data">حذف كل البيانات</string>
+    <string name="backup_passphrase_title">كلمة سر النسخة الاحتياطية</string>
+    <string name="backup_passphrase_note">اختر كلمة سر. لا يمكن استعادة النسخة بدونها.</string>
+    <string name="restore_passphrase_note">أدخل كلمة السر التي اخترتها عند تصدير هذه النسخة.</string>
+    <string name="passphrase_hint">كلمة السر</string>
+    <string name="export_done">تم تصدير النسخة الاحتياطية.</string>
+    <string name="import_done_restart">تمت الاستعادة. أعد تشغيل التطبيق لتحميلها.</string>
+    <string name="wipe_confirm_title">حذف كل البيانات؟</string>
+    <string name="wipe_confirm_body">سيحذف هذا كل المحادثات والملفات والإعدادات على هذا الهاتف. النماذج المنزّلة تبقى. لا يمكن التراجع عن هذا.</string>
+    <string name="wipe_done_restart">حُذفت كل البيانات. أعد تشغيل التطبيق.</string>
 </resources>

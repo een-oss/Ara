@@ -159,6 +159,7 @@ name = "ara-ffi"
 version = "0.1.0"
 dependencies = [
  "ara-accounts",
+ "ara-backup",
  "ara-cloud",
  "ara-coordinator",
  "ara-core-api",

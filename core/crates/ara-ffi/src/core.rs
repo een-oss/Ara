@@ -648,6 +648,42 @@ impl AraCore {
         Ok(self.conversations.delete(&id)?)
     }
 
+    /// Export the data directory (conversations, documents, settings;
+    /// downloaded models excluded - large and re-downloadable) as one
+    /// passphrase-encrypted archive (Settings review item 17).
+    pub fn export_backup(&self, passphrase: String) -> Result<Vec<u8>, FfiError> {
+        Ok(ara_backup::export(&self.home, &passphrase, &["models"])?)
+    }
+
+    /// Restore an archive produced by [`Self::export_backup`], overwriting
+    /// data files. Returns the number of files written. The app must
+    /// restart afterwards so every in-memory store reloads from disk.
+    pub fn import_backup(&self, archive: Vec<u8>, passphrase: String) -> Result<u32, FfiError> {
+        Ok(ara_backup::import(&archive, &passphrase, &self.home)? as u32)
+    }
+
+    /// Delete all user data (conversations, documents, settings, add-ons).
+    /// Downloaded models are kept: large, re-downloadable, and free of
+    /// personal data. In-memory state is stale after this call; the app
+    /// must restart (Settings review item 17).
+    pub fn wipe_data(&self) -> Result<(), FfiError> {
+        for entry in std::fs::read_dir(&self.home)
+            .map_err(|e| FfiError::Io { detail: e.to_string() })?
+        {
+            let entry = entry.map_err(|e| FfiError::Io { detail: e.to_string() })?;
+            if entry.file_name() == "models" {
+                continue;
+            }
+            let path = entry.path();
+            if path.is_dir() {
+                std::fs::remove_dir_all(&path).map_err(|e| FfiError::Io { detail: e.to_string() })?;
+            } else {
+                std::fs::remove_file(&path).map_err(|e| FfiError::Io { detail: e.to_string() })?;
+            }
+        }
+        Ok(())
+    }
+
     /// Runs one turn on the loaded model, streaming visible text. Saves the
     /// turn. Returns a `TurnResult` JSON (may contain a pending confirmation).
     pub fn send_message(

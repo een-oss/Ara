@@ -367,4 +367,17 @@
     <string name="missions_settings_note">Para que las misiones programadas se ejecuten y avisen a tiempo, permite a Ara en estos ajustes del sistema:</string>
     <string name="battery_settings">Batería</string>
     <string name="notification_settings">Notificaciones</string>
+    <string name="data_title">Tus datos</string>
+    <string name="export_data">Exportar copia</string>
+    <string name="import_data">Restaurar copia</string>
+    <string name="delete_all_data">Borrar todos los datos</string>
+    <string name="backup_passphrase_title">Contraseña de la copia</string>
+    <string name="backup_passphrase_note">Elige una contraseña. La copia no se puede restaurar sin ella.</string>
+    <string name="restore_passphrase_note">Introduce la contraseña que elegiste al exportar esta copia.</string>
+    <string name="passphrase_hint">Contraseña</string>
+    <string name="export_done">Copia exportada.</string>
+    <string name="import_done_restart">Copia restaurada. Reinicia la app para cargarla.</string>
+    <string name="wipe_confirm_title">¿Borrar todos los datos?</string>
+    <string name="wipe_confirm_body">Esto borra todas las conversaciones, archivos y ajustes de este teléfono. Los modelos descargados se conservan. No se puede deshacer.</string>
+    <string name="wipe_done_restart">Todos los datos borrados. Reinicia la app.</string>
 </resources>
