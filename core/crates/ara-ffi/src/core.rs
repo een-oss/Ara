@@ -70,12 +70,9 @@ impl CancelHandle {
 
 
 /// Public half of the add-on licensing keypair (docs/ADDON_STORE_DESIGN.md).
-/// PLACEHOLDER: generated once with the private half discarded, so the
-/// verify path is real and functional but no codes can be issued against
-/// it. The owner's signing-tool slice generates the real keypair on the
-/// owner's device and replaces this constant with its public half.
-const LICENSE_PUBLIC_KEY: [u8; 32] = [243, 161, 175, 30, 107, 194, 59, 217, 168, 97, 114, 102, 254, 220, 113, 138,
-    239, 93, 172, 187, 15, 96, 168, 190, 78, 235, 176, 163, 207, 192, 15, 200];
+/// The real public key of the owner's Admin app (received from the owner
+/// 2026-11-28); the private half never leaves the owner's device.
+const LICENSE_PUBLIC_KEY: [u8; 32] = [209, 16, 47, 28, 189, 35, 166, 147, 161, 51, 72, 172, 53, 247, 23, 225, 148, 51, 215, 1, 36, 237, 117, 204, 6, 245, 137, 136, 242, 123, 31, 241];
 
 
 /// Per-provider cloud usage counter (chars are a ~4:1 token estimate for
