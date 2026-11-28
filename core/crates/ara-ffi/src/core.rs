@@ -408,7 +408,7 @@ impl AraCore {
         language: String,
         persona: String,
     ) -> Result<String, FfiError> {
-        let persona = ara_tools::personas::find(if persona.is_empty() {
+        let persona = self.find_persona(if persona.is_empty() {
             "general"
         } else {
             &persona
@@ -626,12 +626,14 @@ impl AraCore {
         } else {
             persona
         };
-        ara_tools::personas::find(&persona)?;
+        self.find_persona(&persona)?;
         Ok(self.conversations.create(&title, &persona)?.id)
     }
 
     pub fn personas(&self) -> Result<String, FfiError> {
-        to_json(&ara_tools::personas::builtin_personas())
+        let mut all = ara_tools::personas::builtin_personas();
+        all.extend(self.pack_personas());
+        to_json(&all)
     }
 
     pub fn conversation(&self, id: String) -> Result<String, FfiError> {
@@ -661,7 +663,8 @@ impl AraCore {
         let l = slot
             .as_mut()
             .ok_or_else(|| AraError::NotFound("no model loaded".into()))?;
-        let persona = ara_tools::personas::find(&conv.persona)
+        let persona = self
+            .find_persona(&conv.persona)
             .unwrap_or_else(|_| ara_tools::personas::find("general").expect("built-in"));
         let is_cloud = l.id.starts_with("cloud:");
         let saving = is_cloud && lock(&self.settings).token_saving;
@@ -777,7 +780,7 @@ impl AraCore {
         } else {
             persona
         };
-        ara_tools::personas::find(&persona)?;
+        self.find_persona(&persona)?;
         let budget = ara_missions::Budget::new(max_steps, max_minutes as u64 * 60_000)?;
         to_json(&self.missions.create(&goal, &persona, budget, now_ms())?)
     }
@@ -824,7 +827,7 @@ impl AraCore {
         repeat_every_minutes: u32,
     ) -> Result<String, FfiError> {
         let persona = if persona.is_empty() { "general".to_string() } else { persona };
-        ara_tools::personas::find(&persona)?;
+        self.find_persona(&persona)?;
         let now = now_ms();
         let fire_at = now + (fire_in_minutes.max(1) as u64) * 60_000;
         let recurrence = if repeat_every_minutes == 0 {
@@ -888,7 +891,7 @@ impl AraCore {
     ) -> Result<String, FfiError> {
         let kind: ara_events::EventKind = parse("kind", &format!("\"{kind}\""))?;
         let persona = if persona.is_empty() { "general".to_string() } else { persona };
-        ara_tools::personas::find(&persona)?;
+        self.find_persona(&persona)?;
         to_json(&self.events.create(kind, &goal, &persona, max_steps, max_minutes as u64 * 60_000, now_ms())?)
     }
 
@@ -932,7 +935,7 @@ impl AraCore {
         cancel: Arc<CancelHandle>,
     ) -> Result<String, FfiError> {
         let m0 = self.missions.get(&id)?;
-        let persona = ara_tools::personas::find(&m0.persona)?;
+        let persona = self.find_persona(&m0.persona)?;
         let grants = lock(&self.grants).clone();
         let memory = lock(&self.index).memory_prompt(1200)?;
         let services = CoreServices { index: ara_coordinator::IndexServices(&self.index), smarthome: &self.smarthome };
@@ -1603,6 +1606,34 @@ When the goal is fully achieved, start your reply with DONE: followed by the res
 }
 
 impl AraCore {
+    /// Personas from installed role packs (paid add-ons like the Study
+    /// Assistant). A pack file only exists after a verified license
+    /// activation (`install_addon_pack` refuses otherwise), so presence on
+    /// disk means licensed. Unparseable packs are skipped, never fatal.
+    fn pack_personas(&self) -> Vec<ara_tools::personas::Persona> {
+        let dir = self.home.join("addons");
+        let mut out = Vec::new();
+        if let Ok(rd) = std::fs::read_dir(dir) {
+            for entry in rd.flatten() {
+                let path = entry.path();
+                if path.extension().and_then(|s| s.to_str()) != Some("json") {
+                    continue;
+                }
+                if let Ok(text) = std::fs::read_to_string(&path) {
+                    if let Ok(ps) = ara_tools::personas::parse_role_pack(&text) {
+                        out.extend(ps);
+                    }
+                }
+            }
+        }
+        out
+    }
+
+    /// Built-in personas first, then installed role packs.
+    fn find_persona(&self, id: &str) -> AraResult<ara_tools::personas::Persona> {
+        ara_tools::personas::find_with(id, &self.pack_personas())
+    }
+
     fn storage_info_value(&self) -> Result<serde_json::Value, FfiError> {
         let s = lock(&self.settings).clone();
         Ok(serde_json::json!({
@@ -1619,6 +1650,29 @@ mod tests {
     use super::*;
 
     struct Collect(Mutex<String>);
+
+    const STUDY_PACK: &str = include_str!("../../../../addons/packs/study-assistant.json");
+
+    #[test]
+    fn installed_role_pack_personas_merge() {
+        let d = tempfile::tempdir().unwrap();
+        let home = d.path().to_string_lossy().to_string();
+        let core = AraCore::new(home.clone(), None).unwrap();
+        // Before install: not present, not creatable.
+        assert!(!core.personas().unwrap().contains("study_assistant"));
+        assert!(core.create_conversation("s".into(), "study_assistant".into()).is_err());
+        // Simulate an installed (already license-verified) role pack.
+        let dir = std::path::Path::new(&home).join("addons");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("study-assistant.json"), STUDY_PACK).unwrap();
+        assert!(core.personas().unwrap().contains("study_assistant"));
+        let id = core.create_conversation("s".into(), "study_assistant".into()).unwrap();
+        assert!(core.conversation(id).unwrap().contains("study_assistant"));
+        // A corrupt pack file is skipped, never fatal.
+        std::fs::write(dir.join("broken.json"), "not json").unwrap();
+        assert!(core.personas().unwrap().contains("general"));
+    }
+
     impl TextListener for Arc<Collect> {
         fn on_text(&self, t: String) {
             self.0.lock().unwrap().push_str(&t)

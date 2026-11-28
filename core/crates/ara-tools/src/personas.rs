@@ -194,6 +194,88 @@ Be structured (headings, numbered steps) and honest about what you don't know. A
     ]
 }
 
+/// Parses an installed role pack (`addons/<id>.json`, kind `"roles"`) into
+/// personas. Role packs are how paid add-ons like the Study Assistant add
+/// real capability: the pack content is first-party (written and shipped by
+/// the owner, sealed per license code), so it follows the same trust rules
+/// as built-ins — it never widens permissions.
+pub fn parse_role_pack(json: &str) -> AraResult<Vec<Persona>> {
+    #[derive(Deserialize)]
+    struct Pack {
+        schema_version: u32,
+        kind: String,
+        id: String,
+        version: u32,
+        personas: Vec<Persona>,
+    }
+    let pack: Pack = serde_json::from_str(json)
+        .map_err(|e| AraError::InvalidInput(format!("role pack: invalid json: {e}")))?;
+    if pack.schema_version != 1 {
+        return Err(AraError::InvalidInput(format!(
+            "role pack '{}': unsupported schema_version {}",
+            pack.id, pack.schema_version
+        )));
+    }
+    if pack.kind != "roles" {
+        return Err(AraError::InvalidInput(format!(
+            "role pack '{}': kind must be roles",
+            pack.id
+        )));
+    }
+    if pack.version == 0 {
+        return Err(AraError::InvalidInput(format!(
+            "role pack '{}': version must be >= 1",
+            pack.id
+        )));
+    }
+    let skills: Vec<String> = crate::skills::builtin_skills()
+        .into_iter()
+        .map(|s| s.id)
+        .collect();
+    let builtins: Vec<String> = builtin_personas().into_iter().map(|p| p.id).collect();
+    for persona in &pack.personas {
+        if builtins.contains(&persona.id) {
+            return Err(AraError::InvalidInput(format!(
+                "role pack '{}': persona id '{}' collides with a built-in",
+                pack.id, persona.id
+            )));
+        }
+        if !(0.0..=1.5).contains(&persona.temperature) {
+            return Err(AraError::InvalidInput(format!(
+                "role pack '{}': persona '{}' temperature out of range",
+                pack.id, persona.id
+            )));
+        }
+        if !["chat", "code", "reasoning", "tool_use"].contains(&persona.capability.as_str()) {
+            return Err(AraError::InvalidInput(format!(
+                "role pack '{}': persona '{}' unknown capability",
+                pack.id, persona.id
+            )));
+        }
+        for s in &persona.skills {
+            if !skills.contains(s) {
+                return Err(AraError::InvalidInput(format!(
+                    "role pack '{}': persona '{}' uses unknown skill '{s}'",
+                    pack.id, persona.id
+                )));
+            }
+        }
+    }
+    Ok(pack.personas)
+}
+
+/// Finds a persona among built-ins first, then installed role packs.
+pub fn find_with(id: &str, extra: &[Persona]) -> AraResult<Persona> {
+    if let Ok(p) = find(id) {
+        return Ok(p);
+    }
+    extra
+        .iter()
+        .find(|p| p.id == id)
+        .cloned()
+        .ok_or_else(|| AraError::NotFound(format!("persona '{id}'")))
+}
+
 pub fn find(id: &str) -> AraResult<Persona> {
     builtin_personas()
         .into_iter()
@@ -226,5 +308,25 @@ mod tests {
             .instructions
             .contains("authorized"));
         assert!(find("nope").is_err());
+    }
+
+    const STUDY_PACK: &str = include_str!("../../../../addons/packs/study-assistant.json");
+
+    #[test]
+    fn role_pack_parsing() {
+        let personas = parse_role_pack(STUDY_PACK).expect("study pack parses");
+        assert_eq!(personas.len(), 1);
+        assert_eq!(personas[0].id, "study_assistant");
+        // find_with falls back to packs after built-ins.
+        assert!(find_with("general", &personas).is_ok());
+        assert_eq!(find_with("study_assistant", &personas).unwrap().id, "study_assistant");
+        assert!(find_with("nope", &personas).is_err());
+        // Built-in collision is rejected.
+        let colliding = STUDY_PACK.replace("study_assistant", "general");
+        assert!(parse_role_pack(&colliding).is_err());
+        // Wrong kind and bad schema are rejected.
+        assert!(parse_role_pack(&STUDY_PACK.replace("\"roles\"", "\"knowledge\"")).is_err());
+        assert!(parse_role_pack(&STUDY_PACK.replace("\"schema_version\": 1", "\"schema_version\": 9")).is_err());
+        assert!(parse_role_pack("not json").is_err());
     }
 }
