@@ -38,8 +38,8 @@ android {
         applicationId = "ai.ara.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 4
-        versionName = "0.4.0"
+        versionCode = 5
+        versionName = "0.5.0"
         // armeabi-v7a: older/budget 32-bit-only devices (e.g. Samsung
         // Galaxy Tab A6, 2016) have no 64-bit ABI at all — without this,
         // the app installs but crashes immediately on launch because the
