@@ -154,12 +154,18 @@ class MainActivity : ComponentActivity() {
                             themeMode = it
                             writeThemeModePref(this@MainActivity, it)
                         },
-                        // The toggle advertises the language it switches TO,
-                        // named in that language itself (like the web app).
-                        languageLabel = if (Locale.getDefault().language == "ar") "English" else "العربية",
+                        // Cycles ar -> en -> tr -> es; the label advertises the
+                        // language it switches TO, named in that language itself.
+                        languageLabel = run {
+                            val order = listOf("ar", "en", "tr", "es")
+                            val names = mapOf("ar" to "العربية", "en" to "English", "tr" to "Türkçe", "es" to "Español")
+                            val i = order.indexOf(Locale.getDefault().language).let { if (it < 0) 0 else it }
+                            names.getValue(order[(i + 1) % order.size])
+                        },
                         onLanguageToggle = {
-                            val target = if (Locale.getDefault().language == "ar") "en" else "ar"
-                            writeAppLocalePref(this@MainActivity, target)
+                            val order = listOf("ar", "en", "tr", "es")
+                            val i = order.indexOf(Locale.getDefault().language).let { if (it < 0) 0 else it }
+                            writeAppLocalePref(this@MainActivity, order[(i + 1) % order.size])
                             recreate()
                         },
                     )

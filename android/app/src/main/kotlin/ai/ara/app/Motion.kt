@@ -26,7 +26,7 @@ private const val KEY_REDUCE_MOTION = "reduce_motion"
 private const val KEY_THEME_MODE = "theme_mode"
 private const val KEY_APP_LOCALE = "app_locale"
 
-/** User-chosen app language: "system" (follow the phone, the default), "en" or "ar". */
+/** User-chosen app language: "system" (follow the phone, the default), "ar", "en", "tr" or "es". */
 fun readAppLocalePref(ctx: Context): String =
     ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_APP_LOCALE, null) ?: "system"
 
