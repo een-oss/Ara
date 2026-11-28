@@ -341,7 +341,6 @@ private fun AraApp(
 ) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     val ctx = LocalContext.current
-    val notifLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
     var reduceMotionPref by remember { mutableStateOf(readReduceMotionPref(ctx)) }
     var speakRepliesPref by remember { mutableStateOf(readSpeakRepliesPref(ctx)) }
     val reduceMotion = reduceMotionPref || systemRemovesAnimations()
@@ -352,20 +351,16 @@ private fun AraApp(
         ThemeMode.System -> isSystemInDarkTheme()
     }
 
-    // Resume missions left running across an app close/reboot, and ask
-    // (once) for the permission that lets their notifications show. Both
-    // are best-effort: a mission that doesn't resume yet is still safe —
-    // nothing executes without the confirmation it was already waiting on.
+    // Resume missions left running across an app close/reboot. Best-effort:
+    // a mission that doesn't resume yet is still safe — nothing executes
+    // without the confirmation it was already waiting on. The notification
+    // permission is deliberately NOT requested here: it is asked at the
+    // moment the user creates their first mission (code-review item 5).
     LaunchedEffect(Unit) {
         runCatching { bridge.io { resumableMissions() } }.getOrNull()?.forEach { id ->
             MissionWorker.enqueueNext(ctx, id)
         }
         runCatching { SchedulerWorker.ensureScheduled(ctx) }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        ) {
-            notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-        }
     }
 
     CompositionLocalProvider(LocalReduceMotion provides reduceMotion) {
