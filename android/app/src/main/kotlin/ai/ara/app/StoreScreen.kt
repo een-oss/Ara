@@ -49,6 +49,18 @@ import org.json.JSONObject
 import java.util.TimeZone
 
 /** Raw manifest URL (public repo, https). Refreshed on screen open. */
+/** A5: packs are single sealed files; 64 MB is far above any real pack. */
+private const val MAX_PACK_BYTES = 64L * 1024 * 1024
+
+/** A3: human "last updated" label for the cached catalog. */
+@androidx.compose.runtime.Composable
+private fun lastUpdatedLabel(ageSec: Long): String = when {
+    ageSec < 60 -> stringResource(R.string.store_updated_now)
+    ageSec < 3600 -> stringResource(R.string.store_updated_minutes, ageSec / 60)
+    ageSec < 86400 -> stringResource(R.string.store_updated_hours, ageSec / 3600)
+    else -> stringResource(R.string.store_updated_days, ageSec / 86400)
+}
+
 private const val MANIFEST_URL = "https://raw.githubusercontent.com/een-oss/Ara/main/addons/manifest.json"
 
 /**
@@ -84,11 +96,16 @@ fun StoreScreen(bridge: CoreBridge) {
     var buyError by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var reload by remember { mutableIntStateOf(0) }
+    var refreshTick by remember { mutableIntStateOf(0) }
+    var refreshing by remember { mutableStateOf(false) }
+    var refreshFailed by remember { mutableStateOf(false) }
+    var catalogAgeSec by remember { mutableStateOf(-1L) }
     // Pack installation: activated add-ons install their sealed pack file
     // (sent by the owner with the license code). The code that activated
     // the add-on is the pack's key material; it lives in the vault.
     var packsInstalled by remember { mutableStateOf(emptySet<String>()) }
     var installingId by remember { mutableStateOf<String?>(null) }
+    var installStatus by remember { mutableStateOf<String?>(null) }
     val packLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.GetContent(),
     ) { uri ->
@@ -97,17 +114,48 @@ fun StoreScreen(bridge: CoreBridge) {
         if (uri == null || id == null) return@rememberLauncherForActivityResult
         scope.launch {
             busy = true
+            installStatus = ctx.getString(R.string.store_installing)
             status = try {
-                val bytes = ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-                    ?: error("تعذّر قراءة الملف")
                 val storedCode = vault.get("license_$id")
-                    ?: error("رمز التفعيل غير موجود على هذا الجهاز")
-                bridge.io { installAddonPack(id, storedCode, bytes) }
+                    ?: error(ctx.getString(R.string.store_missing_code))
+                // A5: stream the picked file to a cache temp file (never
+                // readBytes() into the heap - packs can be tens of MB on a
+                // 4 GB phone), validate size + pack framing before the core
+                // sees it, and always delete the temp copy afterwards.
+                val tmp = java.io.File.createTempFile("ara_pack_", ".tmp", ctx.cacheDir)
+                try {
+                    ctx.contentResolver.openInputStream(uri)?.use { inp ->
+                        tmp.outputStream().use { out ->
+                            val buf = ByteArray(64 * 1024)
+                            var total = 0L
+                            while (true) {
+                                val n = inp.read(buf)
+                                if (n < 0) break
+                                total += n
+                                if (total > MAX_PACK_BYTES) {
+                                    error(ctx.getString(R.string.store_pack_too_large))
+                                }
+                                out.write(buf, 0, n)
+                            }
+                        }
+                    } ?: error(ctx.getString(R.string.store_pack_unreadable))
+                    // Pack framing: 16-byte salt then the sealed body whose
+                    // first byte is the format version (currently 1).
+                    val framed = tmp.inputStream().use { f ->
+                        val head = ByteArray(17)
+                        f.read(head) == 17 && head[16] == 1.toByte()
+                    }
+                    if (!framed) error(ctx.getString(R.string.store_pack_wrong_file))
+                    bridge.io { installAddonPackFile(id, storedCode, tmp.absolutePath) }
+                } finally {
+                    tmp.delete()
+                }
                 reload++
                 null
             } catch (e: Exception) {
                 e.rethrowIfCancellation().message
             }
+            installStatus = null
             busy = false
         }
     }
@@ -137,36 +185,32 @@ fun StoreScreen(bridge: CoreBridge) {
         .sortedBy { it.order }
     val hidden = catalog.filter { !fits(it) }.sortedBy { it.order }
 
+    // A3: cache-first. Render the cached (or APK-bundled) catalog and the
+    // local state immediately; the network refresh runs separately below
+    // so the store never blocks on connectivity.
     LaunchedEffect(reload) {
         status = try {
             deviceId = bridge.io { deviceId() }
             allowed = Integrity.paidAddonsAllowed(ctx, bridge.io { debuggerAttached() })
-            // Refresh over https; fall back to the last cached catalog, then
-            // to the copy bundled in the APK (assets/addons_manifest.json,
-            // copied from addons/manifest.json at build time). The bundled
-            // copy is what a fresh install shows with no network, and what
-            // any install shows while a refresh fails - the store must never
-            // look empty on a working phone (user report 2026-11-28).
             strictOffline = bridge.io { strictOffline() }
-            try {
-                // A4: strict offline never fetches - cached/bundled only.
-                if (strictOffline) error("strict offline")
-                bridge.io { refreshAddons(MANIFEST_URL) }
-            } catch (_: Exception) {
-                val cached = bridge.io { addonsCatalog() }
-                if (runCatching { JSONArray(cached).length() }.getOrDefault(0) > 0) {
-                    cached
-                } else {
-                    bridge.io {
-                        ctx.assets.open("addons_manifest.json").bufferedReader()
-                            .use { it.readText() }
-                    }.let { JSONObject(it).getJSONArray("addons").toString() }
-                }
-            }.let {
-                val parsed = AddonParser.parseAddons(it)
-                catalog = parsed.addons
-                catalogSkipped = parsed.skipped
+            val cached = bridge.io { addonsCatalog() }
+            val initial = if (runCatching { JSONArray(cached).length() }.getOrDefault(0) > 0) {
+                cached
+            } else {
+                // Bundled fallback (assets/addons_manifest.json, copied at
+                // build time): a fresh install with no network, or any
+                // install whose refresh keeps failing, still sees the store
+                // (user report 2026-11-28).
+                bridge.io {
+                    ctx.assets.open("addons_manifest.json").bufferedReader()
+                        .use { it.readText() }
+                }.let { JSONObject(it).getJSONArray("addons").toString() }
             }
+            AddonParser.parseAddons(initial).let {
+                catalog = it.addons
+                catalogSkipped = it.skipped
+            }
+            catalogAgeSec = bridge.io { addonsCatalogAgeSeconds() }
             activated = JSONArray(bridge.io { activatedAddons() }).objects()
             packsInstalled = activated.mapNotNull { a ->
                 val aid = a.getString("addon_id")
@@ -176,6 +220,27 @@ fun StoreScreen(bridge: CoreBridge) {
         } catch (e: Exception) {
             e.rethrowIfCancellation().message
         }
+    }
+
+    // A3: background refresh (ETag-conditional in the core, ~8s timeouts).
+    // A failure keeps the cached catalog and surfaces a stale hint + Retry.
+    LaunchedEffect(reload, refreshTick) {
+        if (strictOffline) return@LaunchedEffect // A4: strict offline never fetches
+        refreshing = true
+        refreshFailed = false
+        try {
+            bridge.io { refreshAddons(MANIFEST_URL) }.let {
+                val parsed = AddonParser.parseAddons(it)
+                catalog = parsed.addons
+                catalogSkipped = parsed.skipped
+            }
+            catalogAgeSec = 0
+        } catch (e: Exception) {
+            e.rethrowIfCancellation()
+            refreshFailed = true
+            catalogAgeSec = bridge.io { addonsCatalogAgeSeconds() }
+        }
+        refreshing = false
     }
 
     // Theme spec D17: cap content width on tablets/foldables.
@@ -190,6 +255,53 @@ fun StoreScreen(bridge: CoreBridge) {
                 modifier = Modifier.padding(top = 16.dp, bottom = 2.dp),
             )
             Text(stringResource(R.string.store_note), style = MaterialTheme.typography.bodySmall)
+            // A3: freshness line - refreshing spinner, refresh-failed with
+            // Retry, or a quiet "last updated" hint.
+            Row(
+                Modifier.padding(top = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                when {
+                    refreshing -> {
+                        androidx.compose.material3.CircularProgressIndicator(
+                            Modifier.size(14.dp), strokeWidth = 2.dp,
+                        )
+                        Text(
+                            stringResource(R.string.store_refreshing),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    refreshFailed -> {
+                        Text(
+                            stringResource(R.string.store_refresh_failed),
+                            Modifier.weight(1f),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                        TextButton(onClick = { refreshTick++ }) {
+                            Text(stringResource(R.string.retry))
+                        }
+                    }
+                    catalogAgeSec >= 0 && !strictOffline -> Text(
+                        lastUpdatedLabel(catalogAgeSec),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            installStatus?.let {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    androidx.compose.material3.CircularProgressIndicator(
+                        Modifier.size(14.dp), strokeWidth = 2.dp,
+                    )
+                    Text(it, style = MaterialTheme.typography.labelSmall)
+                }
+            }
         }
         if (catalog.size > 8) {
             // B12: search + category chips only once the catalog is big

@@ -215,8 +215,8 @@ pub fn fetch_manifest(
         return Err(AraError::InvalidInput("manifest URL must be https".into()));
     }
     let agent: ureq::Agent = ureq::Agent::config_builder()
-        .timeout_connect(Some(std::time::Duration::from_secs(20)))
-        .timeout_recv_response(Some(std::time::Duration::from_secs(30)))
+        .timeout_connect(Some(std::time::Duration::from_secs(8)))
+        .timeout_recv_response(Some(std::time::Duration::from_secs(10)))
         .user_agent("ARA/0.1")
         .build()
         .into();
@@ -229,6 +229,54 @@ pub fn fetch_manifest(
         .map_err(|_| AraError::Io("could not read the add-ons catalog".into()))?;
     verify_manifest_signature(&agent, &body, url, public_key)?;
     parse_manifest(&body)
+}
+
+/// Store spec A3: conditional refresh. Sends If-None-Match with the last
+/// ETag; on 304 returns None and the caller keeps its cached catalog.
+/// Ok(Some((manifest, etag))) on a fresh, verified catalog.
+pub fn fetch_manifest_if_changed(
+    url: &str,
+    policy: ara_cloud::NetworkPolicy,
+    public_key: &[u8],
+    etag: Option<&str>,
+) -> AraResult<Option<(Manifest, String)>> {
+    if matches!(policy, ara_cloud::NetworkPolicy::StrictOffline) {
+        return Err(AraError::Unsupported(
+            "strict offline mode is on: no network request was attempted".into(),
+        ));
+    }
+    if !url.starts_with("https://") {
+        return Err(AraError::InvalidInput("manifest URL must be https".into()));
+    }
+    let agent: ureq::Agent = ureq::Agent::config_builder()
+        .timeout_connect(Some(std::time::Duration::from_secs(8)))
+        .timeout_recv_response(Some(std::time::Duration::from_secs(10)))
+        .user_agent("ARA/0.1")
+        .build()
+        .into();
+    let mut req = agent.get(url);
+    if let Some(tag) = etag {
+        if !tag.is_empty() {
+            req = req.header("If-None-Match", tag);
+        }
+    }
+    let resp = match req.call() {
+        Ok(r) => r,
+        Err(ureq::Error::StatusCode(304)) => return Ok(None),
+        Err(_) => return Err(AraError::Io("could not fetch the add-ons catalog".into())),
+    };
+    let new_etag = resp
+        .headers()
+        .get("ETag")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("")
+        .to_string();
+    let body = resp
+        .into_body()
+        .read_to_string()
+        .map_err(|_| AraError::Io("could not read the add-ons catalog".into()))?;
+    verify_manifest_signature(&agent, &body, url, public_key)?;
+    Ok(Some((parse_manifest(&body)?, new_etag)))
 }
 
 /// Store spec A2: the catalog is verified against a detached Ed25519

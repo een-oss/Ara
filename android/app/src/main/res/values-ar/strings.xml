@@ -420,4 +420,15 @@
     <string name="store_expires_in">متبقٍ %1$d يوم</string>
     <string name="store_renew">تجديد</string>
     <string name="store_price_tier_note">سعر منطقتك</string>
+    <string name="store_refreshing">جارٍ تحديث الكتالوج…</string>
+    <string name="store_refresh_failed">تعذّر التحديث - المعروض آخر نسخة محفوظة.</string>
+    <string name="store_updated_now">تم التحديث الآن</string>
+    <string name="store_updated_minutes">تم التحديث منذ %d دقيقة</string>
+    <string name="store_updated_hours">تم التحديث منذ %d ساعة</string>
+    <string name="store_updated_days">تم التحديث منذ %d يوم</string>
+    <string name="store_installing">جارٍ تثبيت الحزمة…</string>
+    <string name="store_missing_code">رمز التفعيل غير موجود على هذا الجهاز.</string>
+    <string name="store_pack_unreadable">تعذّر قراءة الملف.</string>
+    <string name="store_pack_too_large">الملف أكبر من حد الحزم (٦٤ ميجابايت).</string>
+    <string name="store_pack_wrong_file">الملف ليس حزمة آرا صالحة - تأكد من اختيار الملف الصحيح.</string>
 </resources>

@@ -418,4 +418,15 @@
     <string name="store_expires_in">%1$d days left</string>
     <string name="store_renew">Renew</string>
     <string name="store_price_tier_note">Price for your region</string>
+    <string name="store_refreshing">Refreshing catalog…</string>
+    <string name="store_refresh_failed">Couldn't refresh - showing the last saved catalog.</string>
+    <string name="store_updated_now">Updated just now</string>
+    <string name="store_updated_minutes">Updated %d min ago</string>
+    <string name="store_updated_hours">Updated %d h ago</string>
+    <string name="store_updated_days">Updated %d d ago</string>
+    <string name="store_installing">Installing pack…</string>
+    <string name="store_missing_code">The activation code is not on this device.</string>
+    <string name="store_pack_unreadable">Could not read the file.</string>
+    <string name="store_pack_too_large">The file is larger than the 64 MB pack limit.</string>
+    <string name="store_pack_wrong_file">That file is not a valid ARA pack - check you picked the right file.</string>
 </resources>

@@ -410,4 +410,15 @@
     <string name="store_expires_in">%1$d gün kaldı</string>
     <string name="store_renew">Yenile</string>
     <string name="store_price_tier_note">Bölgeniz için fiyat</string>
+    <string name="store_refreshing">Katalog yenileniyor…</string>
+    <string name="store_refresh_failed">Yenilenemedi - son kaydedilen katalog gösteriliyor.</string>
+    <string name="store_updated_now">Şimdi güncellendi</string>
+    <string name="store_updated_minutes">%d dk önce güncellendi</string>
+    <string name="store_updated_hours">%d sa önce güncellendi</string>
+    <string name="store_updated_days">%d gün önce güncellendi</string>
+    <string name="store_installing">Paket kuruluyor…</string>
+    <string name="store_missing_code">Etkinleştirme kodu bu cihazda yok.</string>
+    <string name="store_pack_unreadable">Dosya okunamadı.</string>
+    <string name="store_pack_too_large">Dosya 64 MB paket sınırını aşıyor.</string>
+    <string name="store_pack_wrong_file">Bu dosya geçerli bir ARA paketi değil - doğru dosyayı seçtiğinizden emin olun.</string>
 </resources>

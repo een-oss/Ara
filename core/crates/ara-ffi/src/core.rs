@@ -1326,9 +1326,54 @@ When the goal is fully achieved, start your reply with DONE: followed by the res
     /// Refreshes the add-on store catalog from the manifest URL (https
     /// only; refused under strict offline). Returns the catalog JSON.
     pub fn refresh_addons(&self, url: String) -> Result<String, FfiError> {
-        let m = ara_licenses::fetch_manifest(&url, self.network_policy(), &LICENSE_PUBLIC_KEY)?;
+        // Store spec A3: conditional refresh - the server sees our last
+        // ETag; a 304 means the cached catalog is current and we skip the
+        // rewrite (and the signature re-fetch).
+        let etag_path = self.home.join("manifest_addons.etag");
+        let etag = std::fs::read_to_string(&etag_path).ok();
+        let result = ara_licenses::fetch_manifest_if_changed(
+            &url,
+            self.network_policy(),
+            &LICENSE_PUBLIC_KEY,
+            etag.as_deref().map(str::trim),
+        )?;
+        let (m, new_etag) = match result {
+            None => {
+                // Not modified: return the cached catalog.
+                let p = self.home.join("manifest_addons.json");
+                if p.exists() {
+                    let cached: ara_licenses::Manifest = read_json(&p);
+                    return to_json(&cached.addons);
+                }
+                return to_json(&Vec::<ara_licenses::AddonEntry>::new());
+            }
+            Some(pair) => pair,
+        };
         write_json(&self.home.join("manifest_addons.json"), &m)?;
+        if !new_etag.is_empty() {
+            std::fs::write(&etag_path, &new_etag).map_err(|e| AraError::Io(e.kind().to_string()))?;
+        }
         to_json(&m.addons)
+    }
+
+    /// Seconds since the catalog was last successfully refreshed (file
+    /// mtime); -1 when no catalog has ever been cached. The store shows
+    /// this as a "last updated" hint next to the offline/stale badge.
+    pub fn addons_catalog_age_seconds(&self) -> i64 {
+        let p = self.home.join("manifest_addons.json");
+        let meta = match std::fs::metadata(&p) {
+            Ok(m) => m,
+            Err(_) => return -1,
+        };
+        let modified = match meta.modified() {
+            Ok(t) => t,
+            Err(_) => return -1,
+        };
+        let now = std::time::SystemTime::now();
+        match now.duration_since(modified) {
+            Ok(d) => d.as_secs() as i64,
+            Err(_) => 0,
+        }
     }
 
     /// The catalog as last fetched (empty until `refresh_addons` succeeds).
@@ -1428,6 +1473,19 @@ When the goal is fully achieved, start your reply with DONE: followed by the res
             .join("addons")
             .join(format!("{addon_id}.json"))
             .is_file())
+    }
+
+    /// Store spec A5: file-path variant so Android can stream the picked
+    /// pack to a cache file instead of loading it into the JVM heap.
+    /// Reading and validating the bytes is identical otherwise.
+    pub fn install_addon_pack_file(
+        &self,
+        addon_id: String,
+        code: String,
+        path: String,
+    ) -> Result<u64, FfiError> {
+        let bytes = std::fs::read(&path).map_err(|e| AraError::Io(e.kind().to_string()))?;
+        self.install_addon_pack(addon_id, code, bytes)
     }
 
     /// Decrypts an add-on pack with the (already verified) code and stores
