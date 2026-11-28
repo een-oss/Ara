@@ -1262,6 +1262,14 @@ When the goal is fully achieved, start your reply with DONE: followed by the res
         to_json(&m.addons)
     }
 
+    /// Anti-tamper signal for the store (docs/ADDON_STORE_DESIGN.md §٨):
+    /// true when a debugger is attached. Paid add-on activation/install
+    /// must be refused by the caller while true. Also enforced here for
+    /// defense in depth.
+    pub fn debugger_attached(&self) -> bool {
+        ara_sentinel::debugger_attached()
+    }
+
     // ------------------------------------------------------------ paid add-ons
 
     /// The random install id the owner needs to issue a license code
@@ -1287,6 +1295,12 @@ When the goal is fully achieved, start your reply with DONE: followed by the res
     /// The code itself is NOT stored here (it is the pack key material):
     /// the app keeps it in the Keystore-backed vault, like provider keys.
     pub fn activate_addon(&self, addon_id: String, code: String) -> Result<String, FfiError> {
+        if ara_sentinel::debugger_attached() {
+            return Err(AraError::Unsupported(
+                "add-on activation is disabled while a debugger is attached".into(),
+            )
+            .into());
+        }
         let lic = ara_licenses::verify(
             &LICENSE_PUBLIC_KEY,
             &code,
@@ -1315,6 +1329,12 @@ When the goal is fully achieved, start your reply with DONE: followed by the res
         bytes: Vec<u8>,
     ) -> Result<u64, FfiError> {
         // Refuse to install a pack without a recorded, verified license.
+        if ara_sentinel::debugger_attached() {
+            return Err(AraError::Unsupported(
+                "add-on installation is disabled while a debugger is attached".into(),
+            )
+            .into());
+        }
         let licenses = lock(&self.licenses);
         let lic = licenses
             .iter()

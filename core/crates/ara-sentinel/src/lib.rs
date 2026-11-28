@@ -342,3 +342,29 @@ mod tests {
         assert!(report(vec![], vec![]).findings.is_empty());
     }
 }
+
+/// True when a debugger/tracer is attached to this process (Android/Linux
+/// TracerPid). One layer of the anti-tamper story
+/// (docs/ADDON_STORE_DESIGN.md §٨): the store consults this and refuses to
+/// activate or install paid add-ons while it holds. It raises the cost of
+/// inspection; it does not stop a determined reverse engineer, and the docs
+/// say so honestly.
+pub fn debugger_attached() -> bool {
+    std::fs::read_to_string("/proc/self/status")
+        .map(|s| {
+            s.lines()
+                .find(|l| l.starts_with("TracerPid:"))
+                .and_then(|l| l.rsplit([':', '\t']).next().map(str::trim).map(str::to_string))
+                .and_then(|v| v.parse::<u64>().ok())
+                .is_some_and(|pid| pid != 0)
+        })
+        .unwrap_or(false)
+}
+
+#[cfg(test)]
+mod debugger_tests {
+    #[test]
+    fn not_traced_in_tests() {
+        assert!(!super::debugger_attached());
+    }
+}
