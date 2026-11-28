@@ -329,4 +329,5 @@
     <string name="language_note">Toca para cambiar el idioma de la app.</string>
     <string name="no_models_installed">Aún no hay modelos instalados.</string>
     <string name="more_models">Más modelos</string>
+    <string name="download_recommended">Descargar el modelo recomendado (%1$s)</string>
 </resources>

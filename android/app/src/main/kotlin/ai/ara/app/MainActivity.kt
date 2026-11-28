@@ -110,6 +110,10 @@ class MainActivity : ComponentActivity() {
      *  reuses this same Activity instance via [onNewIntent] instead of
      *  creating a new one, so the value has to be reactive, not one-shot. */
     private var prefillText by mutableStateOf<String?>(null)
+    // Item 13: an identical text selected twice in a row must still
+    // re-apply, so a nonce retriggers the effect even when the text itself
+    // did not change.
+    private var prefillNonce by mutableIntStateOf(0)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val splash = installSplashScreen()
@@ -195,6 +199,8 @@ class MainActivity : ComponentActivity() {
                     else -> AraApp(
                         b,
                         prefillText,
+                        prefillNonce = prefillNonce,
+                        onPrefillConsumed = { prefillText = null },
                         crashReport = lastCrash,
                         themeMode = themeMode,
                         onThemeModeChange = {
@@ -230,7 +236,7 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        processTextFrom(intent)?.let { prefillText = it }
+        processTextFrom(intent)?.let { prefillText = it; prefillNonce++ }
     }
 
     @Composable
@@ -420,6 +426,8 @@ enum class Tab(val label: Int, val icon: Int) {
 private fun AraApp(
     bridge: CoreBridge,
     prefillText: String? = null,
+    prefillNonce: Int = 0,
+    onPrefillConsumed: () -> Unit = {},
     crashReport: String? = null,
     themeMode: ThemeMode = ThemeMode.System,
     onThemeModeChange: (ThemeMode) -> Unit = {},
@@ -531,6 +539,8 @@ private fun AraApp(
                             bridge,
                             onNeedModel = { tab = Tab.Models.ordinal },
                             prefillText = prefillText,
+                            prefillNonce = prefillNonce,
+                            onPrefillConsumed = onPrefillConsumed,
                             speakReplies = speakRepliesPref,
                             enterSends = enterSendsPref,
                         )

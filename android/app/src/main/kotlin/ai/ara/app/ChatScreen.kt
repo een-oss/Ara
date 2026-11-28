@@ -26,7 +26,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -48,7 +51,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -87,13 +89,14 @@ fun ChatScreen(
     bridge: CoreBridge,
     onNeedModel: () -> Unit,
     prefillText: String? = null,
+    prefillNonce: Int = 0,
+    onPrefillConsumed: () -> Unit = {},
     speakReplies: Boolean = false,
     enterSends: Boolean = false,
 ) {
     val ctx = LocalContext.current
     val session = ChatSession.get(ctx)
     val bubbles = session.bubbles
-    var showHistory by remember { mutableStateOf(false) }
     val arabic = isArabicLocale()
     val list = rememberLazyListState()
 
@@ -194,9 +197,15 @@ fun ChatScreen(
 
     LaunchedEffect(Unit) { session.ensurePersonas(bridge) }
     LaunchedEffect(Unit) { session.refreshLoaded(bridge) }
-    // An "Ask Ara" text-selection prefills the input for review (never sent).
-    LaunchedEffect(prefillText) {
-        if (prefillText != null) session.input = prefillText
+    // An "Ask Ara" text-selection prefills the input for review (never
+    // sent). Item 13: the nonce re-applies an identical repeated
+    // selection, and the text is cleared once consumed so it never
+    // re-fills on a later visit.
+    LaunchedEffect(prefillText, prefillNonce) {
+        if (prefillText != null) {
+            session.input = prefillText
+            onPrefillConsumed()
+        }
     }
     // Scrolling (code-review item 10): jump (no per-token animation), and
     // follow new content ONLY when the user is already at the bottom, so
@@ -217,23 +226,16 @@ fun ChatScreen(
         if (lastVisible >= info.totalItemsCount - 2) list.scrollToItem(n - 1)
     }
 
+    // The old in-chat header (app name + model status + History / New
+    // chat buttons) is gone: the top bar carries those now (controls 2),
+    // which also removes the duplicate "Ara" title (item 13).
+    val imeVisible = WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) > 0
+    val emptyChat = session.convId == null && bubbles.isEmpty() && session.streaming == null
+
     Column(Modifier.fillMaxSize().imePadding()) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge)
-                Text(session.loaded?.let {
-                    if (it.startsWith("cloud:")) stringResource(R.string.running_cloud, it.removePrefix("cloud:"))
-                    else stringResource(R.string.running_locally, it)
-                } ?: stringResource(R.string.no_model_loaded),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (session.loaded?.startsWith("cloud:") == true) MaterialTheme.colorScheme.tertiary
-                        else MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            TextButton({ showHistory = true }) { Text(stringResource(R.string.history)) }
-            TextButton({ session.openConversation(bridge, null) }) { Text(stringResource(R.string.new_chat)) }
-        }
-        if (session.convId == null && session.personas.isNotEmpty()) {
+        // Controls 3: persona chips only in the empty state, and hidden
+        // while the keyboard is open (controls 10).
+        if (emptyChat && session.personas.isNotEmpty() && !imeVisible) {
             androidx.compose.foundation.lazy.LazyRow(
                 Modifier.fillMaxWidth().padding(horizontal = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -247,13 +249,66 @@ fun ChatScreen(
                 }
             }
         }
-        HorizontalDivider()
 
-        AnimatedVisibility(session.loaded == null, enter = fadeIn(tween(motionMillis())), exit = fadeOut(tween(motionMillis()))) {
+        // Controls 3: first-run onboarding - ONE primary action (download
+        // the recommended model with inline, cancelable, resumable
+        // progress; it loads automatically when done) and a secondary
+        // "choose another model".
+        AnimatedVisibility(session.loaded == null && emptyChat, enter = fadeIn(tween(motionMillis())), exit = fadeOut(tween(motionMillis()))) {
+            val downloads = ModelDownloads.get()
+            var recommended by remember { mutableStateOf<JSONObject?>(null) }
+            var pendingAutoLoad by remember { mutableStateOf<String?>(null) }
+            LaunchedEffect(Unit) {
+                recommended = runCatching {
+                    bridge.models("automatic", currentLanguageTag(), session.persona)
+                        .getJSONArray("models").objects()
+                        .firstOrNull { it.optBoolean("recommended") }
+                }.getOrNull()
+            }
+            // Auto-load the model once its download completes.
+            val activeIds = downloads.active.keys.toSet()
+            LaunchedEffect(activeIds) {
+                val id = pendingAutoLoad
+                if (id != null && !downloads.active.containsKey(id)) {
+                    pendingAutoLoad = null
+                    runCatching { bridge.io { loadModel(id) } }
+                    session.refreshLoaded(bridge)
+                }
+            }
+            fun bytes(b: Long) = android.text.format.Formatter.formatShortFileSize(ctx, b)
             Card(Modifier.fillMaxWidth().padding(12.dp)) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(stringResource(R.string.need_model))
-                    Button(onNeedModel) { Text(stringResource(R.string.choose_model)) }
+                    val r = recommended
+                    val dl = r?.let { downloads.active[it.getString("id")] }
+                    when {
+                        r == null -> Button(onNeedModel) { Text(stringResource(R.string.choose_model)) }
+                        dl != null -> {
+                            LinearProgressIndicator(
+                                progress = { if (dl.total > 0) dl.done.toFloat() / dl.total else 0f },
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text("${bytes(dl.done)} / ${bytes(dl.total)}", Modifier.weight(1f),
+                                    style = MaterialTheme.typography.bodySmall)
+                                TextButton({ dl.cancel.cancel() }) { Text(stringResource(R.string.cancel)) }
+                            }
+                        }
+                        else -> {
+                            Button(onClick = {
+                                val id = r.getString("id")
+                                pendingAutoLoad = id
+                                downloads.start(
+                                    bridge, id,
+                                    r.getJSONObject("install").optLong("bytes", 0),
+                                    r.getLong("file_size_bytes"),
+                                )
+                            }) {
+                                Text(stringResource(R.string.download_recommended, bytes(r.getLong("file_size_bytes"))))
+                            }
+                            TextButton(onNeedModel) { Text(stringResource(R.string.choose_model)) }
+                        }
+                    }
                 }
             }
         }
@@ -344,6 +399,18 @@ fun ChatScreen(
             horizontalArrangement = Arrangement.End,
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            // Controls 2: "New chat" also lives one thumb-reach from the
+            // input (and in the history sheet).
+            Icon(
+                painterResource(R.drawable.ic_add),
+                contentDescription = stringResource(R.string.new_chat),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier
+                    .size(32.dp)
+                    .clickable { session.openConversation(bridge, null) }
+                    .padding(4.dp),
+            )
+            Spacer(Modifier.weight(1f))
             if (listening) {
                 Text(
                     if (hearingNow) voiceListeningLabel else stringResource(R.string.voice_starting),
@@ -436,10 +503,6 @@ fun ChatScreen(
         }
     }
 
-    if (showHistory) HistoryDialog(bridge, onDismiss = { showHistory = false }) { id ->
-        showHistory = false
-        session.openConversation(bridge, id)
-    }
 }
 
 /** Controls spec 1: the single input-bar button's state machine (pure so
@@ -555,59 +618,5 @@ private fun BubbleView(
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun HistoryDialog(bridge: CoreBridge, onDismiss: () -> Unit, onOpen: (String) -> Unit) {
-    val scope = androidx.compose.runtime.rememberCoroutineScope()
-    var items by remember { mutableStateOf(emptyList<JSONObject>()) }
-    var query by rememberSaveable { mutableStateOf("") }
-    var confirmDelete by remember { mutableStateOf<JSONObject?>(null) }
-    var reload by remember { mutableStateOf(0) }
-    LaunchedEffect(reload) { items = bridge.conversations().objects() }
-    val shown = remember(items, query) {
-        if (query.isBlank()) items else items.filter { it.getString("title").contains(query, ignoreCase = true) }
-    }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = { TextButton(onDismiss) { Text(stringResource(R.string.close)) } },
-        title = { Text(stringResource(R.string.history)) },
-        text = {
-            Column {
-                if (items.size > 5) OutlinedTextField(
-                    query, { query = it }, Modifier.fillMaxWidth(),
-                    placeholder = { Text(stringResource(R.string.search_conversations)) }, singleLine = true,
-                )
-                if (shown.isEmpty()) Text(stringResource(R.string.no_conversations))
-                LazyColumn {
-                    items(shown, key = { it.getString("id") }) { c ->
-                        Row(
-                            Modifier.fillMaxWidth().animateItem().clickable { onOpen(c.getString("id")) }
-                                .padding(vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(c.getString("title"), Modifier.weight(1f))
-                            TextButton({ confirmDelete = c }) { Text(stringResource(R.string.delete)) }
-                        }
-                    }
-                }
-            }
-        },
-    )
-
-    confirmDelete?.let { c ->
-        AlertDialog(
-            onDismissRequest = { confirmDelete = null },
-            title = { Text(stringResource(R.string.delete_conversation_title)) },
-            text = { Text(stringResource(R.string.delete_conversation_body)) },
-            confirmButton = {
-                Button({
-                    confirmDelete = null
-                    scope.launch { bridge.io { deleteConversation(c.getString("id")) }; reload++ }
-                }) { Text(stringResource(R.string.delete)) }
-            },
-            dismissButton = { TextButton({ confirmDelete = null }) { Text(stringResource(R.string.decline)) } },
-        )
     }
 }
