@@ -433,4 +433,5 @@
     <string name="store_price_cd">Price: %s</string>
     <string name="store_buy_cd">Buy %s</string>
     <string name="store_install_cd">Install the %s pack</string>
+    <string name="store_order_coming_soon">Ordering opens soon. When it does, the order button will appear here with the owner's official contact - delivered through the verified catalog, never a random link.</string>
 </resources>

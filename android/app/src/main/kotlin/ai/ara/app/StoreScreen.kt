@@ -599,19 +599,17 @@ fun StoreScreen(bridge: CoreBridge) {
                     }) { Text(stringResource(R.string.share)) }
                 }
 
-                // Order via Telegram: payload <= 64 chars, [A-Za-z0-9_-] -
-                // addon id + short hash of the device id (B10).
-                TextButton(onClick = {
-                    val payload = orderPayload(id, deviceId)
-                    runCatching {
-                        ctx.startActivity(
-                            android.content.Intent(
-                                android.content.Intent.ACTION_VIEW,
-                                android.net.Uri.parse("https://t.me/AraStoreBot?start=$payload"),
-                            ),
-                        )
-                    }
-                }) { Text(stringResource(R.string.store_order_telegram)) }
+                // B10 + owner safety rule (2026-11-28): NO hardcoded bot
+                // handle may ship - a stranger could register it and
+                // impersonate the store for payments. Until the owner's
+                // real bot handle exists (it will arrive inside the SIGNED
+                // manifest, A2), the order step is an honest coming-soon
+                // state. orderPayload() stays tested and ready.
+                Text(
+                    stringResource(R.string.store_order_coming_soon),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
 
                 var showCode by remember { mutableStateOf(false) }
                 OutlinedTextField(

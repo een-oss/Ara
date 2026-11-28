@@ -425,4 +425,5 @@
     <string name="store_price_cd">Precio: %s</string>
     <string name="store_buy_cd">Comprar %s</string>
     <string name="store_install_cd">Instalar el paquete %s</string>
+    <string name="store_order_coming_soon">Los pedidos se abrirán pronto. Cuando lo hagan, el botón de pedido aparecerá aquí con el contacto oficial del propietario, a través del catálogo verificado, nunca con un enlace cualquiera.</string>
 </resources>

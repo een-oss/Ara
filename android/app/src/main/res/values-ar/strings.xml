@@ -435,4 +435,5 @@
     <string name="store_price_cd">السعر: %s</string>
     <string name="store_buy_cd">شراء %s</string>
     <string name="store_install_cd">تثبيت حزمة %s</string>
+    <string name="store_order_coming_soon">الطلب يفتح قريبًا. عندها سيظهر زر الطلب هنا بجهة التواصل الرسمية للمالك - عبر الكتالوج الموثّق، لا عبر رابط عشوائي.</string>
 </resources>

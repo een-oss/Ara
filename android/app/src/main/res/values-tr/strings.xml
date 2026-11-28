@@ -425,4 +425,5 @@
     <string name="store_price_cd">Fiyat: %s</string>
     <string name="store_buy_cd">%s satın al</string>
     <string name="store_install_cd">%s paketini kur</string>
+    <string name="store_order_coming_soon">Sipariş yakında açılıyor. Açıldığında sipariş düğmesi, sahibinin resmi iletişimiyle burada görünecek - doğrulanmış katalog üzerinden, asla rastgele bir bağlantıyla değil.</string>
 </resources>
