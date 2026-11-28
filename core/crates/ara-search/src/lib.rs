@@ -12,6 +12,7 @@
 
 pub mod extract;
 pub mod guard;
+pub mod knowledge_pack;
 pub mod lexicon;
 pub mod normalize;
 

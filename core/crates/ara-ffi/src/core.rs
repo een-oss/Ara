@@ -1435,6 +1435,18 @@ When the goal is fully achieved, start your reply with DONE: followed by the res
         let dir = self.home.join("addons");
         std::fs::create_dir_all(&dir).map_err(|e| AraError::Io(e.kind().to_string()))?;
         std::fs::write(dir.join(format!("{addon_id}.json")), &plain).map_err(|e| AraError::Io(e.kind().to_string()))?;
+        // Type-specific handling. Roles merge at read time (pack_personas);
+        // knowledge packs import their curated documents into the local
+        // index now, each named so citations show pack + document + source.
+        let text = String::from_utf8_lossy(&plain);
+        if text.contains("\"kind\":\"knowledge\"") || text.contains("\"kind\": \"knowledge\"") {
+            let (pack_name, docs) = ara_search::knowledge_pack::parse_knowledge_pack(&text)?;
+            let mut index = lock(&self.index);
+            for doc in &docs {
+                let name = format!("📚 {pack_name} — {} (المصدر: {})", doc.name, doc.source);
+                index.add_document(&name, doc.text.as_bytes())?;
+            }
+        }
         Ok(plain.len() as u64)
     }
 
