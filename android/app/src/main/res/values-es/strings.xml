@@ -331,4 +331,15 @@
     <string name="more_models">Más modelos</string>
     <string name="download_recommended">Descargar el modelo recomendado (%1$s)</string>
     <string name="action_done">Hecho</string>
+    <string name="best_for_phone">El mejor para tu teléfono</string>
+    <string name="all_models">Todos los modelos</string>
+    <string name="not_suitable_section">No apto para este dispositivo</string>
+    <string name="advanced">Avanzado</string>
+    <string name="details">Detalles</string>
+    <string name="fit_excellent">Ajuste excelente</string>
+    <string name="fit_good">Buen ajuste</string>
+    <string name="fit_slow">Será lento</string>
+    <string name="loading_model">Cargando modelo…</string>
+    <string name="models_offline_banner">Modo sin conexión estricto activado: las descargas de modelos están bloqueadas. Los modelos instalados siguen funcionando.</string>
+    <string name="models_thermal_notice">El teléfono está caliente y limita el rendimiento; la generación será más lenta hasta que se enfríe.</string>
 </resources>

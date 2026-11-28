@@ -339,4 +339,15 @@
     <string name="more_models">More models</string>
     <string name="download_recommended">Download the recommended model (%1$s)</string>
     <string name="action_done">Done</string>
+    <string name="best_for_phone">Best for your phone</string>
+    <string name="all_models">All models</string>
+    <string name="not_suitable_section">Not suitable for this device</string>
+    <string name="advanced">Advanced</string>
+    <string name="details">Details</string>
+    <string name="fit_excellent">Excellent fit</string>
+    <string name="fit_good">Good fit</string>
+    <string name="fit_slow">Will be slow</string>
+    <string name="loading_model">Loading model…</string>
+    <string name="models_offline_banner">Strict offline mode is on: model downloads are blocked. Installed models keep working.</string>
+    <string name="models_thermal_notice">The phone is hot and throttling; generation will be slower until it cools.</string>
 </resources>

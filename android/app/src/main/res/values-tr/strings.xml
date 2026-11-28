@@ -331,4 +331,15 @@
     <string name="more_models">Daha fazla model</string>
     <string name="download_recommended">Önerilen modeli indir (%1$s)</string>
     <string name="action_done">Tamam</string>
+    <string name="best_for_phone">Telefonunuz için en uygun</string>
+    <string name="all_models">Tüm modeller</string>
+    <string name="not_suitable_section">Bu cihaz için uygun değil</string>
+    <string name="advanced">Gelişmiş</string>
+    <string name="details">Ayrıntılar</string>
+    <string name="fit_excellent">Mükemmel uyum</string>
+    <string name="fit_good">İyi uyum</string>
+    <string name="fit_slow">Yavaş olacak</string>
+    <string name="loading_model">Model yükleniyor…</string>
+    <string name="models_offline_banner">Katı çevrimdışı mod açık: model indirme engellendi. Yüklü modeller çalışmaya devam eder.</string>
+    <string name="models_thermal_notice">Telefon ısındı ve yavaşladı; soğuyana kadar üretim daha yavaş olur.</string>
 </resources>

@@ -341,4 +341,15 @@
     <string name="more_models">مزيد من النماذج</string>
     <string name="download_recommended">تنزيل النموذج الموصى به (%1$s)</string>
     <string name="action_done">تم</string>
+    <string name="best_for_phone">الأنسب لهاتفك</string>
+    <string name="all_models">كل النماذج</string>
+    <string name="not_suitable_section">غير مناسب لهذا الجهاز</string>
+    <string name="advanced">متقدم</string>
+    <string name="details">التفاصيل</string>
+    <string name="fit_excellent">مناسب تمامًا</string>
+    <string name="fit_good">مناسب</string>
+    <string name="fit_slow">سيكون بطيئًا</string>
+    <string name="loading_model">جارٍ تحميل النموذج…</string>
+    <string name="models_offline_banner">الوضع دون اتصال الصارم مفعّل: تنزيل النماذج متوقف. النماذج المثبتة تعمل كالمعتاد.</string>
+    <string name="models_thermal_notice">الهاتف ساخن ويخفض الأداء؛ سيكون التوليد أبطأ حتى يبرد.</string>
 </resources>
