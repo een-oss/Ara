@@ -279,4 +279,12 @@
     <string name="about_ceos">Co-CEOs</string>
     <string name="about_ceo_ibrahim">Ibrahim Zein - @ZeroXJacks</string>
     <string name="about_ceo_alaa">Alaa Mahmoud - @elmafia0x</string>
+    <string name="voice_section_title">Voice (offline)</string>
+    <string name="voice_section_note">Download a voice pack once to recognize your speech with no internet at all. Shown size is what you will download.</string>
+    <string name="voice_recommended">(recommended)</string>
+    <string name="voice_download_with_size">Download (%1$s)</string>
+    <string name="voice_installed">Installed</string>
+    <string name="voice_partial">Partial download: %1$s (will resume)</string>
+    <string name="voice_language_title">Voice language</string>
+    <string name="voice_lang_auto">Auto</string>
 </resources>

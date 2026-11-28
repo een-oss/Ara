@@ -184,6 +184,36 @@ fun SettingsScreen(
             }
         }
         item {
+            // Voice language for speech recognition (whisper decode + Android
+            // fallback) and spoken replies; "auto" follows the UI language.
+            val ctx = LocalContext.current
+            var voiceLang by remember { mutableStateOf(voiceLanguagePref(ctx)) }
+            Card(Modifier.fillMaxWidth()) {
+                Column(
+                    Modifier.fillMaxWidth().padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(stringResource(R.string.voice_language_title), style = MaterialTheme.typography.titleMedium)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        val options = listOf(
+                            "auto" to stringResource(R.string.voice_lang_auto),
+                            "ar" to "العربية",
+                            "en" to "English",
+                            "tr" to "Türkçe",
+                            "es" to "Español",
+                        )
+                        options.forEach { (code, label) ->
+                            FilterChip(
+                                selected = voiceLang == code,
+                                onClick = { voiceLang = code; writeVoiceLanguagePref(ctx, code) },
+                                label = { Text(label) },
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        item {
             Card(Modifier.fillMaxWidth()) {
                 Column(
                     Modifier.fillMaxWidth().padding(14.dp),

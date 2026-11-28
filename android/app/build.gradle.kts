@@ -63,6 +63,14 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     buildFeatures { compose = true }
+    // Offline voice engine: whisper.cpp (MIT, submodule at ../native/whisper.cpp)
+    // built by the NDK's CMake into libara_voice.so. See docs/VOICE_DESIGN.md.
+    externalNativeBuild {
+        cmake {
+            path = file("../native/CMakeLists.txt")
+            version = "3.22.1"
+        }
+    }
     // Compress native libs inside the APK (much smaller download).
     packaging { jniLibs { useLegacyPackaging = true } }
 

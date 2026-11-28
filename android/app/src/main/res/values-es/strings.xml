@@ -271,4 +271,12 @@
     <string name="about_ceos">Co-CEOs</string>
     <string name="about_ceo_ibrahim">Ibrahim Zein - @ZeroXJacks</string>
     <string name="about_ceo_alaa">Alaa Mahmoud - @elmafia0x</string>
+    <string name="voice_section_title">Voz (sin conexión)</string>
+    <string name="voice_section_note">Descarga el paquete de voz una vez para reconocer tu voz totalmente sin conexión. El tamaño mostrado es lo que se descargará.</string>
+    <string name="voice_recommended">(recomendado)</string>
+    <string name="voice_download_with_size">Descargar (%1$s)</string>
+    <string name="voice_installed">Instalado</string>
+    <string name="voice_partial">Descarga parcial: %1$s (se reanudará)</string>
+    <string name="voice_language_title">Idioma de voz</string>
+    <string name="voice_lang_auto">Automático</string>
 </resources>

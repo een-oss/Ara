@@ -21,15 +21,15 @@ import java.util.Locale
  * approach in `docs/COMPETITIVE_ANALYSIS.md` ("voice input quality and
  * offline-ness depend on what Android ships").
  */
-class VoiceInput(private val context: Context) {
+class VoiceInput(private val context: Context) : MicInput {
     private var recognizer: SpeechRecognizer? = null
 
-    fun isAvailable(): Boolean = SpeechRecognizer.isRecognitionAvailable(context)
+    override fun isAvailable(): Boolean = SpeechRecognizer.isRecognitionAvailable(context)
 
     /** Starts listening once. `onFinal` is called at most once per [start]
      *  call (the user reviews/edits the recognized text before sending —
      *  same rule as every other prefilled input in this app, never auto-sent). */
-    fun start(
+    override fun start(
         languageTag: String,
         onPartial: (String) -> Unit,
         onFinal: (String) -> Unit,
@@ -81,7 +81,7 @@ class VoiceInput(private val context: Context) {
         )
     }
 
-    fun stop() {
+    override fun stop() {
         recognizer?.let {
             runCatching { it.stopListening() }
             it.destroy()
@@ -91,6 +91,21 @@ class VoiceInput(private val context: Context) {
 }
 
 enum class VoiceError { NotAvailable, NoPermission, NoSpeech, Other }
+
+/** Shared mic contract: Android SpeechRecognizer (device-provided) and the
+ *  offline whisper engine ([WhisperInput]) both implement it; the chat screen
+ *  picks whisper when its pack is installed. Recognized text is always
+ *  delivered for review/edit first — never sent automatically. */
+interface MicInput {
+    fun isAvailable(): Boolean
+    override fun start(
+        languageTag: String,
+        onPartial: (String) -> Unit,
+        onFinal: (String) -> Unit,
+        onError: (VoiceError) -> Unit,
+    )
+    fun stop()
+}
 
 /** Fully on-device TTS engine Android already ships — no network call, no
  *  API key, no cost. `speak` is a no-op until the engine finishes

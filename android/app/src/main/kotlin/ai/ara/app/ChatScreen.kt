@@ -96,8 +96,9 @@ fun ChatScreen(
     // prefilled text in this app; it never sends on its own.
     var listening by remember { mutableStateOf(false) }
     val voiceInput = remember { VoiceInput(ctx) }
+    val whisperInput = remember { WhisperInput(ctx) }
     val voiceOutput = remember { VoiceOutput(ctx) }
-    val speechLanguageTag = if (arabic) "ar-EG" else "en-US"
+    val speechLanguageTag = voiceSpeechTag(ctx, arabic)
     val voiceInputLabel = stringResource(R.string.voice_input_label)
     val voiceListeningLabel = stringResource(R.string.voice_listening)
     val voiceNotAvailableMsg = stringResource(R.string.voice_not_available)
@@ -106,12 +107,17 @@ fun ChatScreen(
     DisposableEffect(Unit) {
         onDispose {
             voiceInput.stop()
+            whisperInput.stop()
             voiceOutput.shutdown()
         }
     }
     fun startListening() {
         listening = true
-        voiceInput.start(
+        // Offline whisper pack installed -> fully on-device recognition;
+        // otherwise Android's own SpeechRecognizer (device-provided, may
+        // need network) — honest split, see docs/VOICE_DESIGN.md.
+        val mic: MicInput = if (whisperInput.isAvailable()) whisperInput else voiceInput
+        mic.start(
             speechLanguageTag,
             onPartial = { input = it },
             onFinal = { text -> input = text; listening = false },
@@ -131,6 +137,7 @@ fun ChatScreen(
     fun onMicTap() {
         if (listening) {
             voiceInput.stop()
+            whisperInput.stop()
             listening = false
         } else if (ctx.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
             startListening()

@@ -39,7 +39,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import uniffi.ara_ffi.CancelHandle
 import uniffi.ara_ffi.FfiException
@@ -218,6 +220,81 @@ fun ModelsScreen(bridge: CoreBridge) {
         // docs/ACCOUNT_LINKING_DESIGN.md): cloud providers with the user's
         // own key are configured there and activated from there; this
         // screen stays the on-device catalog.
+        // Offline voice packs (whisper.cpp, docs/VOICE_DESIGN.md): shown with
+        // their size BEFORE download, resumable, SHA-256 verified.
+        item {
+            val voicePacks = remember(refresh) { runCatching { VoicePacks.catalog(ctx) }.getOrDefault(emptyList()) }
+            val voiceDl = remember { mutableStateMapOf<String, Pair<Long, Long>>() }
+            val voiceCancel = remember { mutableStateMapOf<String, Boolean>() }
+            if (voicePacks.isNotEmpty()) {
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(stringResource(R.string.voice_section_title), style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(R.string.voice_section_note), style = MaterialTheme.typography.bodySmall)
+                        voicePacks.forEach { p ->
+                            val installed = VoicePacks.isInstalled(ctx, p)
+                            val partial = VoicePacks.partialBytes(ctx, p)
+                            val dl = voiceDl[p.id]
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(p.displayName(arabic) +
+                                    (if (p.recommended) " " + stringResource(R.string.voice_recommended) else ""),
+                                    style = MaterialTheme.typography.bodyLarge)
+                                Text(bytes(p.sizeBytes), style = MaterialTheme.typography.bodySmall)
+                                when {
+                                    dl != null -> {
+                                        LinearProgressIndicator(
+                                            progress = { if (dl.second > 0) dl.first.toFloat() / dl.second else 0f },
+                                            modifier = Modifier.fillMaxWidth(),
+                                        )
+                                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            Text("${bytes(dl.first)} / ${bytes(dl.second)}",
+                                                style = MaterialTheme.typography.bodySmall)
+                                            TextButton({ voiceCancel[p.id] = true }) {
+                                                Text(stringResource(R.string.decline))
+                                            }
+                                        }
+                                    }
+                                    installed -> {
+                                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            Text(stringResource(R.string.voice_installed),
+                                                color = MaterialTheme.colorScheme.primary,
+                                                style = MaterialTheme.typography.bodySmall)
+                                            TextButton({
+                                                act("voice-" + p.id) {
+                                                    withContext(Dispatchers.IO) { VoicePacks.delete(ctx, p) }
+                                                }
+                                            }) { Text(stringResource(R.string.delete)) }
+                                        }
+                                    }
+                                    else -> {
+                                        OutlinedButton({
+                                            voiceCancel[p.id] = false
+                                            scope.launch {
+                                                try {
+                                                    withContext(Dispatchers.IO) {
+                                                        VoicePacks.download(ctx, p,
+                                                            onProgress = { d, t -> voiceDl[p.id] = d to t },
+                                                            cancel = { voiceCancel[p.id] == true })
+                                                    }
+                                                } catch (e: Exception) {
+                                                    error = e.message ?: e.toString()
+                                                }
+                                                voiceDl.remove(p.id)
+                                                refresh++
+                                            }
+                                        }) {
+                                            Text(stringResource(R.string.voice_download_with_size, bytes(p.sizeBytes)))
+                                        }
+                                        if (partial > 0) Text(stringResource(R.string.voice_partial, bytes(partial)),
+                                            style = MaterialTheme.typography.bodySmall)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
         item { Text(stringResource(R.string.models_note), style = MaterialTheme.typography.bodySmall,
             modifier = Modifier.padding(bottom = 24.dp)) }
     }

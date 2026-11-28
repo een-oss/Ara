@@ -1,0 +1,3 @@
+[submodule "android/native/whisper.cpp"]
+	path = android/native/whisper.cpp
+	url = https://github.com/ggerganov/whisper.cpp
