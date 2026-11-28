@@ -21,6 +21,11 @@
          this app. No third-party or paid speech service is used (product
          decision: no external service cost anywhere in Ara). -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- Model downloads run as a foreground dataSync service (review
+         item 16) so a multi-hundred-MB model keeps downloading with a
+         visible, cancellable progress notification. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
 
     <!-- Package visibility for the open_app / share tools (Android 11+). -->
     <queries>
@@ -79,5 +84,9 @@
                 <data android:mimeType="text/plain" />
             </intent-filter>
         </activity>
+        <service
+            android:name=".ModelDownloadService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
     </application>
 </manifest>

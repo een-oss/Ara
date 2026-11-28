@@ -223,17 +223,22 @@ fun visibleBubbles(conv: JSONObject): List<Bubble> =
     }
 
 /**
- * App-level model-download jobs (code-review item 1). These used to run in
- * the Models screen's `rememberCoroutineScope`: leaving the tab cancelled
- * the coroutine while the blocking native download kept writing to disk
- * with no progress UI and no way to press Cancel. The jobs now live here;
- * the screen only observes [active]. Cancel still reaches the native side
- * through the per-download [CancelHandle].
+ * App-level model-download jobs (code-review items 1 and 16). These used
+ * to run in the Models screen's `rememberCoroutineScope`: leaving the tab
+ * cancelled the coroutine while the blocking native download kept writing
+ * to disk with no progress UI and no way to press Cancel. The jobs now
+ * live here; the screen only observes [active]. Downloads run under a
+ * foreground service (item 16) with a progress notification, survive
+ * configuration changes and process death (the pending list is persisted
+ * and re-enqueued, and the core resumes from the bytes already on disk),
+ * and auto-resume up to twice after a network failure once connectivity
+ * returns. Cancel reaches the native side through [CancelHandle].
  */
 class ModelDownloads private constructor() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
-    data class Dl(val done: Long, val total: Long, val cancel: CancelHandle)
+    data class Dl(val done: Long, val total: Long, val cancel: CancelHandle,
+                  @Volatile var userCancelled: Boolean = false)
 
     /** model id -> live download. Compose-observable. */
     val active = mutableStateMapOf<String, Dl>()
@@ -245,13 +250,73 @@ class ModelDownloads private constructor() {
      *  cleared when the screen leaves so no dead state is touched. */
     var onChanged: (() -> Unit)? = null
 
-    fun start(bridge: CoreBridge, id: String, partial: Long, totalSize: Long) {
+    private var prefs: android.content.SharedPreferences? = null
+
+    /** Unfinished downloads persisted for auto-resume after process death. */
+    data class Pending(val partial: Long, val total: Long)
+
+    fun pending(): Map<String, Pending> {
+        val p = prefs ?: return emptyMap()
+        return p.all.keys.mapNotNull { key ->
+            val parts = (p.getString(key, null) ?: return@mapNotNull null).split('|')
+            if (parts.size != 2) return@mapNotNull null
+            key to Pending(parts[0].toLongOrNull() ?: 0, parts[1].toLongOrNull() ?: 0)
+        }.toMap()
+    }
+
+    fun markPending(id: String, partial: Long, total: Long) {
+        prefs?.edit()?.putString(id, "$partial|$total")?.apply()
+    }
+
+    private fun unmarkPending(id: String) {
+        prefs?.edit()?.remove(id)?.apply()
+    }
+
+    /** Cancel from the UI or the notification action. */
+    fun cancel(id: String) {
+        active[id]?.let { it.userCancelled = true; it.cancel.cancel() }
+    }
+
+    /**
+     * Start a download through the foreground service, which owns the
+     * notification and the pending-list bookkeeping and calls
+     * [startInternal] back with the bridge.
+     */
+    fun start(context: android.content.Context, id: String, partial: Long, totalSize: Long) {
+        prefs = context.applicationContext
+            .getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE)
         if (active.containsKey(id)) return
+        ModelDownloadService.start(context, id, partial, totalSize)
+    }
+
+    /**
+     * Run one download job, auto-resuming after network failures (item
+     * 16): the core continues from the bytes already on disk, so a retry
+     * never restarts from zero. Called by [ModelDownloadService].
+     */
+    fun startInternal(bridge: CoreBridge, id: String, partial: Long, totalSize: Long) {
+        if (active.containsKey(id)) return
+        if (prefs == null) prefs = bridge.context().applicationContext
+            .getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE)
         val cancel = CancelHandle()
-        active[id] = Dl(partial, totalSize, cancel)
+        val dl = Dl(partial, totalSize, cancel)
+        active[id] = dl
         scope.launch {
+            var attempt = 0
             try {
-                bridge.download(id, cancel) { d, t -> active[id] = Dl(d, t, cancel) }
+                while (true) {
+                    try {
+                        bridge.download(id, cancel) { d, t -> active[id] = Dl(d, t, cancel, dl.userCancelled) }
+                        break
+                    } catch (e: FfiException.Cancelled) {
+                        throw e
+                    } catch (e: Exception) {
+                        e.rethrowIfCancellation()
+                        if (dl.userCancelled || attempt >= 2) throw e
+                        attempt++
+                        awaitNetwork(bridge.context())
+                    }
+                }
             } catch (e: FfiException.Cancelled) {
                 // User pressed Stop: not an error, nothing to show.
             } catch (e: Exception) {
@@ -259,12 +324,14 @@ class ModelDownloads private constructor() {
                 lastError = e.message ?: e.toString()
             } finally {
                 active.remove(id)
+                unmarkPending(id)
                 onChanged?.invoke()
             }
         }
     }
 
     companion object {
+        private const val PREFS = "model_downloads_pending"
         @Volatile private var instance: ModelDownloads? = null
         fun get(): ModelDownloads =
             instance ?: synchronized(this) {
@@ -272,3 +339,23 @@ class ModelDownloads private constructor() {
             }
     }
 }
+
+/**
+ * Suspend until any default network is available again (auto-resume,
+ * item 16). The user cancel path sets the Dl flag and cancels the native
+ * handle; this wait ends when the download retry loop next runs.
+ */
+private suspend fun awaitNetwork(context: android.content.Context) =
+    kotlinx.coroutines.suspendCancellableCoroutine<Unit> { cont ->
+        val cm = context.getSystemService(android.net.ConnectivityManager::class.java)
+        if (cm == null) { cont.resume(Unit) {}; return@suspendCancellableCoroutine }
+        val callback = object : android.net.ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: android.net.Network) {
+                cm.unregisterNetworkCallback(this)
+                cont.resume(Unit) {}
+            }
+        }
+        cont.invokeOnCancellation { runCatching { cm.unregisterNetworkCallback(callback) } }
+        runCatching { cm.registerDefaultNetworkCallback(callback) }
+            .onFailure { cont.resume(Unit) {} }
+    }

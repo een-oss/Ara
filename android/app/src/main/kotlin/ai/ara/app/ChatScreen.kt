@@ -291,7 +291,7 @@ fun ChatScreen(
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text("${bytes(dl.done)} / ${bytes(dl.total)}", Modifier.weight(1f),
                                     style = MaterialTheme.typography.bodySmall)
-                                TextButton({ dl.cancel.cancel() }) { Text(stringResource(R.string.cancel)) }
+                                TextButton({ downloads.cancel(r.getString("id")) }) { Text(stringResource(R.string.cancel)) }
                             }
                         }
                         else -> {
@@ -299,7 +299,7 @@ fun ChatScreen(
                                 val id = r.getString("id")
                                 pendingAutoLoad = id
                                 downloads.start(
-                                    bridge, id,
+                                    ctx, id,
                                     r.getJSONObject("install").optLong("bytes", 0),
                                     r.getLong("file_size_bytes"),
                                 )

@@ -363,6 +363,9 @@ private fun ModelCard(
     val dl = downloads.active[id]
     var detailsOpen by remember { mutableStateOf(false) }
     var menuOpen by remember { mutableStateOf(false) }
+    val ctx = LocalContext.current
+    // Non-null while the metered-connection download warning shows (item 16).
+    var confirmMetered by remember { mutableStateOf<Long?>(null) }
 
     Card(
         Modifier.fillMaxWidth(),
@@ -477,17 +480,40 @@ private fun ModelCard(
             }
             // ONE primary action per card.
             when {
-                dl != null -> OutlinedButton({ dl.cancel.cancel() }) { Text(stringResource(R.string.cancel)) }
+                dl != null -> OutlinedButton({ downloads.cancel(id) }) { Text(stringResource(R.string.cancel)) }
                 installed && !m.optBoolean("loaded") -> Button(enabled = busy == null, onClick = {
                     act(id) { bridge.io { loadModel(id) } }
                 }) { Text(stringResource(R.string.use_model)) }
                 !installed && cand != null -> Button(onClick = {
-                    downloads.start(bridge, id, partial, m.getLong("file_size_bytes"))
+                    // Wi-Fi/metered warning (item 16): ask before pulling
+                    // hundreds of MB over mobile data.
+                    val size = m.getLong("file_size_bytes")
+                    val cm = ctx.getSystemService(android.net.ConnectivityManager::class.java)
+                    if (cm?.isActiveNetworkMetered == true) confirmMetered = size
+                    else downloads.start(ctx, id, partial, size)
                 }) {
                     Text(stringResource(if (partial > 0) R.string.resume else R.string.download))
                 }
                 else -> {}
             }
+        }
+        confirmMetered?.let { size ->
+            AlertDialog(
+                onDismissRequest = { confirmMetered = null },
+                title = { Text(stringResource(R.string.metered_download_title)) },
+                text = { Text(stringResource(R.string.metered_download_body, bytes(size))) },
+                confirmButton = {
+                    TextButton(onClick = {
+                        confirmMetered = null
+                        downloads.start(ctx, id, partial, size)
+                    }) { Text(stringResource(R.string.download_anyway)) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { confirmMetered = null }) {
+                        Text(stringResource(R.string.cancel))
+                    }
+                },
+            )
         }
     }
 }

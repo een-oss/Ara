@@ -352,4 +352,9 @@
     <string name="loading_model">جارٍ تحميل النموذج…</string>
     <string name="models_offline_banner">الوضع دون اتصال الصارم مفعّل: تنزيل النماذج متوقف. النماذج المثبتة تعمل كالمعتاد.</string>
     <string name="models_thermal_notice">الهاتف ساخن ويخفض الأداء؛ سيكون التوليد أبطأ حتى يبرد.</string>
+    <string name="downloads_channel">تنزيلات النماذج</string>
+    <string name="notif_downloading">جارٍ تنزيل %1$s</string>
+    <string name="metered_download_title">التنزيل عبر بيانات الهاتف؟</string>
+    <string name="metered_download_body">لست متصلًا بشبكة Wi-Fi. حجم هذا النموذج %1$s. هل تريد تنزيله رغم ذلك؟</string>
+    <string name="download_anyway">نزّل رغم ذلك</string>
 </resources>

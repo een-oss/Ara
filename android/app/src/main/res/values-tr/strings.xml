@@ -342,4 +342,9 @@
     <string name="loading_model">Model yükleniyor…</string>
     <string name="models_offline_banner">Katı çevrimdışı mod açık: model indirme engellendi. Yüklü modeller çalışmaya devam eder.</string>
     <string name="models_thermal_notice">Telefon ısındı ve yavaşladı; soğuyana kadar üretim daha yavaş olur.</string>
+    <string name="downloads_channel">Model indirmeleri</string>
+    <string name="notif_downloading">%1$s indiriliyor</string>
+    <string name="metered_download_title">Mobil veriyle indirilsin mi?</string>
+    <string name="metered_download_body">Wi-Fi ağına bağlı değilsiniz. Bu model %1$s boyutunda. Yine de indirilsin mi?</string>
+    <string name="download_anyway">Yine de indir</string>
 </resources>

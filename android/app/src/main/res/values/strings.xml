@@ -350,4 +350,9 @@
     <string name="loading_model">Loading model…</string>
     <string name="models_offline_banner">Strict offline mode is on: model downloads are blocked. Installed models keep working.</string>
     <string name="models_thermal_notice">The phone is hot and throttling; generation will be slower until it cools.</string>
+    <string name="downloads_channel">Model downloads</string>
+    <string name="notif_downloading">Downloading %1$s</string>
+    <string name="metered_download_title">Download over mobile data?</string>
+    <string name="metered_download_body">You are not on Wi-Fi. This model is %1$s. Download it anyway?</string>
+    <string name="download_anyway">Download anyway</string>
 </resources>

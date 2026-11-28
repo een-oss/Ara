@@ -32,6 +32,10 @@ class ConversationKeyInvalidatedException(message: String) : Exception(message)
 @SuppressLint("StaticFieldLeak") // the singleton only ever holds applicationContext (below), never an Activity
 class CoreBridge private constructor(private val context: Context) {
 
+    /** Application context for app-level helpers that outlive any screen
+     *  (model downloads, item 16). Never an Activity. */
+    internal fun context(): Context = context
+
     val core: AraCore = AraCore(context.filesDir.resolve("ara").path, conversationKey(context))
 
     /**
