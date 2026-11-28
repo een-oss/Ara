@@ -8,6 +8,9 @@ license.workspace = true
 [dependencies]
 ara-core-api.workspace = true
 ara-crypto = { path = "../ara-crypto" }
+ara-cloud = { path = "../ara-cloud" }
+ureq = { version = "=3.5.1", default-features = false, features = ["rustls"] }
+serde_json.workspace = true
 serde.workspace = true
 base64 = "=0.23.1"
 

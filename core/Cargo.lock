@@ -209,11 +209,14 @@ dependencies = [
 name = "ara-licenses"
 version = "0.1.0"
 dependencies = [
+ "ara-cloud",
  "ara-core-api",
  "ara-crypto",
  "base64",
  "serde",
+ "serde_json",
  "tempfile",
+ "ureq",
 ]
 
 [[package]]

@@ -133,6 +133,87 @@ pub fn open_pack(code: &str, blob: &[u8]) -> AraResult<Vec<u8>> {
     ara_crypto::open(&derive_pack_key(code, &salt), rest)
 }
 
+
+// ---------------------------------------------------------------- manifest
+
+/// One add-on in the store catalog (addons/manifest.json in the repo,
+/// fetched over HTTPS). Prices are per tier so the owner can edit them
+/// without an app update; `duration_days` absent = lifetime license.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct AddonEntry {
+    pub id: String,
+    pub kind: String, // "roles" | "knowledge" | "business" | "model"
+    pub name_ar: String,
+    pub name_en: String,
+    pub desc_ar: String,
+    pub desc_en: String,
+    pub version: u32,
+    /// "available" | "coming_soon" - coming_soon packs are listed but not
+    /// purchasable yet (no pack URL).
+    pub status: String,
+    #[serde(default)]
+    pub duration_days: Option<u32>,
+    pub price_egp_eg: u32,
+    pub price_usd_low: String,
+    pub price_usd_mid: String,
+    pub price_usd_high: String,
+    #[serde(default)]
+    pub pack_url: Option<String>,
+    #[serde(default)]
+    pub pack_bytes: Option<u64>,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct Manifest {
+    pub version: u32,
+    pub addons: Vec<AddonEntry>,
+}
+
+pub fn parse_manifest(json: &str) -> AraResult<Manifest> {
+    let m: Manifest = serde_json::from_str(json)
+        .map_err(|_| AraError::InvalidInput("bad add-ons manifest".into()))?;
+    if m.version != 1 {
+        return Err(AraError::InvalidInput("unsupported manifest version".into()));
+    }
+    for a in &m.addons {
+        if a.id.is_empty()
+            || !a.id
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
+        {
+            return Err(AraError::InvalidInput("bad add-on id in manifest".into()));
+        }
+    }
+    Ok(m)
+}
+
+/// Fetches the catalog. Refused before any socket under strict offline,
+/// exactly like account validation.
+pub fn fetch_manifest(url: &str, policy: ara_cloud::NetworkPolicy) -> AraResult<Manifest> {
+    if matches!(policy, ara_cloud::NetworkPolicy::StrictOffline) {
+        return Err(AraError::Unsupported(
+            "strict offline mode is on: no network request was attempted".into(),
+        ));
+    }
+    if !url.starts_with("https://") {
+        return Err(AraError::InvalidInput("manifest URL must be https".into()));
+    }
+    let agent: ureq::Agent = ureq::Agent::config_builder()
+        .timeout_connect(Some(std::time::Duration::from_secs(20)))
+        .timeout_recv_response(Some(std::time::Duration::from_secs(30)))
+        .user_agent("ARA/0.1")
+        .build()
+        .into();
+    let body = agent
+        .get(url)
+        .call()
+        .map_err(|_| AraError::Io("could not fetch the add-ons catalog".into()))?
+        .into_body()
+        .read_to_string()
+        .map_err(|_| AraError::Io("could not read the add-ons catalog".into()))?;
+    parse_manifest(&body)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

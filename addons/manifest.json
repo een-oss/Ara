@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "addons": [
+    {
+      "id": "roles-pro",
+      "kind": "roles",
+      "name_ar": "حزمة الأدوار المتخصصة",
+      "name_en": "Specialist Roles Pack",
+      "desc_ar": "أدوار قانونية وشرعية وطبية جاهزة مع التنبيهات الموثقة (ليست استشارة مهنية).",
+      "desc_en": "Ready legal, Sharia and medical roles with the documented disclaimers (not professional advice).",
+      "version": 1,
+      "status": "coming_soon",
+      "duration_days": null,
+      "price_egp_eg": 50,
+      "price_usd_low": "2.99",
+      "price_usd_mid": "4.99",
+      "price_usd_high": "7.99",
+      "pack_url": null,
+      "pack_bytes": null
+    },
+    {
+      "id": "knowledge-law-eg",
+      "kind": "knowledge",
+      "name_ar": "مكتبة القانون المصري",
+      "name_en": "Egyptian Law Library",
+      "desc_ar": "حزمة معرفة قانونية منتقاة تعمل دون إنترنت وتُحدَّث دوريًا — ترخيص سنة ثم تجديد بنصف السعر.",
+      "desc_en": "A curated offline legal knowledge pack, updated periodically - one-year license, half-price renewal.",
+      "version": 1,
+      "status": "coming_soon",
+      "duration_days": 365,
+      "price_egp_eg": 50,
+      "price_usd_low": "2.99",
+      "price_usd_mid": "4.99",
+      "price_usd_high": "7.99",
+      "pack_url": null,
+      "pack_bytes": null
+    },
+    {
+      "id": "business-assistant",
+      "kind": "business",
+      "name_ar": "حزمة مساعد الأعمال",
+      "name_en": "Business Assistant Pack",
+      "desc_ar": "فواتير ومتابعة عملاء وملخصات أعمال على جهازك.",
+      "desc_en": "Invoices, client follow-up and business summaries on your device.",
+      "version": 1,
+      "status": "coming_soon",
+      "duration_days": null,
+      "price_egp_eg": 50,
+      "price_usd_low": "2.99",
+      "price_usd_mid": "4.99",
+      "price_usd_high": "7.99",
+      "pack_url": null,
+      "pack_bytes": null
+    }
+  ]
+}

@@ -12,6 +12,7 @@
 //!   accounts.json      connected third-party accounts (never the tokens)
 //!   device.json        random install id for add-on licensing
 //!   licenses.json      activated add-on licenses (never the codes)
+//!   manifest_addons.json  add-on store catalog (fetched over https)
 //!   activity.json      Privacy Center log: tool/outcome/skill metadata
 //!                      only, never call arguments or output (T1.7/T2.2e)
 //!   skills_imported.json  user-imported skill manifests (ADR-017/T2.2c) —
@@ -1241,6 +1242,24 @@ When the goal is fully achieved, start your reply with DONE: followed by the res
             model: Box::new(m),
         });
         Ok(())
+    }
+
+    /// Refreshes the add-on store catalog from the manifest URL (https
+    /// only; refused under strict offline). Returns the catalog JSON.
+    pub fn refresh_addons(&self, url: String) -> Result<String, FfiError> {
+        let m = ara_licenses::fetch_manifest(&url, self.network_policy())?;
+        write_json(&self.home.join("manifest_addons.json"), &m)?;
+        to_json(&m.addons)
+    }
+
+    /// The catalog as last fetched (empty until `refresh_addons` succeeds).
+    pub fn addons_catalog(&self) -> Result<String, FfiError> {
+        let p = self.home.join("manifest_addons.json");
+        if !p.exists() {
+            return Ok("[]".into());
+        }
+        let m: ara_licenses::Manifest = read_json(&p);
+        to_json(&m.addons)
     }
 
     // ------------------------------------------------------------ paid add-ons
