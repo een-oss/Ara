@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package ai.ara.app
 
 /*
@@ -10,6 +12,7 @@ package ai.ara.app
 import android.text.format.Formatter
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -68,7 +71,10 @@ fun SettingsScreen(
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(stringResource(R.string.theme_title), style = MaterialTheme.typography.titleMedium)
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    // FlowRow everywhere chips can outnumber the width: a plain
+                    // Row CLIPS on narrow phones (the 4-chip storage row and the
+                    // 5-chip voice-language row did - user report 2026-11-28).
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         listOf(
                             ThemeMode.System to R.string.theme_system,
                             ThemeMode.Light to R.string.theme_light,
@@ -96,7 +102,7 @@ fun SettingsScreen(
                             ),
                         )
                         val cap = if (st.isNull("cap_bytes")) 0L else st.getLong("cap_bytes")
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             listOf(0L, 2 * gib, 4 * gib, 8 * gib).forEach { v ->
                                 FilterChip(
                                     selected = cap == v,
@@ -110,7 +116,7 @@ fun SettingsScreen(
                         Text(stringResource(R.string.context_size), style = MaterialTheme.typography.titleMedium)
                         Text(stringResource(R.string.context_note), style = MaterialTheme.typography.bodySmall)
                         val ctxTokens = st.getInt("context_tokens")
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             listOf(2048, 4096, 8192).forEach { v ->
                                 FilterChip(
                                     selected = ctxTokens == v,
@@ -194,7 +200,7 @@ fun SettingsScreen(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Text(stringResource(R.string.voice_language_title), style = MaterialTheme.typography.titleMedium)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         val options = listOf(
                             "auto" to stringResource(R.string.voice_lang_auto),
                             "ar" to "العربية",

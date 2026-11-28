@@ -169,10 +169,22 @@ pub struct Manifest {
     pub addons: Vec<AddonEntry>,
 }
 
+/// Manifest schema versions this build can read. Newer manifests only ever
+/// ADD optional fields (serde ignores the unknown ones), so every version up
+/// to the newest one we know stays readable; anything higher is genuinely
+/// unknown and refused rather than silently misread.
+///
+/// History: 1 = first store catalog, 2 = 16 add-ons with device tiers
+/// (min_ram_gb/min_free_mb), 3 = catalog cut to 10 add-ons with `order`.
+pub const MAX_SUPPORTED_MANIFEST_VERSION: u32 = 3;
+
 pub fn parse_manifest(json: &str) -> AraResult<Manifest> {
     let m: Manifest = serde_json::from_str(json)
         .map_err(|_| AraError::InvalidInput("bad add-ons manifest".into()))?;
-    if m.version != 1 {
+    // 2026-11-28 bug: this used to require exactly version 1 while main
+    // already served version 3, so every refresh failed and the store fell
+    // back to an empty cache - the store looked empty on every device.
+    if m.version == 0 || m.version > MAX_SUPPORTED_MANIFEST_VERSION {
         return Err(AraError::InvalidInput("unsupported manifest version".into()));
     }
     for a in &m.addons {
@@ -220,6 +232,23 @@ mod tests {
 
     fn keypair() -> (Vec<u8>, Vec<u8>) {
         ara_crypto::generate_keypair().unwrap()
+    }
+
+    #[test]
+    fn manifest_versions_1_to_3_parse_and_newer_is_refused() {
+        let entry = r#"{"id":"a","kind":"roles","name_ar":"أ","name_en":"a","desc_ar":"ب","desc_en":"b","version":1,"status":"coming_soon","price_egp_eg":50,"price_usd_low":"2.99","price_usd_mid":"4.99","price_usd_high":"7.99"}"#;
+        for v in 1..=MAX_SUPPORTED_MANIFEST_VERSION {
+            let json = format!(r#"{{"version":{v},"addons":[{entry}]}}"#);
+            let m = parse_manifest(&json).unwrap_or_else(|_| panic!("version {v} must parse"));
+            assert_eq!(m.addons.len(), 1);
+        }
+        // Unknown future schema: refuse, never guess.
+        let future = format!(
+            r#"{{"version":{},"addons":[{entry}]}}"#,
+            MAX_SUPPORTED_MANIFEST_VERSION + 1
+        );
+        assert!(parse_manifest(&future).is_err());
+        assert!(parse_manifest(r#"{"version":0,"addons":[]}"#).is_err());
     }
 
     #[test]

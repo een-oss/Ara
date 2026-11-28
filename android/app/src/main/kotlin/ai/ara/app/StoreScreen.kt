@@ -119,11 +119,24 @@ fun StoreScreen(bridge: CoreBridge) {
         status = try {
             deviceId = bridge.io { deviceId() }
             allowed = Integrity.paidAddonsAllowed(ctx, bridge.io { debuggerAttached() })
-            // Refresh over https; fall back to the cached catalog offline.
+            // Refresh over https; fall back to the last cached catalog, then
+            // to the copy bundled in the APK (assets/addons_manifest.json,
+            // copied from addons/manifest.json at build time). The bundled
+            // copy is what a fresh install shows with no network, and what
+            // any install shows while a refresh fails - the store must never
+            // look empty on a working phone (user report 2026-11-28).
             try {
                 bridge.io { refreshAddons(MANIFEST_URL) }
             } catch (_: Exception) {
-                bridge.io { addonsCatalog() }
+                val cached = bridge.io { addonsCatalog() }
+                if (runCatching { JSONArray(cached).length() }.getOrDefault(0) > 0) {
+                    cached
+                } else {
+                    bridge.io {
+                        ctx.assets.open("addons_manifest.json").bufferedReader()
+                            .use { it.readText() }
+                    }.let { JSONObject(it).getJSONArray("addons").toString() }
+                }
             }.let { catalog = JSONArray(it).objects() }
             activated = JSONArray(bridge.io { activatedAddons() }).objects()
             packsInstalled = activated.mapNotNull { a ->

@@ -288,10 +288,32 @@ pub fn free_storage_bytes(_path: &Path) -> AraResult<u64> {
     ))
 }
 
+/// Floor (as a share of total RAM) for what a busy FOREGROUND app can use
+/// on Android. `/proc/meminfo`'s `MemAvailable` counts reclaimable page
+/// cache but NOT the memory held by cached background apps, and Android's
+/// low-memory killer frees exactly those processes for a heavy foreground
+/// app. Using `MemAvailable` alone therefore undercounts what a model
+/// session can really use - on a 4 GB phone every model got excluded as
+/// "insufficient memory" (user report 2026-11-28). 45% of total is a
+/// conservative estimate of what the LMK frees under pressure.
+pub const ANDROID_FOREGROUND_RAM_FLOOR: f64 = 0.45;
+
+/// Memory a foreground model session can realistically use on Android:
+/// the kernel's `MemAvailable`, floored at a conservative share of total.
+pub fn foreground_available_ram(total: u64, mem_available: u64) -> u64 {
+    mem_available.max((total as f64 * ANDROID_FOREGROUND_RAM_FLOOR) as u64)
+}
+
 /// Collects a profile for the current device. `model_dir` is where models
 /// would be stored (its filesystem is measured).
 pub fn collect(model_dir: &Path, hints: HostHints) -> AraResult<DeviceProfile> {
     let mem = parse_meminfo(&std::fs::read_to_string("/proc/meminfo")?)?;
+    // On Android the raw MemAvailable undercounts foreground-usable memory
+    // (see foreground_available_ram); elsewhere it is the right estimate.
+    #[cfg(target_os = "android")]
+    let available_ram = foreground_available_ram(mem.total, mem.available);
+    #[cfg(not(target_os = "android"))]
+    let available_ram = mem.available;
     let cpu_cores = std::thread::available_parallelism()
         .map(|n| n.get() as u32)
         .unwrap_or(1);
@@ -305,7 +327,7 @@ pub fn collect(model_dir: &Path, hints: HostHints) -> AraResult<DeviceProfile> {
         arch: std::env::consts::ARCH.to_string(),
         cpu_cores,
         total_ram_bytes: mem.total,
-        available_ram_bytes: mem.available,
+        available_ram_bytes: available_ram,
         free_storage_bytes: free_storage_bytes(model_dir)?,
         hints,
     })
@@ -361,6 +383,21 @@ Cached:          2500000 kB\n";
     }
 
     #[test]
+    fn android_foreground_floor_counts_lmk_reclaimable_memory() {
+        let gib = 1u64 << 30;
+        // 4 GB phone reporting only ~1.2 GiB "available": the floor lifts
+        // the estimate to 45% of total so the smallest model still fits.
+        let total = 3772 * 1024 * 1024;
+        let low = 1200 * 1024 * 1024;
+        let eff = foreground_available_ram(total, low);
+        assert_eq!(eff, (total as f64 * 0.45) as u64);
+        assert!(eff > low);
+        // When the kernel already reports more, its number wins untouched.
+        assert_eq!(foreground_available_ram(8 * gib, 5 * gib), 5 * gib);
+        // Never exceeds total.
+        assert!(foreground_available_ram(gib, 0) <= gib);
+    }
+
     fn meminfo_fallback_without_memavailable() {
         let m = parse_meminfo("MemTotal: 1000 kB\nMemFree: 100 kB\nCached: 50 kB\n").unwrap();
         assert_eq!(m.available, 150 * 1024);

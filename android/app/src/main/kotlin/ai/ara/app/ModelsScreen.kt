@@ -106,7 +106,9 @@ fun ModelsScreen(bridge: CoreBridge) {
             }
         }
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            // FlowRow so the three mode chips wrap instead of clipping on
+            // narrow phones (same fix as Settings, user report 2026-11-28).
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf("automatic" to R.string.mode_auto, "quality" to R.string.mode_quality,
                     "speed" to R.string.mode_speed).forEach { (m, label) ->
                     FilterChip(selected = mode == m, onClick = { mode = m }, label = { Text(stringResource(label)) })
