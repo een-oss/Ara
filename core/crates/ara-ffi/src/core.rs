@@ -1296,9 +1296,26 @@ When the goal is fully achieved, start your reply with DONE: followed by the res
         bytes: Vec<u8>,
     ) -> Result<u64, FfiError> {
         // Refuse to install a pack without a recorded, verified license.
-        if !lock(&self.licenses).iter().any(|l| l.addon_id == addon_id) {
-            return Err(AraError::InvalidInput("add-on is not activated".into()).into());
+        let licenses = lock(&self.licenses);
+        let lic = licenses
+            .iter()
+            .find(|l| l.addon_id == addon_id)
+            .ok_or_else(|| AraError::InvalidInput("add-on is not activated".into()))?;
+        // Expiry gates UPDATES, not usage (owner decision 2026-11-28): an
+        // installed pack keeps working after expiry, but installing a new
+        // pack version needs a renewed license.
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_err(|e| AraError::Internal(e.to_string()))?
+            .as_secs();
+        if lic.expired(now) {
+            return Err(AraError::InvalidInput(
+                "license expired - renew to install updates (the installed add-on keeps working)"
+                    .into(),
+            )
+            .into());
         }
+        drop(licenses);
         let plain = ara_licenses::open_pack(&code, &bytes)?;
         let dir = self.home.join("addons");
         std::fs::create_dir_all(&dir).map_err(|e| AraError::Io(e.kind().to_string()))?;
