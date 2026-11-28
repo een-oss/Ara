@@ -1326,7 +1326,7 @@ When the goal is fully achieved, start your reply with DONE: followed by the res
     /// Refreshes the add-on store catalog from the manifest URL (https
     /// only; refused under strict offline). Returns the catalog JSON.
     pub fn refresh_addons(&self, url: String) -> Result<String, FfiError> {
-        let m = ara_licenses::fetch_manifest(&url, self.network_policy())?;
+        let m = ara_licenses::fetch_manifest(&url, self.network_policy(), &LICENSE_PUBLIC_KEY)?;
         write_json(&self.home.join("manifest_addons.json"), &m)?;
         to_json(&m.addons)
     }

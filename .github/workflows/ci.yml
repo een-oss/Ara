@@ -29,6 +29,9 @@ jobs:
         run: cargo clippy --workspace --all-targets
       - name: Test
         run: cargo test --workspace
+      # Store spec A2: verify the published catalog signature when present.
+      - name: Manifest signature
+        run: scripts/verify_manifest_sig.sh
 
   android:
     runs-on: ubuntu-latest

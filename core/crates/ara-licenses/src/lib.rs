@@ -201,7 +201,11 @@ pub fn parse_manifest(json: &str) -> AraResult<Manifest> {
 
 /// Fetches the catalog. Refused before any socket under strict offline,
 /// exactly like account validation.
-pub fn fetch_manifest(url: &str, policy: ara_cloud::NetworkPolicy) -> AraResult<Manifest> {
+pub fn fetch_manifest(
+    url: &str,
+    policy: ara_cloud::NetworkPolicy,
+    public_key: &[u8],
+) -> AraResult<Manifest> {
     if matches!(policy, ara_cloud::NetworkPolicy::StrictOffline) {
         return Err(AraError::Unsupported(
             "strict offline mode is on: no network request was attempted".into(),
@@ -223,7 +227,42 @@ pub fn fetch_manifest(url: &str, policy: ara_cloud::NetworkPolicy) -> AraResult<
         .into_body()
         .read_to_string()
         .map_err(|_| AraError::Io("could not read the add-ons catalog".into()))?;
+    verify_manifest_signature(&agent, &body, url, public_key)?;
     parse_manifest(&body)
+}
+
+/// Store spec A2: the catalog is verified against a detached Ed25519
+/// signature (`<url>.sig`, hex) with the owner's pinned public key before
+/// it is parsed. An INVALID signature is refused outright (callers keep
+/// the last valid cached catalog). Until the owner publishes a signature
+/// the catalog is accepted unverified - payment details may only ever
+/// come from a verified manifest, and none exist yet (owner decision).
+fn verify_manifest_signature(
+    agent: &ureq::Agent,
+    body: &str,
+    url: &str,
+    public_key: &[u8],
+) -> AraResult<()> {
+    let sig_url = format!("{url}.sig");
+    let sig_hex = match agent.get(&sig_url).call() {
+        Ok(resp) => resp
+            .into_body()
+            .read_to_string()
+            .map_err(|_| AraError::Io("could not read the catalog signature".into()))?,
+        Err(_) => return Ok(()), // unsigned catalog: tolerated until signing ships
+    };
+    let sig_hex = sig_hex.trim();
+    let sig: Result<Vec<u8>, _> = (0..sig_hex.len())
+        .step_by(2)
+        .map(|i| u8::from_str_radix(&sig_hex[i..i + 2], 16))
+        .collect();
+    let sig = sig.map_err(|_| AraError::InvalidInput("catalog signature is not hex".into()))?;
+    if !ara_crypto::verify_signature(public_key, body.as_bytes(), &sig) {
+        return Err(AraError::InvalidInput(
+            "catalog could not be verified".into(),
+        ));
+    }
+    Ok(())
 }
 
 #[cfg(test)]
