@@ -106,11 +106,11 @@ fun FilesScreen(bridge: CoreBridge) {
 
     // Theme spec D17: cap content width on tablets/foldables.
     LazyColumn(
-        Modifier.fillMaxWidth().widthIn(max = 640.dp).padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        Modifier.fillMaxWidth().widthIn(max = 640.dp).padding(horizontal = Spacing.lg),
+        verticalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
         item {
-            Column(Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(Modifier.padding(top = Spacing.lg), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                 Text(stringResource(R.string.files_title), style = MaterialTheme.typography.headlineSmall)
                 Text(stringResource(R.string.files_note), style = MaterialTheme.typography.bodySmall)
             }
@@ -140,7 +140,7 @@ fun FilesScreen(bridge: CoreBridge) {
         if (query.isNotBlank() && hits.isEmpty()) item { Text(stringResource(R.string.no_results)) }
         items(hits) { h ->
             Card(Modifier.fillMaxWidth().animateItem()) {
-                Column(Modifier.padding(12.dp)) {
+                Column(Modifier.padding(Spacing.md)) {
                     Text("${h.getString("document")} · ${stringResource(R.string.line_n, h.getInt("line"))}",
                         style = MaterialTheme.typography.labelLarge)
                     Text(h.getString("text").take(300), style = MaterialTheme.typography.bodySmall)
@@ -161,7 +161,7 @@ fun FilesScreen(bridge: CoreBridge) {
         }
 
         item {
-            Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(Modifier.padding(top = Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                 Text(stringResource(R.string.memory_title), style = MaterialTheme.typography.titleMedium)
                 Text(stringResource(R.string.memory_note), style = MaterialTheme.typography.bodySmall)
             }
@@ -186,7 +186,7 @@ fun FilesScreen(bridge: CoreBridge) {
                 TextButton({ confirmDeleteMem = m }) { Text(stringResource(R.string.delete)) }
             }
         }
-        item { Text("", Modifier.padding(bottom = 24.dp)) }
+        item { Text("", Modifier.padding(bottom = Spacing.xl)) }
     }
 
     confirmDeleteDoc?.let { d ->

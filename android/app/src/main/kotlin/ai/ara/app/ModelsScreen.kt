@@ -137,17 +137,17 @@ fun ModelsScreen(bridge: CoreBridge) {
 
     Box {
         LazyColumn(
-            Modifier.fillMaxWidth().widthIn(max = 640.dp).padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            Modifier.fillMaxWidth().widthIn(max = 640.dp).padding(horizontal = Spacing.lg),
+            verticalArrangement = Arrangement.spacedBy(Spacing.md),
         ) {
             item {
                 Text(stringResource(R.string.models_title), style = MaterialTheme.typography.headlineSmall,
-                    modifier = Modifier.padding(top = 16.dp))
+                    modifier = Modifier.padding(top = Spacing.lg))
             }
             data?.optJSONObject("device")?.let { d ->
                 item {
                     Card(Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Column(Modifier.padding(Spacing.lg), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                             Text(stringResource(R.string.title_device), style = MaterialTheme.typography.titleMedium)
                             Text(stringResource(R.string.device_line,
                                 bytes(d.getLong("available_ram_bytes")), bytes(d.getLong("total_ram_bytes")),
@@ -166,7 +166,7 @@ fun ModelsScreen(bridge: CoreBridge) {
                     Card(Modifier.fillMaxWidth()) {
                         Text(
                             stringResource(R.string.models_offline_banner),
-                            Modifier.padding(14.dp),
+                            Modifier.padding(Spacing.lg),
                             style = MaterialTheme.typography.bodySmall,
                         )
                     }
@@ -180,7 +180,7 @@ fun ModelsScreen(bridge: CoreBridge) {
                     Card(Modifier.fillMaxWidth()) {
                         Text(
                             stringResource(R.string.models_thermal_notice),
-                            Modifier.padding(14.dp),
+                            Modifier.padding(Spacing.lg),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.error,
                         )
@@ -196,7 +196,7 @@ fun ModelsScreen(bridge: CoreBridge) {
             // Controls 6: ONE "Best for your phone" card with a one-tap action.
             if (recommendedRow != null) {
                 item(key = "best") {
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                         Text(stringResource(R.string.best_for_phone), style = MaterialTheme.typography.titleMedium)
                         ModelCard(
                             recommendedRow, bridge, downloads, busy, benchmarkCancel, bytes = ::bytes,
@@ -218,7 +218,7 @@ fun ModelsScreen(bridge: CoreBridge) {
                     var expanded by remember { mutableStateOf(false) }
                     Column {
                         Row(
-                            Modifier.fillMaxWidth().clickable { expanded = !expanded }.padding(vertical = 8.dp),
+                            Modifier.fillMaxWidth().clickable { expanded = !expanded }.padding(vertical = Spacing.sm),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(stringResource(R.string.all_models), Modifier.weight(1f),
@@ -227,7 +227,7 @@ fun ModelsScreen(bridge: CoreBridge) {
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         if (expanded) {
-                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
                                 others.forEach { m ->
                                     ModelCard(
                                         m, bridge, downloads, busy, benchmarkCancel, bytes = ::bytes,
@@ -249,7 +249,7 @@ fun ModelsScreen(bridge: CoreBridge) {
                     var expanded by remember { mutableStateOf(false) }
                     Column {
                         Row(
-                            Modifier.fillMaxWidth().clickable { expanded = !expanded }.padding(vertical = 8.dp),
+                            Modifier.fillMaxWidth().clickable { expanded = !expanded }.padding(vertical = Spacing.sm),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(stringResource(R.string.not_suitable_section), Modifier.weight(1f),
@@ -258,10 +258,10 @@ fun ModelsScreen(bridge: CoreBridge) {
                             Text("${unsuitable.size}", color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         if (expanded) {
-                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
                                 unsuitable.forEach { m ->
                                     Card(Modifier.fillMaxWidth()) {
-                                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        Column(Modifier.padding(Spacing.lg), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                                             Text(m.getString("display_name"), style = MaterialTheme.typography.titleSmall)
                                             Text(
                                                 stringResource(R.string.not_suitable) + ": " +
@@ -283,7 +283,7 @@ fun ModelsScreen(bridge: CoreBridge) {
                 var expanded by remember { mutableStateOf(false) }
                 Column {
                     Row(
-                        Modifier.fillMaxWidth().clickable { expanded = !expanded }.padding(vertical = 8.dp),
+                        Modifier.fillMaxWidth().clickable { expanded = !expanded }.padding(vertical = Spacing.sm),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(stringResource(R.string.advanced), Modifier.weight(1f),
@@ -293,8 +293,8 @@ fun ModelsScreen(bridge: CoreBridge) {
                             tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     if (expanded) {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                                 listOf("automatic" to R.string.mode_auto, "quality" to R.string.mode_quality,
                                     "speed" to R.string.mode_speed).forEach { (m, label) ->
                                     FilterChip(selected = mode == m, onClick = { mode = m },
@@ -302,7 +302,7 @@ fun ModelsScreen(bridge: CoreBridge) {
                                 }
                             }
                             Text(stringResource(R.string.recommend_for), style = MaterialTheme.typography.labelLarge)
-                            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                                 personas.forEach { p ->
                                     FilterChip(selected = persona == p.getString("id"),
                                         onClick = { persona = p.getString("id") },
@@ -317,7 +317,7 @@ fun ModelsScreen(bridge: CoreBridge) {
             if (data == null && error == null) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
             item {
                 Text(stringResource(R.string.models_note), style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.padding(bottom = 24.dp))
+                    modifier = Modifier.padding(bottom = Spacing.xl))
             }
         }
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
@@ -373,11 +373,11 @@ private fun ModelCard(
         colors = if (m.optBoolean("recommended")) CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.primaryContainer) else CardDefaults.cardColors(),
     ) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(Modifier.padding(Spacing.lg), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(m.getString("display_name"), style = MaterialTheme.typography.titleMedium)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                         if (m.optBoolean("recommended")) {
                             Text(stringResource(R.string.recommended),
                                 style = MaterialTheme.typography.bodySmall,
@@ -416,7 +416,7 @@ private fun ModelCard(
                             painterResource(R.drawable.ic_more_vert),
                             contentDescription = stringResource(R.string.message_actions),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.clickable { menuOpen = true }.padding(8.dp),
+                            modifier = Modifier.clickable { menuOpen = true }.padding(Spacing.sm),
                         )
                         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                             if (m.optBoolean("loaded")) {
@@ -580,14 +580,14 @@ private fun VoicePacksCard(
     if (voiceStates.isEmpty()) return
 
     Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.padding(Spacing.lg), verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
             Text(stringResource(R.string.voice_section_title), style = MaterialTheme.typography.titleMedium)
             Text(stringResource(R.string.voice_section_note), style = MaterialTheme.typography.bodySmall)
             voiceStates.forEach { s ->
                 val p = s.pack
                 val dl = voiceDl[p.id]
                 val packError = voiceErrors[p.id]
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                     Text(p.displayName(arabic) +
                         (if (p.recommended) " " + stringResource(R.string.voice_recommended) else ""),
                         style = MaterialTheme.typography.bodyLarge)
@@ -600,7 +600,7 @@ private fun VoicePacksCard(
                                 progress = { if (dl.second > 0) dl.first.toFloat() / dl.second else 0f },
                                 modifier = Modifier.fillMaxWidth(),
                             )
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                                 Text("${bytes(dl.first)} / ${bytes(dl.second)}",
                                     style = MaterialTheme.typography.bodySmall)
                                 TextButton({ voiceCancel[p.id] = true }) {
@@ -609,7 +609,7 @@ private fun VoicePacksCard(
                             }
                         }
                         s.installed -> {
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                                 Text(
                                     if (s.verified) stringResource(R.string.voice_downloaded_verified)
                                     else stringResource(R.string.voice_installed),
@@ -628,7 +628,7 @@ private fun VoicePacksCard(
                                 Text(packError, style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.error)
                             }
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                                 OutlinedButton({
                                     voiceCancel[p.id] = false
                                     voiceErrors.remove(p.id)

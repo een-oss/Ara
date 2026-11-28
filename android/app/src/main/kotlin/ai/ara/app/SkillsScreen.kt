@@ -97,11 +97,11 @@ fun SkillsScreen(bridge: CoreBridge) {
 
     // Theme spec D17: cap content width on tablets/foldables.
     LazyColumn(
-        Modifier.fillMaxWidth().widthIn(max = 640.dp).padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        Modifier.fillMaxWidth().widthIn(max = 640.dp).padding(horizontal = Spacing.lg),
+        verticalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
         item {
-            Column(Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(Modifier.padding(top = Spacing.lg), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                 Text(stringResource(R.string.skills_title), style = MaterialTheme.typography.headlineSmall)
                 Text(stringResource(R.string.skills_note), style = MaterialTheme.typography.bodySmall)
             }
@@ -125,7 +125,7 @@ fun SkillsScreen(bridge: CoreBridge) {
             val s = row.getJSONObject("skill")
             val builtIn = s.optString("trust_tier", "built_in") == "built_in"
             Card(Modifier.fillMaxWidth().animateItem()) {
-                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(Modifier.padding(Spacing.lg), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                     Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(s.getString(if (arabic) "name_ar" else "name_en"), style = MaterialTheme.typography.titleMedium)
@@ -142,7 +142,7 @@ fun SkillsScreen(bridge: CoreBridge) {
                         val p = perms.getString(i)
                         val current = grants.optString(p, "denied")
                         Text(permissionLabel(p), style = MaterialTheme.typography.labelLarge)
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                             GRANTS.forEach { (g, label) ->
                                 FilterChip(selected = current == g, onClick = {
                                     scope.launch { bridge.io { setPermission(p, g) }; reload++ }
@@ -157,7 +157,7 @@ fun SkillsScreen(bridge: CoreBridge) {
             }
         }
         item { Text(stringResource(R.string.external_always_confirm), style = MaterialTheme.typography.bodySmall,
-            modifier = Modifier.padding(bottom = 24.dp)) }
+            modifier = Modifier.padding(bottom = Spacing.xl)) }
     }
 
     // ADR-017/T2.2c: this warning is not skippable with one tap and must
@@ -168,7 +168,7 @@ fun SkillsScreen(bridge: CoreBridge) {
             onDismissRequest = { pendingImport = null },
             title = { Text(stringResource(R.string.import_skill_warning_title)) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                     Text(stringResource(R.string.import_skill_warning_body))
                     Text(
                         stringResource(R.string.import_skill_tools_requested, tools.joinToString(", ").ifEmpty { "—" }),

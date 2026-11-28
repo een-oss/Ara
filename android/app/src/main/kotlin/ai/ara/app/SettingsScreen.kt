@@ -135,14 +135,14 @@ fun SettingsScreen(
 
     // Theme spec D17: cap content width on tablets/foldables.
     LazyColumn(
-        Modifier.fillMaxWidth().widthIn(max = 640.dp).padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        Modifier.fillMaxWidth().widthIn(max = 640.dp).padding(horizontal = Spacing.lg),
+        verticalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
         item {
             Text(
                 stringResource(R.string.tab_settings),
                 style = MaterialTheme.typography.headlineSmall,
-                modifier = Modifier.padding(top = 16.dp),
+                modifier = Modifier.padding(top = Spacing.lg),
             )
         }
 
@@ -169,7 +169,7 @@ fun SettingsScreen(
         item { SmartHomeSection(bridge) }
         item {
             Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(Modifier.padding(Spacing.lg), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                     Text(stringResource(R.string.privacy_title), style = MaterialTheme.typography.titleMedium)
                     Text(stringResource(R.string.privacy_body))
                 }
@@ -180,9 +180,9 @@ fun SettingsScreen(
             // with a passphrase the user chooses; models are never included
             // (large, re-downloadable, no personal data).
             Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.padding(Spacing.lg), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                     Text(stringResource(R.string.data_title), style = MaterialTheme.typography.titleMedium)
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                         TextButton(onClick = { exportPass = "" }) { Text(stringResource(R.string.export_data)) }
                         TextButton(onClick = { importLauncher.launch(arrayOf("*/*")) }) {
                             Text(stringResource(R.string.import_data))
@@ -207,7 +207,7 @@ fun SettingsScreen(
                         value = languageDialog,
                         role = Role.Button,
                         onValueChange = { languageDialog = it },
-                    ).padding(14.dp),
+                    ).padding(Spacing.lg),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(Modifier.weight(1f)) {
@@ -220,12 +220,12 @@ fun SettingsScreen(
         }
         item {
             Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.padding(Spacing.lg), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                     Text(stringResource(R.string.theme_title), style = MaterialTheme.typography.titleMedium)
                     // FlowRow everywhere chips can outnumber the width: a plain
                     // Row CLIPS on narrow phones (the 4-chip storage row and the
                     // 5-chip voice-language row did - user report 2026-11-28).
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                         listOf(
                             ThemeMode.System to R.string.theme_system,
                             ThemeMode.Light to R.string.theme_light,
@@ -276,10 +276,10 @@ fun SettingsScreen(
             // Missions: shortcuts to the system screens that decide whether
             // scheduled work can run and notify (item 17).
             Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.padding(Spacing.lg), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                     Text(stringResource(R.string.missions_settings_title), style = MaterialTheme.typography.titleMedium)
                     Text(stringResource(R.string.missions_settings_note), style = MaterialTheme.typography.bodySmall)
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                         TextButton(onClick = {
                             runCatching {
                                 ctx.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
@@ -303,7 +303,7 @@ fun SettingsScreen(
         storage?.let { st ->
             item {
                 Card(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(Modifier.padding(Spacing.lg), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                         Text(stringResource(R.string.storage_limit), style = MaterialTheme.typography.titleMedium)
                         val usedBytes = st.getLong("models_bytes")
                         Text(
@@ -313,7 +313,7 @@ fun SettingsScreen(
                             ),
                         )
                         val cap = if (st.isNull("cap_bytes")) 0L else st.getLong("cap_bytes")
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                             listOf(0L, 2 * gib, 4 * gib, 8 * gib).forEach { v ->
                                 FilterChip(
                                     selected = cap == v,
@@ -336,7 +336,7 @@ fun SettingsScreen(
                         Text(stringResource(R.string.context_size), style = MaterialTheme.typography.titleMedium)
                         Text(stringResource(R.string.context_note), style = MaterialTheme.typography.bodySmall)
                         val ctxTokens = st.getInt("context_tokens")
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                             listOf(2048, 4096, 8192).forEach { v ->
                                 FilterChip(
                                     selected = ctxTokens == v,
@@ -358,11 +358,11 @@ fun SettingsScreen(
             var voiceLang by remember { mutableStateOf(voiceLanguagePref(ctx)) }
             Card(Modifier.fillMaxWidth()) {
                 Column(
-                    Modifier.fillMaxWidth().padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    Modifier.fillMaxWidth().padding(Spacing.lg),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.sm),
                 ) {
                     Text(stringResource(R.string.voice_language_title), style = MaterialTheme.typography.titleMedium)
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                         val options = listOf(
                             "auto" to stringResource(R.string.voice_lang_auto),
                             "ar" to "العربية",
@@ -394,7 +394,7 @@ fun SettingsScreen(
         item { SectionHeader(R.string.section_about) }
         item {
             Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(Modifier.padding(Spacing.lg), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                     Text(stringResource(R.string.about_title), style = MaterialTheme.typography.titleMedium)
                     Text(
                         stringResource(R.string.app_version, BuildConfig.VERSION_NAME),
@@ -409,7 +409,7 @@ fun SettingsScreen(
                     Text(stringResource(R.string.about_ceos), style = MaterialTheme.typography.bodySmall)
                     Text(stringResource(R.string.about_ceo_ibrahim), style = MaterialTheme.typography.bodyMedium)
                     Text(stringResource(R.string.about_ceo_alaa), style = MaterialTheme.typography.bodyMedium)
-                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.lg)) {
                         TextButton(onClick = { showLicenses = true }) {
                             Text(stringResource(R.string.licenses_title))
                         }
@@ -420,7 +420,7 @@ fun SettingsScreen(
                 }
             }
         }
-        item { Text("", Modifier.padding(bottom = 24.dp)) }
+        item { Text("", Modifier.padding(bottom = Spacing.xl)) }
     }
 
     if (languageDialog) {
@@ -444,14 +444,14 @@ fun SettingsScreen(
                                     languageDialog = false
                                     (ctx as? Activity)?.recreate()
                                 },
-                            ).padding(vertical = 10.dp),
+                            ).padding(vertical = Spacing.md),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             androidx.compose.material3.RadioButton(
                                 selected = current == tag,
                                 onClick = null,
                             )
-                            Text(label, Modifier.padding(start = 12.dp))
+                            Text(label, Modifier.padding(start = Spacing.md))
                         }
                     }
                 }
@@ -477,7 +477,7 @@ fun SettingsScreen(
             onDismissRequest = { exportPass = null },
             title = { Text(stringResource(R.string.backup_passphrase_title)) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                     Text(stringResource(R.string.backup_passphrase_note),
                         style = MaterialTheme.typography.bodySmall)
                     OutlinedTextField(
@@ -509,7 +509,7 @@ fun SettingsScreen(
             onDismissRequest = { importPass = null; pendingImportBytes = null },
             title = { Text(stringResource(R.string.backup_passphrase_title)) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                     Text(stringResource(R.string.restore_passphrase_note),
                         style = MaterialTheme.typography.bodySmall)
                     OutlinedTextField(
@@ -578,7 +578,7 @@ private fun SectionHeader(titleRes: Int) {
         stringResource(titleRes),
         style = MaterialTheme.typography.titleSmall,
         color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(top = 8.dp),
+        modifier = Modifier.padding(top = Spacing.sm),
     )
 }
 
@@ -604,7 +604,7 @@ private fun SwitchRow(
                 enabled = enabled,
                 role = Role.Switch,
                 onValueChange = onToggle,
-            ).padding(14.dp),
+            ).padding(Spacing.lg),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {

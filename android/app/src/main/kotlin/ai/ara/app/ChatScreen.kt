@@ -258,7 +258,7 @@ fun ChatScreen(
             val dl = downloads.active.entries.firstOrNull()
             if (dl != null) {
                 Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                    Modifier.fillMaxWidth().padding(horizontal = Spacing.lg, vertical = Spacing.xs),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     LinearProgressIndicator(
@@ -271,7 +271,7 @@ fun ChatScreen(
                             else R.string.downloading_generic,
                         ),
                         style = MaterialTheme.typography.labelSmall,
-                        modifier = Modifier.padding(start = 8.dp),
+                        modifier = Modifier.padding(start = Spacing.sm),
                     )
                 }
             }
@@ -281,8 +281,8 @@ fun ChatScreen(
         // while the keyboard is open (controls 10).
         if (emptyChat && session.personas.isNotEmpty() && !imeVisible) {
             androidx.compose.foundation.lazy.LazyRow(
-                Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                Modifier.fillMaxWidth().padding(horizontal = Spacing.sm),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
             ) {
                 items(session.personas) { p ->
                     androidx.compose.material3.FilterChip(
@@ -311,8 +311,8 @@ fun ChatScreen(
         // welcome line and three suggestions that FILL the input (the user
         // still reviews and sends - nothing sends itself).
         if (emptyChat && session.loaded != null && !imeVisible) {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.lg, vertical = Spacing.sm),
+                verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                 Text(stringResource(R.string.welcome_prompt),
                     style = MaterialTheme.typography.titleMedium)
                 listOf(R.string.suggestion_1, R.string.suggestion_2, R.string.suggestion_3).forEach { sgs ->
@@ -350,8 +350,8 @@ fun ChatScreen(
                 }
             }
             fun bytes(b: Long) = android.text.format.Formatter.formatShortFileSize(ctx, b)
-            Card(Modifier.fillMaxWidth().padding(12.dp)) {
-                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Card(Modifier.fillMaxWidth().padding(Spacing.md)) {
+                Column(Modifier.padding(Spacing.lg), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                     Text(stringResource(R.string.need_model))
                     val r = recommended
                     val dl = r?.let { downloads.active[it.getString("id")] }
@@ -389,8 +389,8 @@ fun ChatScreen(
 
         Box(Modifier.weight(1f).fillMaxWidth()) {
             val lastAssistantId = bubbles.lastOrNull { !it.fromUser }?.id
-            LazyColumn(Modifier.fillMaxSize().padding(horizontal = 12.dp), state = list,
-                verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            LazyColumn(Modifier.fillMaxSize().padding(horizontal = Spacing.md), state = list,
+                verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                 items(bubbles, key = { it.id }) { b ->
                     BubbleView(
                         b,
@@ -426,7 +426,7 @@ fun ChatScreen(
                             if (n > 0) list.animateScrollToItem(n - 1)
                         }
                     },
-                    modifier = Modifier.align(Alignment.BottomEnd).padding(12.dp),
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(Spacing.md),
                 ) {
                     Icon(painterResource(R.drawable.ic_arrow_downward),
                         contentDescription = stringResource(R.string.scroll_to_bottom))
@@ -442,7 +442,7 @@ fun ChatScreen(
             enter = fadeIn(tween(motionMillis())), exit = fadeOut(tween(motionMillis()))) {
             val pending = session.pending != null
             Card(
-                Modifier.fillMaxWidth().padding(12.dp),
+                Modifier.fillMaxWidth().padding(Spacing.md),
                 colors = CardDefaults.cardColors(
                     containerColor = if (pending) MaterialTheme.colorScheme.tertiaryContainer
                         else LocalAraColors.current.successContainer,
@@ -450,24 +450,24 @@ fun ChatScreen(
                         else LocalAraColors.current.onSuccessContainer,
                 ),
             ) {
-                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.padding(Spacing.lg), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                     val p = session.pending
                     if (p != null) {
                         Row(
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Icon(painterResource(R.drawable.ic_warning), contentDescription = null)
                             Text(stringResource(R.string.confirm_title), style = MaterialTheme.typography.titleSmall)
                         }
                         Text(p.getString("summary"))
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                             Button({ session.confirm(bridge, true) }) { Text(stringResource(R.string.approve)) }
                             OutlinedButton({ session.pending = null }) { Text(stringResource(R.string.decline)) }
                         }
                     } else {
                         Text(session.lastConfirmResult.orEmpty())
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                             TextButton({ session.lastConfirmResult = null }) { Text(stringResource(R.string.close)) }
                         }
                     }
@@ -478,7 +478,7 @@ fun ChatScreen(
             Text(
                 session.notice.orEmpty(),
                 color = MaterialTheme.colorScheme.error,
-                modifier = Modifier.padding(horizontal = 12.dp).liveRegionAnnounce(),
+                modifier = Modifier.padding(horizontal = Spacing.md).liveRegionAnnounce(),
             )
         }
 
@@ -487,13 +487,13 @@ fun ChatScreen(
                 stringResource(R.string.process_text_prefill_note),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 12.dp),
+                modifier = Modifier.padding(horizontal = Spacing.md),
             )
         }
         // Status line (7g/7h): mic state, the engine that will hear you,
         // and a stop control while a spoken reply plays.
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+            Modifier.fillMaxWidth().padding(horizontal = Spacing.md),
             horizontalArrangement = Arrangement.End,
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -506,7 +506,7 @@ fun ChatScreen(
                 modifier = Modifier
                     .size(32.dp)
                     .clickable { session.openConversation(bridge, null) }
-                    .padding(4.dp),
+                    .padding(Spacing.xs),
             )
             Spacer(Modifier.weight(1f))
             if (listening) {
@@ -533,7 +533,7 @@ fun ChatScreen(
             )
         }
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+            Modifier.fillMaxWidth().padding(horizontal = Spacing.md, vertical = Spacing.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             OutlinedTextField(
@@ -569,7 +569,7 @@ fun ChatScreen(
                 },
                 enabled = action != InputAction.Send || session.loaded != null,
                 modifier = Modifier
-                    .padding(start = 8.dp)
+                    .padding(start = Spacing.sm)
                     .size(48.dp)
                     .then(
                         if (action == InputAction.Mic) Modifier.pushToTalkOrTap(
@@ -683,7 +683,7 @@ private fun BubbleView(
                             if (b.fromUser) Modifier
                             else Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, bubbleShape),
                         )
-                        .padding(10.dp)
+                        .padding(Spacing.md)
                         .semantics(mergeDescendants = true) {
                             contentDescription =
                                 ctx.getString(if (b.fromUser) R.string.bubble_you_said else R.string.bubble_ara_said) +
@@ -721,7 +721,7 @@ private fun BubbleView(
                         modifier = Modifier
                             .size(32.dp)
                             .clickable(onClickLabel = null) { copyText() }
-                            .padding(6.dp),
+                            .padding(Spacing.sm),
                     )
                 }
                 Icon(
@@ -731,7 +731,7 @@ private fun BubbleView(
                     modifier = Modifier
                         .size(32.dp)
                         .clickable { menuOpen = true }
-                        .padding(6.dp),
+                        .padding(Spacing.sm),
                 )
             }
         }
