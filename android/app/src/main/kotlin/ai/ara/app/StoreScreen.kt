@@ -7,6 +7,9 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -31,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLocale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -82,7 +86,7 @@ fun StoreScreen(bridge: CoreBridge) {
     val freeMb = remember { android.os.StatFs(ctx.filesDir.absolutePath).availableBytes / (1024 * 1024) }
     val shown = catalog.filter { a ->
         ramGiB >= a.optDouble("min_ram_gb", 3.0) && freeMb >= a.optLong("min_free_mb", 0)
-    }
+    }.sortedBy { it.optInt("order", 99) }
 
     LaunchedEffect(reload) {
         status = try {
@@ -130,7 +134,21 @@ fun StoreScreen(bridge: CoreBridge) {
             val comingSoon = a.getString("status") != "available"
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(a.getString(if (arabic) "name_ar" else "name_en"), style = MaterialTheme.typography.titleMedium)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        val iconRes = ctx.resources.getIdentifier(
+                            a.optString("icon"), "drawable", ctx.packageName,
+                        )
+                        if (iconRes != 0) {
+                            androidx.compose.material3.Icon(
+                                painterResource(iconRes),
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(28.dp),
+                            )
+                            Spacer(Modifier.width(10.dp))
+                        }
+                        Text(a.getString(if (arabic) "name_ar" else "name_en"), style = MaterialTheme.typography.titleMedium)
+                    }
                     Text(
                         a.getString(if (arabic) "desc_ar" else "desc_en"),
                         style = MaterialTheme.typography.bodySmall,
