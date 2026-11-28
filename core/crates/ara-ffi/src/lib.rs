@@ -111,6 +111,15 @@ pub fn admin_issue(
     Ok(ara_licenses::issue(&raw, &device_id, &addon_id, now, &nonce, expires)?)
 }
 
+/// Owner-side admin: seals an add-on pack's plaintext with the license code
+/// the owner just issued for a buyer. The same code that activates the
+/// add-on on the buyer's device is the pack's key material: no code, no
+/// open. Only the admin app calls this, right after `admin_issue`.
+#[uniffi::export]
+pub fn admin_seal_pack(code: String, plaintext: Vec<u8>) -> Result<Vec<u8>, FfiError> {
+    Ok(ara_licenses::seal_pack(&code, &plaintext)?)
+}
+
 /// Validates a catalog and returns the number of models in it.
 #[uniffi::export]
 pub fn validate_catalog(catalog_json: String) -> Result<u32, FfiError> {
@@ -134,6 +143,25 @@ pub fn select_models(
 
 #[cfg(test)]
 mod admin_tests {
+    #[test]
+    fn admin_seal_pack_roundtrips_with_issued_code() {
+        let j: serde_json::Value =
+            serde_json::from_str(&super::admin_genkey().unwrap()).unwrap();
+        let sk = j["private_hex"].as_str().unwrap().to_string();
+        let code = super::admin_issue(sk, "dev1".into(), "study-assistant".into(), 0).unwrap();
+        let sealed = super::admin_seal_pack(code.clone(), br#"{"kind":"roles"}"#.to_vec()).unwrap();
+        assert!(sealed != br#"{"kind":"roles"}"#.to_vec());
+        let plain = ara_licenses::open_pack(&code, &sealed).unwrap();
+        assert_eq!(plain, br#"{"kind":"roles"}"#.to_vec());
+        // A different code cannot open it.
+        let other = super::admin_issue(
+            serde_json::from_str::<serde_json::Value>(&super::admin_genkey().unwrap()).unwrap()
+                ["private_hex"].as_str().unwrap().to_string(),
+            "dev2".into(), "study-assistant".into(), 0,
+        ).unwrap();
+        assert!(ara_licenses::open_pack(&other, &sealed).is_err());
+    }
+
     #[test]
     fn admin_issue_roundtrip() {
         let kp: serde_json::Value =

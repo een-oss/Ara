@@ -1383,6 +1383,17 @@ When the goal is fully achieved, start your reply with DONE: followed by the res
         to_json(&*lock(&self.licenses))
     }
 
+    /// Whether an installed pack file exists for this add-on (it can only
+    /// exist after a verified activation). The store UI uses this to offer
+    /// pack installation to activated buyers.
+    pub fn addon_pack_installed(&self, addon_id: String) -> Result<bool, FfiError> {
+        Ok(self
+            .home
+            .join("addons")
+            .join(format!("{addon_id}.json"))
+            .is_file())
+    }
+
     /// Decrypts an add-on pack with the (already verified) code and stores
     /// it under addons/<id>.json. Type-specific handling (roles, knowledge)
     /// lands with the store UI slice; for now the pack is raw JSON kept

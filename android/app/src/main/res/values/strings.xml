@@ -287,4 +287,6 @@
     <string name="voice_partial">Partial download: %1$s (will resume)</string>
     <string name="voice_language_title">Voice language</string>
     <string name="voice_lang_auto">Auto</string>
+    <string name="store_install_pack">Install pack</string>
+    <string name="store_pack_installed">Pack installed</string>
 </resources>

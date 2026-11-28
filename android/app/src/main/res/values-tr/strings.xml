@@ -279,4 +279,6 @@
     <string name="voice_partial">Kısmi indirme: %1$s (kaldığı yerden devam eder)</string>
     <string name="voice_language_title">Ses dili</string>
     <string name="voice_lang_auto">Otomatik</string>
+    <string name="store_install_pack">Paketi kur</string>
+    <string name="store_pack_installed">Paket kurulu</string>
 </resources>

@@ -279,4 +279,6 @@
     <string name="voice_partial">Descarga parcial: %1$s (se reanudará)</string>
     <string name="voice_language_title">Idioma de voz</string>
     <string name="voice_lang_auto">Automático</string>
+    <string name="store_install_pack">Instalar paquete</string>
+    <string name="store_pack_installed">Paquete instalado</string>
 </resources>

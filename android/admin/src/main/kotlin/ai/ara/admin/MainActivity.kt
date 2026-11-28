@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import org.json.JSONObject
 import uniffi.ara_ffi.adminGenkey
 import uniffi.ara_ffi.adminIssue
+import uniffi.ara_ffi.adminSealPack
 
 /** The 10 store add-ons (addons/manifest.json). Days come from each pack's
  *  duration_days; 0 = lifetime. */
@@ -133,16 +134,51 @@ fun AdminScreen(vault: KeyVault) {
             }
         }) { Text("إصدار الرمز") }
 
-        code?.let {
+        code?.let { issuedCode ->
             Text("الرمز (أرسله للعميل):", style = MaterialTheme.typography.titleSmall)
-            SelectionContainer { Text(it, style = MaterialTheme.typography.bodySmall) }
+            SelectionContainer { Text(issuedCode, style = MaterialTheme.typography.bodySmall) }
             Button(onClick = {
                 val send = Intent(Intent.ACTION_SEND).apply {
                     type = "text/plain"
-                    putExtra(Intent.EXTRA_TEXT, it)
+                    putExtra(Intent.EXTRA_TEXT, issuedCode)
                 }
                 ctx.startActivity(Intent.createChooser(send, null))
             }) { Text("مشاركة الرمز") }
+
+            // Seal this add-on's pack with the code just issued: the same
+            // code is the pack's key material, so only this buyer can open
+            // it. Packs ship as plaintext assets in THIS admin app only.
+            val packAsset = "packs/$addon.json"
+            val hasPack = runCatching {
+                ctx.assets.open(packAsset).close()
+            }.isSuccess
+            if (hasPack) {
+                Button(onClick = {
+                    error = null
+                    try {
+                        val plain = ctx.assets.open(packAsset).readBytes()
+                        val sealed = adminSealPack(issuedCode, plain)
+                        val dir = java.io.File(ctx.cacheDir, "sealed").apply { mkdirs() }
+                        val out = java.io.File(dir, "$addon.arapack")
+                        out.writeBytes(sealed)
+                        val uri = androidx.core.content.FileProvider.getUriForFile(
+                            ctx, "ai.ara.admin.fileprovider", out,
+                        )
+                        val send = Intent(Intent.ACTION_SEND).apply {
+                            type = "application/octet-stream"
+                            putExtra(Intent.EXTRA_STREAM, uri)
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        }
+                        ctx.startActivity(Intent.createChooser(send, null))
+                    } catch (e: Exception) {
+                        error = e.message
+                    }
+                }) { Text("ختم حزمة «$addon» بهذا الرمز ومشاركتها") }
+                Text(
+                    "أرسل ملف الحزمة المختوم للعميل مع الرمز؛ العميل يثبّته من شاشة المتجر.",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
         }
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
     }

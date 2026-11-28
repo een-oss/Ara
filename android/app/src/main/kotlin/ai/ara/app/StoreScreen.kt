@@ -54,10 +54,11 @@ private const val MANIFEST_URL = "https://raw.githubusercontent.com/een-oss/Ara/
  * refused when [Integrity.paidAddonsAllowed] fails (debugger attached or
  * a repackaged app once the release cert is stamped).
  *
- * What is deliberately NOT here yet: pack download/install (the three
- * launch packs are "coming soon", no pack URLs exist), and the owner's
- * payment handles, which ship in the manifest payment block once he
- * publishes them - until then the buy sheet says to ask the Telegram bot.
+ * Activated add-ons install their sealed pack file here (picked from
+ * storage, opened only with the license code as key material). What is
+ * deliberately NOT here yet: the owner's payment handles, which ship in
+ * the manifest payment block once he publishes them - until then the buy
+ * sheet says to ask the Telegram bot.
  */
 @Composable
 fun StoreScreen(bridge: CoreBridge) {
@@ -73,6 +74,33 @@ fun StoreScreen(bridge: CoreBridge) {
     var status by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var reload by remember { mutableIntStateOf(0) }
+    // Pack installation: activated add-ons install their sealed pack file
+    // (sent by the owner with the license code). The code that activated
+    // the add-on is the pack's key material; it lives in the vault.
+    var packsInstalled by remember { mutableStateOf(emptySet<String>()) }
+    var installingId by remember { mutableStateOf<String?>(null) }
+    val packLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.GetContent(),
+    ) { uri ->
+        val id = installingId
+        installingId = null
+        if (uri == null || id == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            busy = true
+            status = try {
+                val bytes = ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                    ?: error("تعذّر قراءة الملف")
+                val storedCode = vault.get("license_$id")
+                    ?: error("رمز التفعيل غير موجود على هذا الجهاز")
+                bridge.io { installAddonPack(id, storedCode, bytes) }
+                reload++
+                null
+            } catch (e: Exception) {
+                e.rethrowIfCancellation().message
+            }
+            busy = false
+        }
+    }
     val arabic = isArabicLocale()
 
     // Device fit: show only add-ons this device can actually run (RAM + free
@@ -98,6 +126,10 @@ fun StoreScreen(bridge: CoreBridge) {
                 bridge.io { addonsCatalog() }
             }.let { catalog = JSONArray(it).objects() }
             activated = JSONArray(bridge.io { activatedAddons() }).objects()
+            packsInstalled = activated.mapNotNull { a ->
+                val aid = a.getString("addon_id")
+                if (bridge.io { addonPackInstalled(aid) }) aid else null
+            }.toSet()
             null
         } catch (e: Exception) {
             e.rethrowIfCancellation().message
@@ -160,7 +192,13 @@ fun StoreScreen(bridge: CoreBridge) {
                             modifier = Modifier.weight(1f),
                         )
                         when {
-                            isActivated -> Text(stringResource(R.string.store_activated), color = MaterialTheme.colorScheme.primary)
+                            isActivated && packsInstalled.contains(id) ->
+                                Text(stringResource(R.string.store_pack_installed), color = MaterialTheme.colorScheme.primary)
+                            isActivated ->
+                                Button(
+                                    enabled = allowed && !busy,
+                                    onClick = { installingId = id; packLauncher.launch("*/*") },
+                                ) { Text(stringResource(R.string.store_install_pack)) }
                             comingSoon -> Text(stringResource(R.string.store_coming_soon), style = MaterialTheme.typography.bodySmall)
                             else -> Button(
                                 enabled = allowed && !busy,

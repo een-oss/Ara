@@ -289,4 +289,6 @@
     <string name="voice_partial">تنزيل جزئي: %1$s (سيكمل من حيث توقف)</string>
     <string name="voice_language_title">لغة الصوت</string>
     <string name="voice_lang_auto">تلقائي</string>
+    <string name="store_install_pack">تثبيت الحزمة</string>
+    <string name="store_pack_installed">الحزمة مثبَّتة</string>
 </resources>
