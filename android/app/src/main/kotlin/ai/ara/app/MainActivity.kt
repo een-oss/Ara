@@ -471,6 +471,10 @@ private fun AraApp(
                             onPrefillConsumed = onPrefillConsumed,
                             speakReplies = speakRepliesPref,
                             enterSends = enterSendsPref,
+                            onOpenStore = { id ->
+                                StoreFocus.pendingAddonId = id
+                                tab = Tab.Store.ordinal
+                            },
                         )
                         Tab.Files -> FilesScreen(bridge)
                         Tab.Models -> ModelsScreen(bridge)

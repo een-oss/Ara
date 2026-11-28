@@ -96,6 +96,7 @@ fun ChatScreen(
     onPrefillConsumed: () -> Unit = {},
     speakReplies: Boolean = false,
     enterSends: Boolean = false,
+    onOpenStore: (addonId: String?) -> Unit = {},
 ) {
     val ctx = LocalContext.current
     val session = ChatSession.get(ctx)
@@ -199,6 +200,18 @@ fun ChatScreen(
     val haptics = LocalHapticFeedback.current
 
     LaunchedEffect(Unit) { session.ensurePersonas(bridge) }
+    // B14: role add-ons in the cached catalog that are not activated yet
+    // surface as locked chips next to the personas and open their store
+    // card. Cached catalog only - Chat never fetches.
+    var lockedRoles by remember { mutableStateOf(emptyList<Addon>()) }
+    LaunchedEffect(Unit) {
+        lockedRoles = runCatching {
+            val activated = org.json.JSONArray(bridge.io { activatedAddons() })
+                .let { arr -> (0 until arr.length()).map { arr.getJSONObject(it).getString("addon_id") }.toSet() }
+            AddonParser.parseAddons(bridge.io { addonsCatalog() }).addons
+                .filter { it.kind == "roles" && it.available && it.id !in activated }
+        }.getOrDefault(emptyList())
+    }
     LaunchedEffect(Unit) { session.refreshLoaded(bridge) }
     // An "Ask Ara" text-selection prefills the input for review (never
     // sent). Item 13: the nonce re-applies an identical repeated
@@ -276,6 +289,19 @@ fun ChatScreen(
                         selected = session.persona == p.getString("id"),
                         onClick = { session.persona = p.getString("id") },
                         label = { Text(p.getString(if (arabic) "name_ar" else "name_en")) },
+                    )
+                }
+                items(lockedRoles, key = { "locked:" + it.id }) { a ->
+                    androidx.compose.material3.AssistChip(
+                        onClick = { onOpenStore(a.id) },
+                        leadingIcon = {
+                            Icon(
+                                painterResource(R.drawable.ic_lock),
+                                contentDescription = stringResource(R.string.store_locked_addon),
+                                modifier = Modifier.size(16.dp),
+                            )
+                        },
+                        label = { Text(a.name(arabic)) },
                     )
                 }
             }

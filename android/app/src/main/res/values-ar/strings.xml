@@ -431,4 +431,5 @@
     <string name="store_pack_unreadable">تعذّر قراءة الملف.</string>
     <string name="store_pack_too_large">الملف أكبر من حد الحزم (٦٤ ميجابايت).</string>
     <string name="store_pack_wrong_file">الملف ليس حزمة آرا صالحة - تأكد من اختيار الملف الصحيح.</string>
+    <string name="store_locked_addon">إضافة مقفلة - تفتح بطاقتها في المتجر</string>
 </resources>

@@ -18,10 +18,14 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.border
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -49,6 +53,13 @@ import org.json.JSONObject
 import java.util.TimeZone
 
 /** Raw manifest URL (public repo, https). Refreshed on screen open. */
+/** B14: a locked persona chip in Chat drops the target add-on id here and
+ *  switches to the Store tab; the store scrolls to that card and outlines
+ *  it briefly. A plain object is enough - tabs are one activity. */
+object StoreFocus {
+    var pendingAddonId: String? = null
+}
+
 /** A5: packs are single sealed files; 64 MB is far above any real pack. */
 private const val MAX_PACK_BYTES = 64L * 1024 * 1024
 
@@ -243,9 +254,25 @@ fun StoreScreen(bridge: CoreBridge) {
         refreshing = false
     }
 
+    // B14: honor a focus request from Chat's locked-persona chips.
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    val focusRequester = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
+    var focusedId by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(catalog) {
+        val target = StoreFocus.pendingAddonId ?: return@LaunchedEffect
+        if (catalog.none { it.id == target }) return@LaunchedEffect
+        StoreFocus.pendingAddonId = null
+        focusedId = target
+        kotlinx.coroutines.delay(300) // let the list lay out first
+        focusRequester.bringIntoView()
+        kotlinx.coroutines.delay(2200)
+        focusedId = null
+    }
+
     // Theme spec D17: cap content width on tablets/foldables.
     LazyColumn(
-        Modifier.fillMaxWidth().widthIn(max = 640.dp).padding(horizontal = 16.dp),
+        state = listState,
+        modifier = Modifier.fillMaxWidth().widthIn(max = 640.dp).padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         item {
@@ -399,7 +426,14 @@ fun StoreScreen(bridge: CoreBridge) {
             val id = a.id
             val isActivated = activated.any { it.getString("addon_id") == id }
             val comingSoon = !a.available
-            Card(Modifier.fillMaxWidth()) {
+            val cardMod = if (id == focusedId) {
+                Modifier.fillMaxWidth()
+                    .bringIntoViewRequester(focusRequester)
+                    .border(2.dp, MaterialTheme.colorScheme.primary, CardDefaults.shape)
+            } else {
+                Modifier.fillMaxWidth()
+            }
+            Card(cardMod) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         // A6: icons come from a bundled, code-mapped set.

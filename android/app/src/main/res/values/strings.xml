@@ -429,4 +429,5 @@
     <string name="store_pack_unreadable">Could not read the file.</string>
     <string name="store_pack_too_large">The file is larger than the 64 MB pack limit.</string>
     <string name="store_pack_wrong_file">That file is not a valid ARA pack - check you picked the right file.</string>
+    <string name="store_locked_addon">Locked add-on - opens its store card</string>
 </resources>
