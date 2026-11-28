@@ -711,3 +711,16 @@ private fun BubbleView(
         }
     }
 }
+
+/** Controls 13 / theme E21: previews of the new chat states. */
+@androidx.compose.ui.tooling.preview.Preview(showBackground = true, name = "Bubbles light EN")
+@androidx.compose.ui.tooling.preview.Preview(showBackground = true, name = "Bubbles dark AR 1.5x", uiMode = android.content.res.Configuration.UI_MODE_NIGHT_YES, fontScale = 1.5f, locale = "ar")
+@Composable
+private fun PreviewBubbles() {
+    AraTheme {
+        Column {
+            BubbleView(Bubble.fresh(true, "اختصر لي هذا النص من فضلك"), false, {}, {}, {})
+            BubbleView(Bubble.fresh(false, "بالطبع. هذا **ملخص** النص:\n- النقطة الأولى\n- النقطة الثانية\n```\ncode block\n```"), true, {}, {}, {})
+        }
+    }
+}

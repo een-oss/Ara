@@ -97,3 +97,10 @@ private val TERMS_SECTIONS = listOf(
     R.string.terms_s8_title to R.string.terms_s8_body,
     R.string.terms_s9_title to R.string.terms_s9_body,
 )
+
+@androidx.compose.ui.tooling.preview.Preview(name = "Terms light EN")
+@androidx.compose.ui.tooling.preview.Preview(name = "Terms dark AR", uiMode = android.content.res.Configuration.UI_MODE_NIGHT_YES, locale = "ar", fontScale = 1.5f)
+@Composable
+private fun PreviewTerms() {
+    AraTheme { TermsDialog(onDismiss = {}, requireAcceptance = true, onAccept = {}) }
+}
