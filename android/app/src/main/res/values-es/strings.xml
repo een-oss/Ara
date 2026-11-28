@@ -362,7 +362,7 @@
 • llama.cpp (Licencia MIT) — inferencia de modelos en el dispositivo
 • JNA (Apache-2.0 / LGPL-2.1) — puente Java-nativo
 • Crates de Rust (MIT / Apache-2.0) — el núcleo de Ara
-• Jetpack Compose y AndroidX (Apache-2.0)</string>
+• Jetpack Compose y AndroidX (Apache-2.0)\n• Fuente Tajawal (SIL Open Font License) — tipografía con soporte árabe</string>
     <string name="missions_settings_title">Fiabilidad de las misiones</string>
     <string name="missions_settings_note">Para que las misiones programadas se ejecuten y avisen a tiempo, permite a Ara en estos ajustes del sistema:</string>
     <string name="battery_settings">Batería</string>
@@ -380,4 +380,6 @@
     <string name="wipe_confirm_title">¿Borrar todos los datos?</string>
     <string name="wipe_confirm_body">Esto borra todas las conversaciones, archivos y ajustes de este teléfono. Los modelos descargados se conservan. No se puede deshacer.</string>
     <string name="wipe_done_restart">Todos los datos borrados. Reinicia la app.</string>
+    <string name="dynamic_color_title">Colores del sistema</string>
+    <string name="dynamic_color_note">Usa los colores de tu fondo de pantalla en lugar de la paleta de Ara.</string>
 </resources>

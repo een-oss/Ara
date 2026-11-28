@@ -362,7 +362,7 @@
 • llama.cpp (MIT Lisansı) — cihaz üzerinde model çalıştırma
 • JNA (Apache-2.0 / LGPL-2.1) — Java-yerli köprüsü
 • Rust paketleri (MIT / Apache-2.0) — Ara çekirdeği
-• Jetpack Compose ve AndroidX (Apache-2.0)</string>
+• Jetpack Compose ve AndroidX (Apache-2.0)\n• Tajawal yazı tipi (SIL Open Font License) — Arapça destekli arayüz yazı tipi</string>
     <string name="missions_settings_title">Görev güvenilirliği</string>
     <string name="missions_settings_note">Zamanlanmış görevlerin zamanında çalışıp bildirmesi için şu sistem ayarlarında Ara’ya izin verin:</string>
     <string name="battery_settings">Pil</string>
@@ -380,4 +380,6 @@
     <string name="wipe_confirm_title">Tüm veriler silinsin mi?</string>
     <string name="wipe_confirm_body">Bu telefondaki tüm sohbetleri, dosyaları ve ayarları siler. İndirilen modeller kalır. Bu işlem geri alınamaz.</string>
     <string name="wipe_done_restart">Tüm veriler silindi. Uygulamayı yeniden başlatın.</string>
+    <string name="dynamic_color_title">Sistem renklerine uy</string>
+    <string name="dynamic_color_note">Ara marka paleti yerine duvar kağıdınızın renklerini kullanın.</string>
 </resources>

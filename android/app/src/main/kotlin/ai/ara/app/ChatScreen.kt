@@ -360,16 +360,20 @@ fun ChatScreen(
             }
         }
 
-        // Item 14: the confirmation card is visually DISTINCT (error
-        // container + warning icon, not a primary-tinted tertiary card),
-        // and after Approve it shows the action's result until dismissed.
+        // Item 14 + theme spec A3: the confirmation card is visually
+        // DISTINCT - amber tertiary + warning icon, never the brand violet;
+        // after Approve it shows the result on the success container until
+        // dismissed.
         AnimatedVisibility(session.pending != null || session.lastConfirmResult != null,
             enter = fadeIn(tween(motionMillis())), exit = fadeOut(tween(motionMillis()))) {
+            val pending = session.pending != null
             Card(
                 Modifier.fillMaxWidth().padding(12.dp),
                 colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.errorContainer,
-                    contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                    containerColor = if (pending) MaterialTheme.colorScheme.tertiaryContainer
+                        else LocalAraColors.current.successContainer,
+                    contentColor = if (pending) MaterialTheme.colorScheme.onTertiaryContainer
+                        else LocalAraColors.current.onSuccessContainer,
                 ),
             ) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

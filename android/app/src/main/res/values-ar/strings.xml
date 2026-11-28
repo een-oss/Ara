@@ -372,7 +372,7 @@
 • llama.cpp (رخصة MIT) — تشغيل النماذج على الجهاز
 • JNA (Apache-2.0 / LGPL-2.1) — جسر جافا إلى الشيفرة الأصلية
 • حزم Rust (MIT / Apache-2.0) — نواة آرا
-• Jetpack Compose وAndroidX (Apache-2.0)</string>
+• Jetpack Compose وAndroidX (Apache-2.0)\n• خط Tajawal (SIL Open Font License) — خط الواجهة الداعم للعربية</string>
     <string name="missions_settings_title">موثوقية المهام</string>
     <string name="missions_settings_note">لكي تعمل المهام المجدولة وتُشعرك في وقتها، اسمح لآرا في إعدادات النظام هذه:</string>
     <string name="battery_settings">البطارية</string>
@@ -390,4 +390,6 @@
     <string name="wipe_confirm_title">حذف كل البيانات؟</string>
     <string name="wipe_confirm_body">سيحذف هذا كل المحادثات والملفات والإعدادات على هذا الهاتف. النماذج المنزّلة تبقى. لا يمكن التراجع عن هذا.</string>
     <string name="wipe_done_restart">حُذفت كل البيانات. أعد تشغيل التطبيق.</string>
+    <string name="dynamic_color_title">ألوان النظام</string>
+    <string name="dynamic_color_note">استخدم ألوان الخلفية بدلًا من لوحة ألوان آرا.</string>
 </resources>

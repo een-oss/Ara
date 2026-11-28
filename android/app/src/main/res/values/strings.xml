@@ -370,7 +370,7 @@
 • llama.cpp (MIT License) — on-device model inference
 • JNA (Apache-2.0 / LGPL-2.1) — Java-to-native bridge
 • Rust crates (MIT / Apache-2.0) — the Ara core
-• Jetpack Compose and AndroidX (Apache-2.0)</string>
+• Jetpack Compose and AndroidX (Apache-2.0)\n• Tajawal font (SIL Open Font License) — Arabic-capable UI typeface</string>
     <string name="missions_settings_title">Missions reliability</string>
     <string name="missions_settings_note">For scheduled missions to run and notify on time, allow Ara in these system settings:</string>
     <string name="battery_settings">Battery</string>
@@ -388,4 +388,6 @@
     <string name="wipe_confirm_title">Delete all data?</string>
     <string name="wipe_confirm_body">This deletes every conversation, file and setting on this phone. Downloaded models are kept. This cannot be undone.</string>
     <string name="wipe_done_restart">All data deleted. Restart the app.</string>
+    <string name="dynamic_color_title">Match system colors</string>
+    <string name="dynamic_color_note">Use colors from your wallpaper instead of the Ara brand palette.</string>
 </resources>

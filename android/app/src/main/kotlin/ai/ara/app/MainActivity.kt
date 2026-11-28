@@ -69,6 +69,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -313,81 +314,6 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private val AraLight = lightColorScheme(
-    // Matches the ARA web app: violet accent, white background, light-gray
-    // flat cards, near-black headings, gray secondary text.
-    primary = androidx.compose.ui.graphics.Color(0xFF7C3AED),
-    onPrimary = androidx.compose.ui.graphics.Color.White,
-    primaryContainer = androidx.compose.ui.graphics.Color(0xFFF3E8FF),
-    onPrimaryContainer = androidx.compose.ui.graphics.Color(0xFF2E1065),
-    secondary = androidx.compose.ui.graphics.Color(0xFF7C3AED),
-    onSecondary = androidx.compose.ui.graphics.Color.White,
-    secondaryContainer = androidx.compose.ui.graphics.Color(0xFFF3E8FF),
-    onSecondaryContainer = androidx.compose.ui.graphics.Color(0xFF2E1065),
-    tertiary = androidx.compose.ui.graphics.Color(0xFF7C3AED),
-    tertiaryContainer = androidx.compose.ui.graphics.Color(0xFFF3E8FF),
-    onTertiaryContainer = androidx.compose.ui.graphics.Color(0xFF2E1065),
-    background = androidx.compose.ui.graphics.Color(0xFFFFFFFF),
-    onBackground = androidx.compose.ui.graphics.Color(0xFF111827),
-    surface = androidx.compose.ui.graphics.Color(0xFFFFFFFF),
-    onSurface = androidx.compose.ui.graphics.Color(0xFF111827),
-    surfaceVariant = androidx.compose.ui.graphics.Color(0xFFF4F4F6),
-    onSurfaceVariant = androidx.compose.ui.graphics.Color(0xFF6B7280),
-    surfaceTint = androidx.compose.ui.graphics.Color(0xFFFFFFFF),
-    surfaceContainerLowest = androidx.compose.ui.graphics.Color(0xFFFFFFFF),
-    surfaceContainerLow = androidx.compose.ui.graphics.Color(0xFFF9F9FB),
-    surfaceContainer = androidx.compose.ui.graphics.Color(0xFFF4F4F6),
-    surfaceContainerHigh = androidx.compose.ui.graphics.Color(0xFFEFEFF2),
-    surfaceContainerHighest = androidx.compose.ui.graphics.Color(0xFFF3E8FF),
-    outline = androidx.compose.ui.graphics.Color(0xFFD1D5DB),
-    outlineVariant = androidx.compose.ui.graphics.Color(0xFFE5E7EB),
-)
-
-private val AraDark = darkColorScheme(
-    primary = androidx.compose.ui.graphics.Color(0xFFA78BFA),
-    onPrimary = androidx.compose.ui.graphics.Color(0xFF2E1065),
-    primaryContainer = androidx.compose.ui.graphics.Color(0xFF2B2550),
-    onPrimaryContainer = androidx.compose.ui.graphics.Color(0xFFEDE9FE),
-    secondary = androidx.compose.ui.graphics.Color(0xFFA78BFA),
-    secondaryContainer = androidx.compose.ui.graphics.Color(0xFF2B2550),
-    onSecondaryContainer = androidx.compose.ui.graphics.Color(0xFFEDE9FE),
-    tertiary = androidx.compose.ui.graphics.Color(0xFFA78BFA),
-    tertiaryContainer = androidx.compose.ui.graphics.Color(0xFF2B2550),
-    onTertiaryContainer = androidx.compose.ui.graphics.Color(0xFFEDE9FE),
-    background = androidx.compose.ui.graphics.Color(0xFF0E0D14),
-    onBackground = androidx.compose.ui.graphics.Color(0xFFEDEBF5),
-    surface = androidx.compose.ui.graphics.Color(0xFF17151F),
-    onSurface = androidx.compose.ui.graphics.Color(0xFFEDEBF5),
-    surfaceVariant = androidx.compose.ui.graphics.Color(0xFF211F2C),
-    onSurfaceVariant = androidx.compose.ui.graphics.Color(0xFFA9A6BD),
-    surfaceTint = androidx.compose.ui.graphics.Color(0xFF17151F),
-    surfaceContainerLowest = androidx.compose.ui.graphics.Color(0xFF0E0D14),
-    surfaceContainerLow = androidx.compose.ui.graphics.Color(0xFF17151F),
-    surfaceContainer = androidx.compose.ui.graphics.Color(0xFF17151F),
-    surfaceContainerHigh = androidx.compose.ui.graphics.Color(0xFF211F2C),
-    surfaceContainerHighest = androidx.compose.ui.graphics.Color(0xFF2B2550),
-    outline = androidx.compose.ui.graphics.Color(0xFF3A3750),
-    outlineVariant = androidx.compose.ui.graphics.Color(0xFF2A2838),
-)
-
-private val AraShapes = androidx.compose.material3.Shapes(
-    small = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
-    medium = androidx.compose.foundation.shape.RoundedCornerShape(20.dp),
-    large = androidx.compose.foundation.shape.RoundedCornerShape(20.dp),
-    extraLarge = androidx.compose.foundation.shape.RoundedCornerShape(28.dp),
-)
-
-@Composable
-fun AraTheme(mode: ThemeMode = ThemeMode.System, content: @Composable () -> Unit) {
-    // Fixed brand palette: dynamic (wallpaper) color is intentionally off.
-    val dark = when (mode) {
-        ThemeMode.System -> isSystemInDarkTheme()
-        ThemeMode.Light -> false
-        ThemeMode.Dark -> true
-    }
-    MaterialTheme(colorScheme = if (dark) AraDark else AraLight, shapes = AraShapes, content = content)
-}
-
 /** Every destination in the app. Only [primary] entries show in the bottom
  *  bar — seven items there were unreadably cramped, so the three secondary
  *  screens live behind [More] (a real menu with labelled rows) instead. */
@@ -583,6 +509,9 @@ private fun AraApp(
 private fun BrandMark() {
     Box(
         Modifier
+            // Item 18: the mark is decorative; the app name text beside it
+            // already labels the screen, so hide the box from TalkBack.
+            .clearAndSetSemantics { }
             .size(30.dp)
             .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(9.dp)),
         contentAlignment = Alignment.Center,

@@ -236,6 +236,21 @@ fun SettingsScreen(
                 }
             }
         }
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+            item {
+                // A8: wallpaper-based colors, off by default.
+                var dynamicColor by remember { mutableStateOf(readDynamicColorPref(ctx)) }
+                SwitchRow(
+                    title = stringResource(R.string.dynamic_color_title),
+                    note = stringResource(R.string.dynamic_color_note),
+                    checked = dynamicColor,
+                ) { on ->
+                    dynamicColor = on
+                    writeDynamicColorPref(ctx, on)
+                    (ctx as? Activity)?.recreate()
+                }
+            }
+        }
         item {
             SwitchRow(
                 title = stringResource(R.string.reduce_motion_title),
