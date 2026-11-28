@@ -44,7 +44,11 @@ import android.content.Context
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.IconButton
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -429,11 +433,6 @@ private fun AraApp(
     var enterSendsPref by remember { mutableStateOf(readEnterSendsPref(ctx)) }
     val reduceMotion = reduceMotionPref || systemRemovesAnimations()
     val tabTransitionMillis = if (reduceMotion) 0 else 150
-    val isDark = when (themeMode) {
-        ThemeMode.Dark -> true
-        ThemeMode.Light -> false
-        ThemeMode.System -> isSystemInDarkTheme()
-    }
 
     // Resume missions left running across an app close/reboot. Best-effort:
     // a mission that doesn't resume yet is still safe — nothing executes
@@ -455,13 +454,18 @@ private fun AraApp(
         androidx.activity.compose.BackHandler(enabled = currentTab != Tab.Chat) {
             tab = if (currentTab in Tab.secondary) Tab.More.ordinal else Tab.Chat.ordinal
         }
+        var showHistory by remember { mutableStateOf(false) }
+        var showModelSheet by remember { mutableStateOf(false) }
         Scaffold(
             topBar = {
+                val session = ChatSession.get(ctx)
+                val loaded = session.loaded
                 AraTopBar(
-                    isDark = isDark,
-                    languageLabel = languageLabel,
-                    onLanguageToggle = onLanguageToggle,
-                    onThemeToggle = { onThemeModeChange(if (isDark) ThemeMode.Light else ThemeMode.Dark) },
+                    statusLabel = loaded?.removePrefix("cloud:") ?: stringResource(R.string.no_model_loaded),
+                    statusIsCloud = loaded?.startsWith("cloud:") == true,
+                    onStatusClick = { showModelSheet = true },
+                    onHistory = { showHistory = true },
+                    onSettings = { tab = Tab.Settings.ordinal },
                 )
             },
             bottomBar = {
@@ -547,11 +551,35 @@ private fun AraApp(
                             onEnterSendsChange = { enterSendsPref = it; writeEnterSendsPref(ctx, it) },
                             themeMode = themeMode,
                             onThemeModeChange = onThemeModeChange,
+                            languageLabel = languageLabel,
+                            onLanguageToggle = onLanguageToggle,
                         )
                     }
                 }
                 }
             }
+        }
+        // Controls 2: history and the model switcher open from the top bar.
+        if (showHistory) {
+            HistorySheet(
+                bridge,
+                onDismiss = { showHistory = false },
+                onOpen = { id ->
+                    showHistory = false
+                    tab = Tab.Chat.ordinal
+                    ChatSession.get(ctx).openConversation(bridge, id)
+                },
+            )
+        }
+        if (showModelSheet) {
+            ModelStatusSheet(
+                bridge,
+                onDismiss = { showModelSheet = false },
+                onMoreModels = {
+                    showModelSheet = false
+                    tab = Tab.Models.ordinal
+                },
+            )
         }
     }
 }
@@ -574,15 +602,20 @@ private fun BrandMark() {
     }
 }
 
-/** Top bar matching the ARA web app: logo + name on one side, language
- *  toggle and dark-mode toggle on the other, thin divider below. Navigation
- *  itself stays in the bottom bar (user decision 2026-11-28: no side drawer). */
+/** Top bar (controls spec 2): brand on one side; on the other the
+ *  high-frequency controls - a tappable model-status chip (model name +
+ *  local/cloud icon, opens the model sheet), a history icon and a
+ *  settings gear. Language and theme moved to Settings: they are
+ *  once-in-a-while controls and no longer occupy the top bar. Navigation
+ *  itself stays in the bottom bar (user decision 2026-11-28: no side
+ *  drawer). */
 @Composable
 private fun AraTopBar(
-    isDark: Boolean,
-    languageLabel: String,
-    onLanguageToggle: () -> Unit,
-    onThemeToggle: () -> Unit,
+    statusLabel: String,
+    statusIsCloud: Boolean,
+    onStatusClick: () -> Unit,
+    onHistory: () -> Unit,
+    onSettings: () -> Unit,
 ) {
     Column {
         Row(
@@ -605,24 +638,41 @@ private fun AraTopBar(
                 color = MaterialTheme.colorScheme.onBackground,
             )
             Spacer(Modifier.weight(1f))
-            TextButton(onClick = onLanguageToggle, contentPadding = PaddingValues(horizontal = 8.dp)) {
+            Row(
+                Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                    .clickable(onClick = onStatusClick)
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Icon(
-                    painterResource(R.drawable.ic_language),
+                    painterResource(if (statusIsCloud) R.drawable.ic_cloud else R.drawable.ic_smartphone),
                     contentDescription = null,
-                    modifier = Modifier.size(18.dp),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(16.dp),
+                    tint = if (statusIsCloud) MaterialTheme.colorScheme.tertiary
+                        else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Spacer(Modifier.width(4.dp))
+                Spacer(Modifier.width(6.dp))
                 Text(
-                    languageLabel,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    statusLabel,
+                    style = MaterialTheme.typography.labelMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.widthIn(max = 140.dp),
                 )
             }
-            IconButton(onClick = onThemeToggle) {
+            IconButton(onClick = onHistory) {
                 Icon(
-                    painterResource(if (isDark) R.drawable.ic_light_mode else R.drawable.ic_dark_mode),
-                    contentDescription = stringResource(R.string.toggle_dark_mode),
+                    painterResource(R.drawable.ic_history),
+                    contentDescription = stringResource(R.string.history),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            IconButton(onClick = onSettings) {
+                Icon(
+                    painterResource(R.drawable.ic_settings),
+                    contentDescription = stringResource(R.string.tab_settings),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }

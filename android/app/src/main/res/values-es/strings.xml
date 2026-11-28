@@ -316,4 +316,17 @@
     <string name="message_actions">Acciones del mensaje</string>
     <string name="enter_sends_title">Enter envía</string>
     <string name="enter_sends_note">La tecla Enter envía el mensaje en lugar de agregar una línea nueva.</string>
+    <string name="group_today">Hoy</string>
+    <string name="group_yesterday">Ayer</string>
+    <string name="group_this_week">Esta semana</string>
+    <string name="group_older">Anteriores</string>
+    <string name="rename_conversation">Renombrar</string>
+    <string name="pin">Fijar</string>
+    <string name="unpin">Desfijar</string>
+    <string name="undo">Deshacer</string>
+    <string name="messages_count">%1$d mensajes</string>
+    <string name="language_title">Idioma</string>
+    <string name="language_note">Toca para cambiar el idioma de la app.</string>
+    <string name="no_models_installed">Aún no hay modelos instalados.</string>
+    <string name="more_models">Más modelos</string>
 </resources>

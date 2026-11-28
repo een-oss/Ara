@@ -49,6 +49,8 @@ fun SettingsScreen(
     onEnterSendsChange: (Boolean) -> Unit = {},
     themeMode: ThemeMode = ThemeMode.System,
     onThemeModeChange: (ThemeMode) -> Unit = {},
+    languageLabel: String = "",
+    onLanguageToggle: () -> Unit = {},
 ) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -68,6 +70,21 @@ fun SettingsScreen(
                 style = MaterialTheme.typography.headlineSmall,
                 modifier = Modifier.padding(top = 16.dp),
             )
+        }
+        item {
+            // UI language (controls spec 2: moved here from the top bar).
+            Card(Modifier.fillMaxWidth()) {
+                Row(
+                    Modifier.fillMaxWidth().clickable(onClick = onLanguageToggle).padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(R.string.language_title), style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(R.string.language_note), style = MaterialTheme.typography.bodySmall)
+                    }
+                    Text(languageLabel, color = MaterialTheme.colorScheme.primary)
+                }
+            }
         }
         item {
             Card(Modifier.fillMaxWidth()) {

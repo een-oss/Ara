@@ -326,4 +326,17 @@
     <string name="message_actions">إجراءات الرسالة</string>
     <string name="enter_sends_title">Enter يرسل</string>
     <string name="enter_sends_note">زر الإدخال يرسل الرسالة بدل إضافة سطر جديد.</string>
+    <string name="group_today">اليوم</string>
+    <string name="group_yesterday">أمس</string>
+    <string name="group_this_week">هذا الأسبوع</string>
+    <string name="group_older">أقدم</string>
+    <string name="rename_conversation">إعادة تسمية</string>
+    <string name="pin">تثبيت</string>
+    <string name="unpin">إلغاء التثبيت</string>
+    <string name="undo">تراجع</string>
+    <string name="messages_count">%1$d رسالة</string>
+    <string name="language_title">اللغة</string>
+    <string name="language_note">اضغط لتبديل لغة التطبيق.</string>
+    <string name="no_models_installed">لا توجد نماذج مثبتة بعد.</string>
+    <string name="more_models">مزيد من النماذج</string>
 </resources>

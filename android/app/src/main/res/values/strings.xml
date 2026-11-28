@@ -324,4 +324,17 @@
     <string name="message_actions">Message actions</string>
     <string name="enter_sends_title">Enter sends</string>
     <string name="enter_sends_note">Pressing Enter sends the message instead of adding a new line.</string>
+    <string name="group_today">Today</string>
+    <string name="group_yesterday">Yesterday</string>
+    <string name="group_this_week">This week</string>
+    <string name="group_older">Older</string>
+    <string name="rename_conversation">Rename</string>
+    <string name="pin">Pin</string>
+    <string name="unpin">Unpin</string>
+    <string name="undo">Undo</string>
+    <string name="messages_count">%1$d messages</string>
+    <string name="language_title">Language</string>
+    <string name="language_note">Tap to switch the app language.</string>
+    <string name="no_models_installed">No models installed yet.</string>
+    <string name="more_models">More models</string>
 </resources>
