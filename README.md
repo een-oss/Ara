@@ -1,5 +1,7 @@
 # ARA
 
+[![CI](https://github.com/een-oss/Ara/actions/workflows/ci.yml/badge.svg)](https://github.com/een-oss/Ara/actions/workflows/ci.yml)
+
 مساعد ذكاء اصطناعي **محلي بالكامل** لـ Android: واجهة Kotlin/Compose ونواة Rust.
 **بدون أي خدمات سحابية**: الموديلات تعمل محلياً على جهاز المستخدم.
 
@@ -23,16 +25,18 @@
 | Android Studio | 2024.2+ (Ladybug) | [developer.android.com](https://developer.android.com/studio) |
 | Android SDK | 35 | عبر SDK Manager في Android Studio |
 | Android NDK | 27.2.12479018 | SDK Manager → SDK Tools → NDK (Side by side) → ✔ 27.2 |
-| Rust | 1.82.0+ | [rustup.rs](https://rustup.rs) |
-| cargo-ndk | أحدث | `cargo install cargo-ndk` |
+| Rust | مثبَّتة بـ `core/rust-toolchain.toml` | [rustup.rs](https://rustup.rs) — rustup يلتقط النسخة تلقائيًا |
+| cargo-ndk | 4.x (مثبَّتة) | `cargo install cargo-ndk --version ^4` |
 | Python 3 + Pillow | 3.10+ | فقط لإعادة توليد الأيقونات، اختياري |
 
 ### خطوات البناء
 
 ```bash
-# 1. Clone
-git clone https://github.com/nekajohn02-netizen/AraAi.git
-cd AraAi
+# 1. Clone (مع الـ submodule الخاص بـ whisper.cpp للتعرف على الصوت دون اتصال)
+git clone --recurse-submodules https://github.com/een-oss/Ara.git
+cd Ara
+# لو نسخت بدون --recurse-submodules:
+git submodule update --init --recursive
 
 # 2. أضف Android targets لـ Rust
 rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android
@@ -64,6 +68,12 @@ cd android
 ```
 
 APK المُنتَج سيفتح، لكن أي شاشة تلمس الـ core ستُظهر خطأ `Ara core is not built`. هذا متعمَّد ومفيد للتكرار السريع.
+
+## متطلبات التشغيل على الجهاز
+
+- **أندرويد 8.0 (API 26) أو أحدث.** ABIs: arm64-v8a وarmeabi-v7a وx86_64.
+- **النماذج:** تطبيق آرا يوصي بالنموذج الأنسب تلقائيًا من معلومات الجهاز. القاعدة العملية: النموذج الصغير (~0.5B) يحتاج نحو 4 جيجابايت RAM و~1 جيجابايت تخزين؛ النماذج الأكبر (7B) تحتاج 8 جيجابايت RAM فأكثر. الشاشة تُظهر لكل نموذج شارة ملاءمة صريحة.
+- **حزم الصوت دون اتصال (اختيارية):** ~40-150 ميجابايت لكل حزمة حسب الحجم، تُنزَّل من شاشة النماذج.
 
 ## تشغيل الاختبارات
 
