@@ -60,4 +60,22 @@ jobs:
         run: cargo install cargo-ndk
       - uses: gradle/actions/setup-gradle@v4
       - name: Build and unit-test the app
-        run: ./gradlew assembleDebug testDebugUnitTest
+        run: ./gradlew :app:assembleDebug :admin:assembleDebug testDebugUnitTest
+      - name: Upload debug APK
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ara-debug-apk
+          # upload-artifact resolves from the repo root, not the job's
+          # working-directory.
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 30
+          if-no-files-found: error
+      - name: Upload admin debug APK
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ara-admin-apk
+          path: android/admin/build/outputs/apk/debug/admin-debug.apk
+          retention-days: 30
+          if-no-files-found: error
