@@ -272,7 +272,7 @@
     <string name="more_store_subtitle">Ücretli eklentiler: roller ve bilgi paketleri</string>
     <string name="store_title">Eklenti mağazası</string>
     <string name="store_note">Eklentiler cihazınıza bağlı bir kodla açılır. Ödeme doğrudan havaledir; etkinleştirme çevrimdışı çalışır.</string>
-    <string name="store_tamper_block">Ücretli eklentiler şu anda devre dışı: uygulama değiştirilmiş veya hata ayıklayıcı altında görünüyor. Ücretsiz uygulama normal çalışır.</string>
+    <string name="store_tamper_block">Öcretli eklentiler şu anda kullanılamıyor. Ücretsiz uygulama her zamanki gibi çalışıyor.</string>
     <string name="store_buy">Satın al</string>
     <string name="store_activated">Etkin ✓</string>
     <string name="store_coming_soon">Yakında</string>
@@ -391,4 +391,9 @@
     <string name="accept">Kabul et</string>
     <string name="downloading_generic">İndiriliyor…</string>
     <string name="download_paused_no_network">Duraklatıldı - ağ bekleniyor</string>
+    <string name="retry">Yeniden dene</string>
+    <string name="store_offline_note">Katı çevrimdışı mod açık: katalog son kaydedilen kopyadan gösteriliyor ve satın alma duraklatıldı.</string>
+    <string name="store_hidden_section">Bu cihazda kullanılamıyor (%1$d) - nedenini görmek için dokunun</string>
+    <string name="store_reason_ram">%1$.1f GB RAM gerektirir</string>
+    <string name="store_reason_storage">%1$d MB boş depolama gerektirir</string>
 </resources>

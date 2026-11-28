@@ -282,7 +282,7 @@
     <string name="more_store_subtitle">إضافات مدفوعة: أدوار ومكتبات معرفة</string>
     <string name="store_title">متجر الإضافات</string>
     <string name="store_note">إضافات تفتح برمز مرتبط بجهازك. الدفع تحويل مباشر، والتفعيل دون إنترنت.</string>
-    <string name="store_tamper_block">الإضافات المدفوعة معطّلة الآن: يبدو أن التطبيق معدّل أو يعمل تحت متتبع. التطبيق المجاني يعمل كالمعتاد.</string>
+    <string name="store_tamper_block">الإضافات المدفوعة غير متاحة الآن. التطبيق المجاني يعمل كالمعتاد.</string>
     <string name="store_buy">شراء</string>
     <string name="store_activated">مفعّلة ✓</string>
     <string name="store_coming_soon">قريبًا</string>
@@ -401,4 +401,9 @@
     <string name="accept">قبول</string>
     <string name="downloading_generic">جارٍ التنزيل…</string>
     <string name="download_paused_no_network">متوقف مؤقتًا - بانتظار الشبكة</string>
+    <string name="retry">إعادة المحاولة</string>
+    <string name="store_offline_note">الوضع دون اتصال الصارم مفعّل: يُعرض الكتالوج من آخر نسخة محفوظة والشراء متوقف.</string>
+    <string name="store_hidden_section">غير متوفرة على هذا الجهاز (%1$d) - اضغط لمعرفة السبب</string>
+    <string name="store_reason_ram">تحتاج %1$.1f جيجابايت RAM</string>
+    <string name="store_reason_storage">تحتاج %1$d ميجابايت تخزين فارغة</string>
 </resources>

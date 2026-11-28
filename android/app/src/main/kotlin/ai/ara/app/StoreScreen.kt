@@ -1,5 +1,6 @@
 package ai.ara.app
 
+import androidx.compose.foundation.clickable
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -66,11 +67,15 @@ fun StoreScreen(bridge: CoreBridge) {
     val ctx = LocalContext.current
     val vault = remember { KeyVault(ctx) }
     val scope = rememberCoroutineScope()
-    var catalog by remember { mutableStateOf(emptyList<JSONObject>()) }
+    // A1: typed, validated catalog entries - raw remote JSON is never
+    // read inside composition.
+    var catalog by remember { mutableStateOf(emptyList<Addon>()) }
+    var catalogSkipped by remember { mutableIntStateOf(0) }
+    var strictOffline by remember { mutableStateOf(false) }
     var activated by remember { mutableStateOf(emptyList<JSONObject>()) }
     var deviceId by remember { mutableStateOf("") }
     var allowed by remember { mutableStateOf(true) }
-    var buying by remember { mutableStateOf<JSONObject?>(null) }
+    var buying by remember { mutableStateOf<Addon?>(null) }
     var code by remember { mutableStateOf("") }
     var status by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
@@ -111,10 +116,16 @@ fun StoreScreen(bridge: CoreBridge) {
         ctx.getSystemService(android.app.ActivityManager::class.java).getMemoryInfo(mi)
         mi.totalMem.toDouble() / (1024.0 * 1024.0 * 1024.0)
     }
-    val freeMb = remember { android.os.StatFs(ctx.filesDir.absolutePath).availableBytes / (1024 * 1024) }
-    val shown = catalog.filter { a ->
-        ramGiB >= a.optDouble("min_ram_gb", 3.0) && freeMb >= a.optLong("min_free_mb", 0)
-    }.sortedBy { it.optInt("order", 99) }
+    // A7: recompute free storage on every reload (the user may have freed
+    // space), and tolerate totalMem under-reporting (a "4 GB" phone
+    // reports ~3.7 GiB).
+    var freeMb by remember { mutableStateOf(0L) }
+    LaunchedEffect(reload) {
+        freeMb = android.os.StatFs(ctx.filesDir.absolutePath).availableBytes / (1024 * 1024)
+    }
+    fun fits(a: Addon) = ramGiB >= a.minRamGb * 0.9 && freeMb >= a.minFreeMb
+    val shown = catalog.filter { fits(it) }.sortedBy { it.order }
+    val hidden = catalog.filter { !fits(it) }.sortedBy { it.order }
 
     LaunchedEffect(reload) {
         status = try {
@@ -126,7 +137,10 @@ fun StoreScreen(bridge: CoreBridge) {
             // copy is what a fresh install shows with no network, and what
             // any install shows while a refresh fails - the store must never
             // look empty on a working phone (user report 2026-11-28).
+            strictOffline = bridge.io { strictOffline() }
             try {
+                // A4: strict offline never fetches - cached/bundled only.
+                if (strictOffline) error("strict offline")
                 bridge.io { refreshAddons(MANIFEST_URL) }
             } catch (_: Exception) {
                 val cached = bridge.io { addonsCatalog() }
@@ -138,7 +152,11 @@ fun StoreScreen(bridge: CoreBridge) {
                             .use { it.readText() }
                     }.let { JSONObject(it).getJSONArray("addons").toString() }
                 }
-            }.let { catalog = JSONArray(it).objects() }
+            }.let {
+                val parsed = AddonParser.parseAddons(it)
+                catalog = parsed.addons
+                catalogSkipped = parsed.skipped
+            }
             activated = JSONArray(bridge.io { activatedAddons() }).objects()
             packsInstalled = activated.mapNotNull { a ->
                 val aid = a.getString("addon_id")
@@ -163,42 +181,51 @@ fun StoreScreen(bridge: CoreBridge) {
             )
             Text(stringResource(R.string.store_note), style = MaterialTheme.typography.bodySmall)
         }
-        if (!allowed) {
+        if (strictOffline) {
             item {
                 Card(Modifier.fillMaxWidth()) {
                     Text(
-                        stringResource(R.string.store_tamper_block),
+                        stringResource(R.string.store_offline_note),
                         Modifier.padding(14.dp),
-                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall,
                     )
                 }
             }
         }
-        items(shown) { a ->
-            val id = a.getString("id")
+        if (!allowed) {
+            // A8: neutral wording + Retry; the accusation is gone, the
+            // enforcement stays inside the core's license verification.
+            item {
+                Card(Modifier.fillMaxWidth()) {
+                    Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            stringResource(R.string.store_tamper_block),
+                            Modifier.weight(1f),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                        TextButton(onClick = { reload++ }) { Text(stringResource(R.string.retry)) }
+                    }
+                }
+            }
+        }
+        items(shown, key = { it.id }) { a ->
+            val id = a.id
             val isActivated = activated.any { it.getString("addon_id") == id }
-            val comingSoon = a.getString("status") != "available"
+            val comingSoon = !a.available
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        val iconRes = ctx.resources.getIdentifier(
-                            a.optString("icon"), "drawable", ctx.packageName,
+                        // A6: icons come from a bundled, code-mapped set.
+                        androidx.compose.material3.Icon(
+                            painterResource(addonIconRes(a.icon)),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(28.dp),
                         )
-                        if (iconRes != 0) {
-                            androidx.compose.material3.Icon(
-                                painterResource(iconRes),
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(28.dp),
-                            )
-                            Spacer(Modifier.width(10.dp))
-                        }
-                        Text(a.getString(if (arabic) "name_ar" else "name_en"), style = MaterialTheme.typography.titleMedium)
+                        Spacer(Modifier.width(10.dp))
+                        Text(a.name(arabic), style = MaterialTheme.typography.titleMedium)
                     }
-                    Text(
-                        a.getString(if (arabic) "desc_ar" else "desc_en"),
-                        style = MaterialTheme.typography.bodySmall,
-                    )
+                    Text(a.desc(arabic), style = MaterialTheme.typography.bodySmall)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             regionalPrice(ctx, a),
@@ -216,12 +243,12 @@ fun StoreScreen(bridge: CoreBridge) {
                                 ) { Text(stringResource(R.string.store_install_pack)) }
                             comingSoon -> Text(stringResource(R.string.store_coming_soon), style = MaterialTheme.typography.bodySmall)
                             else -> Button(
-                                enabled = allowed && !busy,
+                                enabled = allowed && !busy && !strictOffline,
                                 onClick = { buying = a; code = "" },
                             ) { Text(stringResource(R.string.store_buy)) }
                         }
                     }
-                    a.optLong("duration_days", 0).takeIf { it > 0 }?.let {
+                    a.durationDays?.let {
                         Text(
                             stringResource(R.string.store_duration_year),
                             style = MaterialTheme.typography.bodySmall,
@@ -231,13 +258,32 @@ fun StoreScreen(bridge: CoreBridge) {
                 }
             }
         }
-        if (catalog.size > shown.size) {
+        if (hidden.isNotEmpty()) {
             item {
+                var showHidden by remember { mutableStateOf(false) }
                 Text(
-                    stringResource(R.string.store_hidden, catalog.size - shown.size),
+                    stringResource(R.string.store_hidden_section, hidden.size),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { showHidden = !showHidden }
+                        .padding(vertical = 8.dp),
                 )
+                if (showHidden) {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        hidden.forEach { a ->
+                            val reason = if (ramGiB < a.minRamGb * 0.9)
+                                stringResource(R.string.store_reason_ram, a.minRamGb)
+                            else stringResource(R.string.store_reason_storage, a.minFreeMb)
+                            Text(
+                                "${a.name(arabic)} - $reason",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
             }
         }
         if (catalog.isEmpty() && status == null) {
@@ -258,11 +304,11 @@ fun StoreScreen(bridge: CoreBridge) {
     }
 
     buying?.let { a ->
-        val id = a.getString("id")
+        val id = a.id
         androidx.compose.ui.window.Dialog(onDismissRequest = { buying = null }) {
             Card {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(stringResource(R.string.store_buy_title, a.getString(if (arabic) "name_ar" else "name_en")),
+                    Text(stringResource(R.string.store_buy_title, a.name(arabic)),
                         style = MaterialTheme.typography.titleMedium)
                     Text(stringResource(R.string.store_buy_steps, regionalPrice(ctx, a)),
                         style = MaterialTheme.typography.bodySmall)
@@ -307,16 +353,16 @@ fun StoreScreen(bridge: CoreBridge) {
  * else a USD tier by country/timezone group. Owner-editable per add-on in
  * the manifest. Unknown region falls back to the high (US) tier.
  */
-private fun regionalPrice(ctx: android.content.Context, a: JSONObject): String {
+private fun regionalPrice(ctx: android.content.Context, a: Addon): String {
     val region = java.util.Locale.getDefault().country.uppercase()
     val tz = TimeZone.getDefault().id
     val isEgypt = region == "EG" || tz == "Africa/Cairo"
     return when {
-        isEgypt -> "${a.getInt("price_egp_eg")} ${ctx.getString(R.string.egp)}"
-        region in HIGH_INCOME -> "$${a.getString("price_usd_high")}"
-        region in MID_INCOME -> "$${a.getString("price_usd_mid")}"
-        region.isNotEmpty() -> "$${a.getString("price_usd_low")}"
-        else -> "$${a.getString("price_usd_high")}"
+        isEgypt -> "${a.priceEgpEg} ${ctx.getString(R.string.egp)}"
+        region in HIGH_INCOME -> "$${a.priceUsdHigh}"
+        region in MID_INCOME -> "$${a.priceUsdMid}"
+        region.isNotEmpty() -> "$${a.priceUsdLow}"
+        else -> "$${a.priceUsdHigh}"
     }
 }
 

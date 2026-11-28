@@ -272,7 +272,7 @@
     <string name="more_store_subtitle">Complementos de pago: roles y paquetes de conocimiento</string>
     <string name="store_title">Tienda de complementos</string>
     <string name="store_note">Los complementos se desbloquean con un código vinculado a tu dispositivo. El pago es una transferencia directa; la activación funciona sin conexión.</string>
-    <string name="store_tamper_block">Los complementos de pago están desactivados ahora: la app parece modificada o bajo un depurador. La app gratuita funciona con normalidad.</string>
+    <string name="store_tamper_block">Los complementos de pago no están disponibles ahora mismo. La app gratuita funciona como siempre.</string>
     <string name="store_buy">Comprar</string>
     <string name="store_activated">Activado ✓</string>
     <string name="store_coming_soon">Próximamente</string>
@@ -391,4 +391,9 @@
     <string name="accept">Aceptar</string>
     <string name="downloading_generic">Descargando…</string>
     <string name="download_paused_no_network">En pausa - esperando red</string>
+    <string name="retry">Reintentar</string>
+    <string name="store_offline_note">El modo sin conexión estricto está activado: el catálogo se muestra desde la última copia guardada y las compras están en pausa.</string>
+    <string name="store_hidden_section">No disponible en este dispositivo (%1$d) - toca para ver por qué</string>
+    <string name="store_reason_ram">necesita %1$.1f GB de RAM</string>
+    <string name="store_reason_storage">necesita %1$d MB de almacenamiento libre</string>
 </resources>

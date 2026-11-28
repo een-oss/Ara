@@ -280,7 +280,7 @@
     <string name="more_store_subtitle">Paid add-ons: roles and knowledge packs</string>
     <string name="store_title">Add-on store</string>
     <string name="store_note">Add-ons unlock with a code bound to your device. Payment is a direct transfer; activation works offline.</string>
-    <string name="store_tamper_block">Paid add-ons are disabled right now: the app appears modified or under a debugger. The free app works as usual.</string>
+    <string name="store_tamper_block">Paid add-ons are unavailable right now. The free app works as usual.</string>
     <string name="store_buy">Buy</string>
     <string name="store_activated">Activated ✓</string>
     <string name="store_coming_soon">Coming soon</string>
@@ -399,4 +399,9 @@
     <string name="accept">Accept</string>
     <string name="downloading_generic">Downloading…</string>
     <string name="download_paused_no_network">Paused - waiting for network</string>
+    <string name="retry">Retry</string>
+    <string name="store_offline_note">Strict offline mode is on: the catalog is shown from the last saved copy and purchases are paused.</string>
+    <string name="store_hidden_section">Not available on this device (%1$d) - tap to show why</string>
+    <string name="store_reason_ram">needs %1$.1f GB RAM</string>
+    <string name="store_reason_storage">needs %1$d MB free storage</string>
 </resources>
