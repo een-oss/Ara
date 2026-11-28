@@ -369,6 +369,13 @@ private fun AraApp(
     }
 
     CompositionLocalProvider(LocalReduceMotion provides reduceMotion) {
+        // Back (code-review item 2): a secondary screen returns to More, any
+        // other tab returns to Chat, and on Chat the gesture keeps its
+        // default behavior (leaves the app) - the handler is disabled there.
+        val currentTab = Tab.entries[tab]
+        androidx.activity.compose.BackHandler(enabled = currentTab != Tab.Chat) {
+            tab = if (currentTab in Tab.secondary) Tab.More.ordinal else Tab.Chat.ordinal
+        }
         Scaffold(
             topBar = {
                 AraTopBar(
