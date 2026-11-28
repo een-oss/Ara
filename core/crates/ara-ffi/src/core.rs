@@ -10,6 +10,8 @@
 //!   index.db           SQLite: document search index + user memories
 //!   providers.json     API Hub providers (never the API keys)
 //!   accounts.json      connected third-party accounts (never the tokens)
+//!   device.json        random install id for add-on licensing
+//!   licenses.json      activated add-on licenses (never the codes)
 //!   activity.json      Privacy Center log: tool/outcome/skill metadata
 //!                      only, never call arguments or output (T1.7/T2.2e)
 //!   skills_imported.json  user-imported skill manifests (ADR-017/T2.2c) —
@@ -64,6 +66,15 @@ impl CancelHandle {
         self.0.cancel()
     }
 }
+
+
+/// Public half of the add-on licensing keypair (docs/ADDON_STORE_DESIGN.md).
+/// PLACEHOLDER: generated once with the private half discarded, so the
+/// verify path is real and functional but no codes can be issued against
+/// it. The owner's signing-tool slice generates the real keypair on the
+/// owner's device and replaces this constant with its public half.
+const LICENSE_PUBLIC_KEY: [u8; 32] = [243, 161, 175, 30, 107, 194, 59, 217, 168, 97, 114, 102, 254, 220, 113, 138,
+    239, 93, 172, 187, 15, 96, 168, 190, 78, 235, 176, 163, 207, 192, 15, 200];
 
 /// A cloud provider configured by the user. The API key is NOT stored here.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -176,6 +187,7 @@ pub struct AraCore {
     index: Mutex<SearchIndex>,
     providers: Mutex<Vec<Provider>>,
     accounts: Mutex<Vec<ara_accounts::AccountInfo>>,
+    licenses: Mutex<Vec<ara_licenses::License>>,
     missions: ara_missions::MissionStore,
     scheduler: ara_scheduler::SchedulerStore,
     events: ara_events::EventStore,
@@ -342,6 +354,7 @@ impl AraCore {
             index: Mutex::new(SearchIndex::open(&home.join("index.db"))?),
             providers: Mutex::new(read_json(&home.join("providers.json"))),
             accounts: Mutex::new(read_json(&home.join("accounts.json"))),
+            licenses: Mutex::new(read_json(&home.join("licenses.json"))),
             missions: ara_missions::MissionStore::open(home.join("missions"))?,
             scheduler: ara_scheduler::SchedulerStore::open(home.join("scheduled"))?,
             events: ara_events::EventStore::open(home.join("event_rules"))?,
@@ -1228,6 +1241,69 @@ When the goal is fully achieved, start your reply with DONE: followed by the res
             model: Box::new(m),
         });
         Ok(())
+    }
+
+    // ------------------------------------------------------------ paid add-ons
+
+    /// The random install id the owner needs to issue a license code
+    /// (docs/ADDON_STORE_DESIGN.md). Generated once, stored in device.json;
+    /// it is random, not a hardware fingerprint.
+    pub fn device_id(&self) -> Result<String, FfiError> {
+        let p = self.home.join("device.json");
+        #[derive(serde::Serialize, serde::Deserialize, Default)]
+        struct Device {
+            id: String,
+        }
+        let d: Device = read_json(&p);
+        if !d.id.is_empty() {
+            return Ok(d.id);
+        }
+        let key = ara_crypto::generate_key()?;
+        let id = hex::encode(&key[..16]);
+        write_json(&p, &Device { id: id.clone() })?;
+        Ok(id)
+    }
+
+    /// Verifies a license code for this device + add-on and records it.
+    /// The code itself is NOT stored here (it is the pack key material):
+    /// the app keeps it in the Keystore-backed vault, like provider keys.
+    pub fn activate_addon(&self, addon_id: String, code: String) -> Result<String, FfiError> {
+        let lic = ara_licenses::verify(
+            &LICENSE_PUBLIC_KEY,
+            &code,
+            &self.device_id()?,
+            &addon_id,
+        )?;
+        let mut all = lock(&self.licenses);
+        all.retain(|l| l.addon_id != lic.addon_id);
+        all.push(lic.clone());
+        write_json(&self.home.join("licenses.json"), &*all)?;
+        to_json(&lic)
+    }
+
+    pub fn activated_addons(&self) -> Result<String, FfiError> {
+        to_json(&*lock(&self.licenses))
+    }
+
+    /// Decrypts an add-on pack with the (already verified) code and stores
+    /// it under addons/<id>.json. Type-specific handling (roles, knowledge)
+    /// lands with the store UI slice; for now the pack is raw JSON kept
+    /// sealed at rest only until activation, which is the honest property.
+    pub fn install_addon_pack(
+        &self,
+        addon_id: String,
+        code: String,
+        bytes: Vec<u8>,
+    ) -> Result<u64, FfiError> {
+        // Refuse to install a pack without a recorded, verified license.
+        if !lock(&self.licenses).iter().any(|l| l.addon_id == addon_id) {
+            return Err(AraError::InvalidInput("add-on is not activated".into()).into());
+        }
+        let plain = ara_licenses::open_pack(&code, &bytes)?;
+        let dir = self.home.join("addons");
+        std::fs::create_dir_all(&dir).map_err(|e| AraError::Io(e.kind().to_string()))?;
+        std::fs::write(dir.join(format!("{addon_id}.json")), &plain).map_err(|e| AraError::Io(e.kind().to_string()))?;
+        Ok(plain.len() as u64)
     }
 
     // ------------------------------------------------------------ connected accounts
@@ -2218,6 +2294,28 @@ mod tests {
         assert!(core.disconnect_account("mail".into()).is_err());
         // The on-disk file is metadata-shaped when written (no token field).
         core.disconnect_account("github".into()).unwrap();
+    }
+
+
+    #[test]
+    fn addon_licensing_scaffold() {
+        let d = tempfile::tempdir().unwrap();
+        let core = AraCore::new(d.path().to_string_lossy().into(), None).unwrap();
+        // Device id is generated once and stable across "restarts".
+        let id1 = core.device_id().unwrap();
+        assert_eq!(id1.len(), 32);
+        let core2 = AraCore::new(d.path().to_string_lossy().into(), None).unwrap();
+        assert_eq!(id1, core2.device_id().unwrap());
+        // No licenses yet.
+        assert_eq!(core.activated_addons().unwrap(), "[]");
+        // The placeholder public key rejects everything (the owner's real
+        // keypair ships with the signing-tool slice); positive issue/verify
+        // paths are covered in ara-licenses' own tests.
+        assert!(core.activate_addon("roles-pro".into(), "junk".into()).is_err());
+        // A pack cannot be installed without a recorded license.
+        assert!(core
+            .install_addon_pack("roles-pro".into(), "junk".into(), b"bytes".to_vec())
+            .is_err());
     }
 
 }

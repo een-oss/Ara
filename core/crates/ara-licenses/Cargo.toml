@@ -1,0 +1,15 @@
+[package]
+name = "ara-licenses"
+description = "Device-bound Ed25519 license codes for paid add-ons: issue (owner-side tool), verify (app), and derive the pack-decryption key from the code. Builds on ara-crypto (ring) — no new native dependency (docs/ADDON_STORE_DESIGN.md)."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+ara-core-api.workspace = true
+ara-crypto = { path = "../ara-crypto" }
+serde.workspace = true
+base64 = "=0.23.1"
+
+[dev-dependencies]
+tempfile = "3"
