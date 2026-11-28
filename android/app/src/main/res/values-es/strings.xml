@@ -301,4 +301,12 @@
     <string name="store_pack_installed">Paquete instalado</string>
     <string name="voice_starting">Iniciando…</string>
     <string name="stop_speaking">Dejar de leer</string>
+    <string name="voice_state_downloading">Descargando…</string>
+    <string name="voice_state_not_downloaded">No descargado</string>
+    <string name="voice_downloaded_verified">Descargado (verificado ✓)</string>
+    <string name="voice_retry">Reintentar</string>
+    <string name="voice_retry_in">Reintentar en %1$d s</string>
+    <string name="voice_network_suggestion">Fallos repetidos: prueba con otra red.</string>
+    <string name="voice_delete_confirm_title">¿Eliminar paquete de voz?</string>
+    <string name="voice_delete_confirm_body">Se eliminará %1$s (%2$s). Tendrás que descargarlo de nuevo para usar la voz sin conexión.</string>
 </resources>

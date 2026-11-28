@@ -309,4 +309,12 @@
     <string name="store_pack_installed">Pack installed</string>
     <string name="voice_starting">Starting…</string>
     <string name="stop_speaking">Stop speaking</string>
+    <string name="voice_state_downloading">Downloading…</string>
+    <string name="voice_state_not_downloaded">Not downloaded</string>
+    <string name="voice_downloaded_verified">Downloaded (verified ✓)</string>
+    <string name="voice_retry">Retry</string>
+    <string name="voice_retry_in">Retry in %1$d s</string>
+    <string name="voice_network_suggestion">Repeated failures — try a different network.</string>
+    <string name="voice_delete_confirm_title">Delete voice pack?</string>
+    <string name="voice_delete_confirm_body">%1$s (%2$s) will be deleted. You will need to download it again to use offline voice.</string>
 </resources>

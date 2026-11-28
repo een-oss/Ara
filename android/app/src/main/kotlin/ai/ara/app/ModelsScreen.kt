@@ -34,6 +34,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -220,21 +221,38 @@ fun ModelsScreen(bridge: CoreBridge) {
         // docs/ACCOUNT_LINKING_DESIGN.md): cloud providers with the user's
         // own key are configured there and activated from there; this
         // screen stays the on-device catalog.
-        // Offline voice packs (whisper.cpp, docs/VOICE_DESIGN.md): shown with
-        // their size BEFORE download, resumable, SHA-256 verified.
+        // Offline voice packs (whisper.cpp, docs/VOICE_DESIGN.md). Review
+        // item 8: each card shows size, an explicit state (not downloaded /
+        // downloading / downloaded+verified), Download + Cancel buttons, a
+        // per-pack failure message with Retry, backoff after repeated
+        // failures, and a delete confirmation dialog. Catalog and on-disk
+        // state load off the main thread (8f).
         item {
-            val voicePacks = remember(refresh) { runCatching { VoicePacks.catalog(ctx) }.getOrDefault(emptyList()) }
+            val voiceStates by produceState(initialValue = emptyList<VoicePackUi>(), refresh) {
+                value = withContext(Dispatchers.IO) {
+                    runCatching { VoicePacks.catalog(ctx) }.getOrDefault(emptyList()).map { p ->
+                        VoicePackUi(
+                            pack = p,
+                            installed = VoicePacks.isInstalled(ctx, p),
+                            verified = VoicePacks.isVerified(ctx, p),
+                            partial = VoicePacks.partialBytes(ctx, p),
+                        )
+                    }
+                }
+            }
             val voiceDl = remember { mutableStateMapOf<String, Pair<Long, Long>>() }
             val voiceCancel = remember { mutableStateMapOf<String, Boolean>() }
-            if (voicePacks.isNotEmpty()) {
+            val voiceErrors = remember { mutableStateMapOf<String, String>() }
+            var voiceDeleteTarget by remember { mutableStateOf<VoicePackUi?>(null) }
+            if (voiceStates.isNotEmpty()) {
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text(stringResource(R.string.voice_section_title), style = MaterialTheme.typography.titleMedium)
                         Text(stringResource(R.string.voice_section_note), style = MaterialTheme.typography.bodySmall)
-                        voicePacks.forEach { p ->
-                            val installed = VoicePacks.isInstalled(ctx, p)
-                            val partial = VoicePacks.partialBytes(ctx, p)
+                        voiceStates.forEach { s ->
+                            val p = s.pack
                             val dl = voiceDl[p.id]
+                            val packError = voiceErrors[p.id]
                             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Text(p.displayName(arabic) +
                                     (if (p.recommended) " " + stringResource(R.string.voice_recommended) else ""),
@@ -242,6 +260,8 @@ fun ModelsScreen(bridge: CoreBridge) {
                                 Text(bytes(p.sizeBytes), style = MaterialTheme.typography.bodySmall)
                                 when {
                                     dl != null -> {
+                                        Text(stringResource(R.string.voice_state_downloading),
+                                            style = MaterialTheme.typography.bodySmall)
                                         LinearProgressIndicator(
                                             progress = { if (dl.second > 0) dl.first.toFloat() / dl.second else 0f },
                                             modifier = Modifier.fillMaxWidth(),
@@ -250,42 +270,61 @@ fun ModelsScreen(bridge: CoreBridge) {
                                             Text("${bytes(dl.first)} / ${bytes(dl.second)}",
                                                 style = MaterialTheme.typography.bodySmall)
                                             TextButton({ voiceCancel[p.id] = true }) {
-                                                Text(stringResource(R.string.decline))
+                                                Text(stringResource(R.string.cancel))
                                             }
                                         }
                                     }
-                                    installed -> {
+                                    s.installed -> {
                                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                            Text(stringResource(R.string.voice_installed),
+                                            Text(
+                                                if (s.verified) stringResource(R.string.voice_downloaded_verified)
+                                                else stringResource(R.string.voice_installed),
                                                 color = MaterialTheme.colorScheme.primary,
                                                 style = MaterialTheme.typography.bodySmall)
-                                            TextButton({
-                                                act("voice-" + p.id) {
-                                                    withContext(Dispatchers.IO) { VoicePacks.delete(ctx, p) }
-                                                }
-                                            }) { Text(stringResource(R.string.delete)) }
+                                            TextButton({ voiceDeleteTarget = s }) {
+                                                Text(stringResource(R.string.delete))
+                                            }
                                         }
                                     }
                                     else -> {
-                                        OutlinedButton({
-                                            voiceCancel[p.id] = false
-                                            scope.launch {
-                                                try {
-                                                    withContext(Dispatchers.IO) {
-                                                        VoicePacks.download(ctx, p,
-                                                            onProgress = { d, t -> voiceDl[p.id] = d to t },
-                                                            cancel = { voiceCancel[p.id] == true })
-                                                    }
-                                                } catch (e: Exception) {
-                                                    error = e.message ?: e.toString()
-                                                }
-                                                voiceDl.remove(p.id)
-                                                refresh++
-                                            }
-                                        }) {
-                                            Text(stringResource(R.string.voice_download_with_size, bytes(p.sizeBytes)))
+                                        Text(stringResource(R.string.voice_state_not_downloaded),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        if (packError != null) {
+                                            Text(packError, style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.error)
                                         }
-                                        if (partial > 0) Text(stringResource(R.string.voice_partial, bytes(partial)),
+                                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            OutlinedButton({
+                                                voiceCancel[p.id] = false
+                                                voiceErrors.remove(p.id)
+                                                scope.launch {
+                                                    try {
+                                                        withContext(Dispatchers.IO) {
+                                                            VoicePacks.download(ctx, p,
+                                                                onProgress = { d, t -> voiceDl[p.id] = d to t },
+                                                                cancel = { voiceCancel[p.id] == true })
+                                                        }
+                                                    } catch (e: VoicePacks.RetryLater) {
+                                                        voiceErrors[p.id] =
+                                                            ctx.getString(R.string.voice_retry_in, e.waitSeconds) +
+                                                            if (e.suggestNetworkChange)
+                                                                " " + ctx.getString(R.string.voice_network_suggestion)
+                                                            else ""
+                                                    } catch (e: Exception) {
+                                                        voiceErrors[p.id] = e.message ?: e.toString()
+                                                    }
+                                                    voiceDl.remove(p.id)
+                                                    refresh++
+                                                }
+                                            }) {
+                                                Text(
+                                                    if (packError != null) stringResource(R.string.voice_retry)
+                                                    else stringResource(R.string.voice_download_with_size, bytes(p.sizeBytes)),
+                                                )
+                                            }
+                                        }
+                                        if (s.partial > 0) Text(stringResource(R.string.voice_partial, bytes(s.partial)),
                                             style = MaterialTheme.typography.bodySmall)
                                     }
                                 }
@@ -293,6 +332,32 @@ fun ModelsScreen(bridge: CoreBridge) {
                         }
                     }
                 }
+            }
+            // 8g: deleting a voice pack asks first: name, size, and the
+            // re-download consequence.
+            voiceDeleteTarget?.let { target ->
+                AlertDialog(
+                    onDismissRequest = { voiceDeleteTarget = null },
+                    title = { Text(stringResource(R.string.voice_delete_confirm_title)) },
+                    text = {
+                        Text(stringResource(
+                            R.string.voice_delete_confirm_body,
+                            target.pack.displayName(arabic),
+                            bytes(target.pack.sizeBytes),
+                        ))
+                    },
+                    confirmButton = {
+                        TextButton({
+                            voiceDeleteTarget = null
+                            act("voice-" + target.pack.id) {
+                                withContext(Dispatchers.IO) { VoicePacks.delete(ctx, target.pack) }
+                            }
+                        }) { Text(stringResource(R.string.delete)) }
+                    },
+                    dismissButton = {
+                        TextButton({ voiceDeleteTarget = null }) { Text(stringResource(R.string.cancel)) }
+                    },
+                )
             }
         }
         item { Text(stringResource(R.string.models_note), style = MaterialTheme.typography.bodySmall,
@@ -324,3 +389,12 @@ private fun reason(e: JSONObject): String = when (e.getString("reason")) {
     "unstable_on_device" -> stringResource(R.string.why_unstable)
     else -> e.getString("reason")
 }
+
+/** Per-pack UI state for the Models screen voice section (review item 8):
+ *  resolved off the main thread so composition never does disk I/O (8f). */
+private data class VoicePackUi(
+    val pack: VoicePack,
+    val installed: Boolean,
+    val verified: Boolean,
+    val partial: Long,
+)

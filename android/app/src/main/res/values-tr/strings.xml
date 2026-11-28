@@ -301,4 +301,12 @@
     <string name="store_pack_installed">Paket kurulu</string>
     <string name="voice_starting">Başlatılıyor…</string>
     <string name="stop_speaking">Okumayı durdur</string>
+    <string name="voice_state_downloading">İndiriliyor…</string>
+    <string name="voice_state_not_downloaded">İndirilmedi</string>
+    <string name="voice_downloaded_verified">İndirildi (doğrulandı ✓)</string>
+    <string name="voice_retry">Yeniden dene</string>
+    <string name="voice_retry_in">%1$d sn sonra yeniden deneyin</string>
+    <string name="voice_network_suggestion">Tekrarlayan hata — başka bir ağ deneyin.</string>
+    <string name="voice_delete_confirm_title">Ses paketi silinsin mi?</string>
+    <string name="voice_delete_confirm_body">%1$s (%2$s) silinecek. Çevrimdışı ses için yeniden indirmeniz gerekir.</string>
 </resources>

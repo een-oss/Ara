@@ -311,4 +311,12 @@
     <string name="store_pack_installed">الحزمة مثبَّتة</string>
     <string name="voice_starting">جارٍ التشغيل…</string>
     <string name="stop_speaking">إيقاف القراءة</string>
+    <string name="voice_state_downloading">جارٍ التنزيل…</string>
+    <string name="voice_state_not_downloaded">لم يتم التنزيل</string>
+    <string name="voice_downloaded_verified">تم التنزيل (تم التحقق ✓)</string>
+    <string name="voice_retry">إعادة المحاولة</string>
+    <string name="voice_retry_in">إعادة المحاولة بعد %1$d ث</string>
+    <string name="voice_network_suggestion">الفشل متكرر — جرّب شبكة أخرى.</string>
+    <string name="voice_delete_confirm_title">حذف حزمة الصوت؟</string>
+    <string name="voice_delete_confirm_body">سيتم حذف %1$s (%2$s). ستحتاج إلى تنزيله مرة أخرى لاستخدام الصوت دون إنترنت.</string>
 </resources>
