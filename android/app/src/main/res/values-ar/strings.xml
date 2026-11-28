@@ -319,4 +319,9 @@
     <string name="voice_network_suggestion">الفشل متكرر — جرّب شبكة أخرى.</string>
     <string name="voice_delete_confirm_title">حذف حزمة الصوت؟</string>
     <string name="voice_delete_confirm_body">سيتم حذف %1$s (%2$s). ستحتاج إلى تنزيله مرة أخرى لاستخدام الصوت دون إنترنت.</string>
+    <string name="regenerate">إعادة التوليد</string>
+    <string name="edit_and_resend">تعديل وإعادة إرسال</string>
+    <string name="speak">قراءة</string>
+    <string name="scroll_to_bottom">النزول لآخر الرسائل</string>
+    <string name="message_actions">إجراءات الرسالة</string>
 </resources>

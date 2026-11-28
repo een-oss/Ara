@@ -309,4 +309,9 @@
     <string name="voice_network_suggestion">Tekrarlayan hata — başka bir ağ deneyin.</string>
     <string name="voice_delete_confirm_title">Ses paketi silinsin mi?</string>
     <string name="voice_delete_confirm_body">%1$s (%2$s) silinecek. Çevrimdışı ses için yeniden indirmeniz gerekir.</string>
+    <string name="regenerate">Yeniden oluştur</string>
+    <string name="edit_and_resend">Düzenle ve tekrar gönder</string>
+    <string name="speak">Sesli oku</string>
+    <string name="scroll_to_bottom">Aşağı kaydır</string>
+    <string name="message_actions">Mesaj işlemleri</string>
 </resources>

@@ -5,10 +5,13 @@ import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -19,7 +22,15 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.SmallFloatingActionButton
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -167,9 +178,23 @@ fun ChatScreen(
     LaunchedEffect(prefillText) {
         if (prefillText != null) session.input = prefillText
     }
+    // Scrolling (code-review item 10): jump (no per-token animation), and
+    // follow new content ONLY when the user is already at the bottom, so
+    // reading earlier messages while a reply streams is never yanked away.
+    val chatScope = rememberCoroutineScope()
+    val showScrollDown by remember {
+        derivedStateOf {
+            val info = list.layoutInfo
+            val last = info.visibleItemsInfo.lastOrNull()?.index ?: 0
+            info.totalItemsCount > 0 && last < info.totalItemsCount - 1
+        }
+    }
     LaunchedEffect(bubbles.size, session.streaming) {
         val n = bubbles.size + (if (session.streaming != null) 1 else 0)
-        if (n > 0) list.animateScrollToItem(n - 1)
+        if (n <= 0) return@LaunchedEffect
+        val info = list.layoutInfo
+        val lastVisible = info.visibleItemsInfo.lastOrNull()?.index ?: 0
+        if (lastVisible >= info.totalItemsCount - 2) list.scrollToItem(n - 1)
     }
 
     Column(Modifier.fillMaxSize().imePadding()) {
@@ -213,10 +238,51 @@ fun ChatScreen(
             }
         }
 
-        LazyColumn(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp), state = list,
-            verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(bubbles, key = { it.id }) { BubbleView(it, Modifier.animateItem()) }
-            session.streaming?.let { s -> item { BubbleView(Bubble.fresh(false, s.ifEmpty { "…" })) } }
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            val lastAssistantId = bubbles.lastOrNull { !it.fromUser }?.id
+            LazyColumn(Modifier.fillMaxSize().padding(horizontal = 12.dp), state = list,
+                verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(bubbles, key = { it.id }) { b ->
+                    BubbleView(
+                        b,
+                        isLastAssistant = !b.fromUser && b.id == lastAssistantId,
+                        onRegenerate = { session.regenerate(bridge, speakReplies, speechLanguageTag) },
+                        onEditResend = { session.editAndResend(b) },
+                        onSpeak = { session.voiceOutput.speak(b.text, speechLanguageTag) },
+                        modifier = Modifier.animateItem(),
+                    )
+                }
+                session.streaming?.let { s ->
+                    item(key = "streaming") {
+                        // Item 10: never show a raw <tool_call> tail while
+                        // tokens stream in.
+                        BubbleView(
+                            Bubble.fresh(false, s.substringBefore("<tool_call>").trim().ifEmpty { "…" }),
+                            isLastAssistant = false,
+                            onRegenerate = {},
+                            onEditResend = {},
+                            onSpeak = {},
+                            streaming = true,
+                        )
+                    }
+                }
+            }
+            // Controls spec 10: a way back to the live edge while reading
+            // history during streaming.
+            if (showScrollDown && session.streaming != null) {
+                SmallFloatingActionButton(
+                    onClick = {
+                        chatScope.launch {
+                            val n = list.layoutInfo.totalItemsCount
+                            if (n > 0) list.animateScrollToItem(n - 1)
+                        }
+                    },
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(12.dp),
+                ) {
+                    Icon(painterResource(R.drawable.ic_arrow_downward),
+                        contentDescription = stringResource(R.string.scroll_to_bottom))
+                }
+            }
         }
 
         AnimatedVisibility(session.pending != null, enter = fadeIn(tween(motionMillis())), exit = fadeOut(tween(motionMillis()))) {
@@ -305,17 +371,92 @@ fun ChatScreen(
     }
 }
 
+/**
+ * One chat bubble (code-review items 9+10, controls spec 4):
+ *  - selectable text with basic Markdown rendering (bold, code, bullets);
+ *  - NO animateContentSize: the streaming bubble grew pixel by pixel and
+ *    janked the whole list;
+ *  - actions via a small overflow button (Copy, Share, Regenerate for the
+ *    last assistant reply, Edit & resend for user messages, Speak, Delete)
+ *    plus a one-tap copy icon under assistant replies. Long-press stays
+ *    reserved for text selection, so the two never fight.
+ */
 @Composable
-private fun BubbleView(b: Bubble, modifier: Modifier = Modifier) {
-    Box(modifier.fillMaxWidth(), contentAlignment = if (b.fromUser) Alignment.CenterEnd else Alignment.CenterStart) {
-        Text(b.text, Modifier
-            .widthIn(max = 320.dp)
-            .animateContentSize(tween(motionMillis()))
-            .background(
-                if (b.fromUser) MaterialTheme.colorScheme.primaryContainer
-                else MaterialTheme.colorScheme.surfaceVariant,
-                RoundedCornerShape(14.dp))
-            .padding(10.dp))
+private fun BubbleView(
+    b: Bubble,
+    isLastAssistant: Boolean,
+    onRegenerate: () -> Unit,
+    onEditResend: () -> Unit,
+    onSpeak: () -> Unit,
+    modifier: Modifier = Modifier,
+    streaming: Boolean = false,
+) {
+    val ctx = LocalContext.current
+    val session = ChatSession.get(ctx)
+    var menuOpen by remember { mutableStateOf(false) }
+
+    fun copyText() {
+        ctx.getSystemService(ClipboardManager::class.java)
+            ?.setPrimaryClip(ClipData.newPlainText("Ara", b.text))
+    }
+
+    Column(modifier.fillMaxWidth(), horizontalAlignment = if (b.fromUser) Alignment.End else Alignment.Start) {
+        Box {
+            SelectionContainer {
+                Column(
+                    Modifier
+                        .widthIn(max = 320.dp)
+                        .background(
+                            if (b.fromUser) MaterialTheme.colorScheme.primaryContainer
+                            else MaterialTheme.colorScheme.surfaceVariant,
+                            RoundedCornerShape(14.dp))
+                        .padding(10.dp),
+                ) { MarkdownText(b.text) }
+            }
+            if (!streaming) {
+                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    DropdownMenuItem(text = { Text(stringResource(R.string.copy)) }, onClick = { menuOpen = false; copyText() })
+                    DropdownMenuItem(text = { Text(stringResource(R.string.share)) }, onClick = {
+                        menuOpen = false
+                        val intent = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, b.text)
+                        ctx.startActivity(Intent.createChooser(intent, null))
+                    })
+                    if (!b.fromUser) {
+                        DropdownMenuItem(text = { Text(stringResource(R.string.speak)) }, onClick = { menuOpen = false; onSpeak() })
+                        if (isLastAssistant) {
+                            DropdownMenuItem(text = { Text(stringResource(R.string.regenerate)) }, onClick = { menuOpen = false; onRegenerate() })
+                        }
+                    } else {
+                        DropdownMenuItem(text = { Text(stringResource(R.string.edit_and_resend)) }, onClick = { menuOpen = false; onEditResend() })
+                    }
+                    DropdownMenuItem(text = { Text(stringResource(R.string.delete)) }, onClick = { menuOpen = false; session.deleteMessage(b) })
+                }
+            }
+        }
+        if (!streaming) {
+            Row {
+                if (!b.fromUser) {
+                    Icon(
+                        painterResource(R.drawable.ic_content_copy),
+                        contentDescription = stringResource(R.string.copy),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier
+                            .size(32.dp)
+                            .clickable(onClickLabel = null) { copyText() }
+                            .padding(6.dp),
+                    )
+                }
+                Icon(
+                    painterResource(R.drawable.ic_more_vert),
+                    contentDescription = stringResource(R.string.message_actions),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier
+                        .size(32.dp)
+                        .clickable { menuOpen = true }
+                        .padding(6.dp),
+                )
+            }
+        }
     }
 }
 

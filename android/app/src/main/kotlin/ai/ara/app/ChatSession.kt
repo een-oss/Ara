@@ -136,6 +136,32 @@ class ChatSession private constructor(private val app: Context) {
         }
     }
 
+    /** Regenerate (message actions, code-review item 9): resend the last
+     *  user message after dropping everything from it onward. Local only -
+     *  the core keeps its own conversation history. */
+    fun regenerate(bridge: CoreBridge, speakReplies: Boolean, speechLanguageTag: String) {
+        val idx = bubbles.indexOfLast { it.fromUser }
+        if (idx < 0 || cancel != null) return
+        val text = bubbles[idx].text
+        while (bubbles.size > idx) bubbles.removeAt(bubbles.size - 1)
+        input = text
+        send(bridge, speakReplies, speechLanguageTag)
+    }
+
+    /** Edit & resend: the text goes back into the input for review; the
+     *  original bubble and everything after it leave the visible list. */
+    fun editAndResend(b: Bubble) {
+        val idx = bubbles.indexOfFirst { it.id == b.id }
+        if (idx < 0 || cancel != null) return
+        input = b.text
+        while (bubbles.size > idx) bubbles.removeAt(bubbles.size - 1)
+    }
+
+    /** Delete one message from the visible list (local only). */
+    fun deleteMessage(b: Bubble) {
+        bubbles.removeAll { it.id == b.id }
+    }
+
     /** Approves or declines the pending tool confirmation card. */
     fun confirm(bridge: CoreBridge, approved: Boolean) {
         val p = pending ?: return
