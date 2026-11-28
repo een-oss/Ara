@@ -76,6 +76,41 @@ pub fn collect_device_profile(model_dir: String, hints_json: String) -> Result<S
     to_json(&profile)
 }
 
+/// Owner-side admin (the separate ARA Admin app): generates a fresh
+/// licensing keypair as `{"private_hex","public_hex"}` JSON. The customer
+/// app never calls this; knowing the function exists is useless without
+/// the owner's private key, which is created and kept only on the owner's
+/// device.
+#[uniffi::export]
+pub fn admin_genkey() -> Result<String, FfiError> {
+    let (sk, pk) = ara_crypto::generate_keypair()?;
+    to_json(&serde_json::json!({
+        "private_hex": hex::encode(sk),
+        "public_hex": hex::encode(pk),
+    }))
+}
+
+/// Owner-side admin: issues a device-bound license code. `days` = 0 means
+/// a lifetime license (roles/fixed packs); knowledge packs pass e.g. 365.
+#[uniffi::export]
+pub fn admin_issue(
+    private_hex: String,
+    device_id: String,
+    addon_id: String,
+    days: u32,
+) -> Result<String, FfiError> {
+    let raw = hex::decode(private_hex.trim())
+        .map_err(|e| AraError::InvalidInput(format!("private key is not hex: {e}")))?;
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_err(|e| AraError::Internal(e.to_string()))?
+        .as_secs();
+    let expires = if days == 0 { None } else { Some(now + days as u64 * 86_400) };
+    let nonce_raw = ara_crypto::generate_key()?;
+    let nonce = hex::encode(&nonce_raw[..8]);
+    Ok(ara_licenses::issue(&raw, &device_id, &addon_id, now, &nonce, expires)?)
+}
+
 /// Validates a catalog and returns the number of models in it.
 #[uniffi::export]
 pub fn validate_catalog(catalog_json: String) -> Result<u32, FfiError> {
@@ -95,6 +130,31 @@ pub fn select_models(
     let req: SelectionRequest = parse("request", &request_json)?;
     let benches: Vec<Benchmark> = parse("benchmarks", &benchmarks_json)?;
     to_json(&ModelSelector::default().select(reg.iter(), &device, &req, &benches))
+}
+
+#[cfg(test)]
+mod admin_tests {
+    #[test]
+    fn admin_issue_roundtrip() {
+        let kp: serde_json::Value =
+            serde_json::from_str(&super::admin_genkey().unwrap()).unwrap();
+        let sk = kp["private_hex"].as_str().unwrap().to_string();
+        let pk = hex::decode(kp["public_hex"].as_str().unwrap()).unwrap();
+        // Lifetime code verifies for the right device + add-on.
+        let code = super::admin_issue(sk.clone(), "dev1".into(), "study-assistant".into(), 0).unwrap();
+        let lic = ara_licenses::verify(&pk, &code, "dev1", "study-assistant").unwrap();
+        assert_eq!(lic.addon_id, "study-assistant");
+        assert!(lic.expires_unix.is_none());
+        // Wrong device or wrong add-on is rejected.
+        assert!(ara_licenses::verify(&pk, &code, "dev2", "study-assistant").is_err());
+        assert!(ara_licenses::verify(&pk, &code, "dev1", "pro-model").is_err());
+        // Timed code carries the expiry.
+        let code2 = super::admin_issue(sk, "dev1".into(), "knowledge-law-eg".into(), 365).unwrap();
+        let lic2 = ara_licenses::verify(&pk, &code2, "dev1", "knowledge-law-eg").unwrap();
+        assert!(lic2.expires_unix.is_some());
+        // Bad key material is rejected.
+        assert!(super::admin_issue("zz".into(), "dev1".into(), "x".into(), 0).is_err());
+    }
 }
 
 #[cfg(test)]

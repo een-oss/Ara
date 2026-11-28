@@ -14,3 +14,4 @@ dependencyResolutionManagement {
 }
 rootProject.name = "ARA"
 include(":app")
+include(":admin")
