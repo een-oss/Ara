@@ -44,6 +44,7 @@
     <string name="decline">İzin verme</string>
     <string name="message_hint">ARA\u2019ya mesaj…</string>
     <string name="send">Gönder</string>
+    <string name="chat_send_failed">Gönderme başarısız oldu. Mesajınız aşağıdaki kutuya geri kondu.</string>
     <string name="stop">Durdur</string>
     <string name="close">Kapat</string>
     <string name="no_conversations">Henüz sohbet yok.</string>

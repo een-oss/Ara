@@ -49,6 +49,7 @@
     <string name="decline">لا</string>
     <string name="message_hint">اكتب رسالتك…</string>
     <string name="send">إرسال</string>
+    <string name="chat_send_failed">فشل الإرسال. رسالتك رجعت إلى المربع بالأسفل.</string>
     <string name="stop">إيقاف</string>
     <string name="close">إغلاق</string>
     <string name="no_conversations">لا توجد محادثات بعد.</string>

@@ -98,13 +98,26 @@ class ChatSession private constructor(private val app: Context) {
                     val o = e.getJSONObject("outcome")
                     if (o.getString("outcome") == "run_on_host") {
                         val c = o.getJSONObject("call")
-                        HostActions.run(app, c.getString("tool"), c.getJSONObject("arguments"))?.let { notice = it }
+                        // A host action must never take the reply down with it.
+                        try {
+                            HostActions.run(app, c.getString("tool"), c.getJSONObject("arguments"))?.let { notice = it }
+                        } catch (e2: Exception) {
+                            e2.rethrowIfCancellation()
+                            notice = e2.message
+                        }
                     }
                 }
             } catch (e: FfiException.Cancelled) {
                 streaming?.takeIf { it.isNotBlank() }?.let { bubbles.add(Bubble.fresh(false, it.trim() + " …")) }
-            } catch (e: FfiException) {
-                notice = e.message
+            } catch (e: Exception) {
+                // Code-review item 3: every failure - not only FFI ones - ends
+                // here; the user's text goes back into the input so it is
+                // never lost, and the notice is a human sentence, not a
+                // stack trace.
+                e.rethrowIfCancellation()
+                input = text
+                notice = e.message?.takeIf { it.isNotBlank() }
+                    ?: app.getString(R.string.chat_send_failed)
             } finally {
                 streaming = null
                 cancel = null
@@ -119,12 +132,17 @@ class ChatSession private constructor(private val app: Context) {
         if (!approved) return
         val call = p.getJSONObject("call").toString()
         scope.launch {
-            val d = JSONObject(bridge.io { confirmAction(call, true) })
-            if (d.getString("outcome") == "run_on_host") {
-                val c = d.getJSONObject("call")
-                notice = HostActions.run(app, c.getString("tool"), c.getJSONObject("arguments"))
-            } else if (d.getString("outcome") == "denied") {
-                notice = d.optString("reason")
+            try {
+                val d = JSONObject(bridge.io { confirmAction(call, true) })
+                if (d.getString("outcome") == "run_on_host") {
+                    val c = d.getJSONObject("call")
+                    notice = HostActions.run(app, c.getString("tool"), c.getJSONObject("arguments"))
+                } else if (d.getString("outcome") == "denied") {
+                    notice = d.optString("reason")
+                }
+            } catch (e: Exception) {
+                e.rethrowIfCancellation()
+                notice = e.message
             }
         }
     }

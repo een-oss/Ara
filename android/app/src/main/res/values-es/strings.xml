@@ -44,6 +44,7 @@
     <string name="decline">No permitir</string>
     <string name="message_hint">Mensaje a ARA…</string>
     <string name="send">Enviar</string>
+    <string name="chat_send_failed">Error al enviar. Tu mensaje volvió al cuadro de abajo.</string>
     <string name="stop">Detener</string>
     <string name="close">Cerrar</string>
     <string name="no_conversations">Aún no hay conversaciones.</string>
