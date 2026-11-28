@@ -228,4 +228,7 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(libs.jna)
+    // Real org.json for unit tests (the android.jar class is a stub
+    // that throws; on the test classpath this jar wins).
+    testImplementation(libs.json)
 }
