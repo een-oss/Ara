@@ -1,0 +1,211 @@
+package ai.ara.app
+
+import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import org.json.JSONObject
+import uniffi.ara_ffi.CancelHandle
+import uniffi.ara_ffi.FfiException
+import java.util.concurrent.atomic.AtomicLong
+
+/**
+ * App-level chat state and the send job, hoisted out of the chat screen
+ * (code-review item 1, 2026-11-28). Before this, every piece of chat state
+ * lived in `remember`/`rememberCoroutineScope` inside a tab that
+ * `AnimatedContent` disposes on switch — so leaving the tab lost the open
+ * conversation, the input text, and any in-flight reply, and cancelled the
+ * coroutine while the blocking native call kept running with nowhere to
+ * deliver its result. State and jobs now live as long as the process and
+ * survive tab switches and rotation; the screen is only a renderer.
+ *
+ * `cancel` still stops the native call when the user presses Stop.
+ */
+class ChatSession private constructor(private val app: Context) {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+    var convId by mutableStateOf<String?>(null)
+    val bubbles = mutableStateListOf<Bubble>()
+    var streaming by mutableStateOf<String?>(null)
+    var cancel by mutableStateOf<CancelHandle?>(null)
+    var input by mutableStateOf("")
+    var pending by mutableStateOf<JSONObject?>(null)
+    var notice by mutableStateOf<String?>(null)
+    var loaded by mutableStateOf<String?>(null)
+    var persona by mutableStateOf("general")
+    var personas by mutableStateOf(emptyList<JSONObject>())
+    private var personasLoaded = false
+
+    // Voice engines are process-scoped too (code-review item 7h): TTS in
+    // particular must be created once and shutdown never during UI churn.
+    val voiceInput = VoiceInput(app)
+    val whisperInput = WhisperInput(app)
+    val voiceOutput = VoiceOutput(app)
+
+    fun refreshLoaded(bridge: CoreBridge) {
+        scope.launch { loaded = bridge.io { loadedModel() } }
+    }
+
+    fun ensurePersonas(bridge: CoreBridge) {
+        if (personasLoaded) return
+        personasLoaded = true
+        scope.launch { personas = bridge.personas() }
+    }
+
+    /** Opens an existing conversation, replacing the visible bubbles. */
+    fun openConversation(bridge: CoreBridge, id: String?) {
+        convId = id
+        pending = null
+        if (id == null) {
+            bubbles.clear()
+            return
+        }
+        scope.launch {
+            runCatching { bridge.conversation(id) }.getOrNull()?.let {
+                persona = it.optString("persona", "general")
+                bubbles.clear()
+                bubbles.addAll(visibleBubbles(it))
+            }
+        }
+    }
+
+    fun send(bridge: CoreBridge, speakReplies: Boolean, speechLanguageTag: String) {
+        val text = input.trim()
+        if (text.isEmpty() || cancel != null) return
+        input = ""
+        notice = null
+        bubbles.add(Bubble.fresh(true, text))
+        val handle = CancelHandle()
+        cancel = handle
+        streaming = ""
+        scope.launch {
+            try {
+                val id = convId ?: bridge.io { createConversation("", persona) }.also { convId = it }
+                val r = bridge.send(id, text, handle) { t -> streaming = (streaming ?: "") + t }
+                val shown = r.optString("text").ifBlank { streaming.orEmpty() }.trim()
+                if (shown.isNotEmpty()) {
+                    bubbles.add(Bubble.fresh(false, shown))
+                    if (speakReplies) voiceOutput.speak(shown, speechLanguageTag)
+                }
+                pending = r.optJSONObject("pending_confirmation")
+                r.optJSONArray("tool_events")?.objects()?.forEach { e ->
+                    val o = e.getJSONObject("outcome")
+                    if (o.getString("outcome") == "run_on_host") {
+                        val c = o.getJSONObject("call")
+                        HostActions.run(app, c.getString("tool"), c.getJSONObject("arguments"))?.let { notice = it }
+                    }
+                }
+            } catch (e: FfiException.Cancelled) {
+                streaming?.takeIf { it.isNotBlank() }?.let { bubbles.add(Bubble.fresh(false, it.trim() + " …")) }
+            } catch (e: FfiException) {
+                notice = e.message
+            } finally {
+                streaming = null
+                cancel = null
+            }
+        }
+    }
+
+    /** Approves or declines the pending tool confirmation card. */
+    fun confirm(bridge: CoreBridge, approved: Boolean) {
+        val p = pending ?: return
+        pending = null
+        if (!approved) return
+        val call = p.getJSONObject("call").toString()
+        scope.launch {
+            val d = JSONObject(bridge.io { confirmAction(call, true) })
+            if (d.getString("outcome") == "run_on_host") {
+                val c = d.getJSONObject("call")
+                notice = HostActions.run(app, c.getString("tool"), c.getJSONObject("arguments"))
+            } else if (d.getString("outcome") == "denied") {
+                notice = d.optString("reason")
+            }
+        }
+    }
+
+    companion object {
+        @Volatile private var instance: ChatSession? = null
+        fun get(context: Context): ChatSession =
+            instance ?: synchronized(this) {
+                instance ?: ChatSession(context.applicationContext).also { instance = it }
+            }
+    }
+}
+
+/** A message as displayed. Tool data messages are hidden from the user.
+ *  [id] is unique per process run so LazyColumn keys never confuse one
+ *  bubble for another (code-review item 10). */
+data class Bubble(val id: Long, val fromUser: Boolean, val text: String) {
+    companion object {
+        private val nextId = AtomicLong(1)
+        fun fresh(fromUser: Boolean, text: String) = Bubble(nextId.getAndIncrement(), fromUser, text)
+    }
+}
+
+fun visibleBubbles(conv: JSONObject): List<Bubble> =
+    conv.getJSONArray("messages").objects().mapNotNull { m ->
+        val content = m.getString("content")
+        when (m.getString("role")) {
+            "user" -> if (content.startsWith("<tool_response>")) null else Bubble.fresh(true, content)
+            "assistant" -> content.substringBefore("<tool_call>").trim()
+                .takeIf { it.isNotEmpty() }?.let { Bubble.fresh(false, it) }
+            else -> null
+        }
+    }
+
+/**
+ * App-level model-download jobs (code-review item 1). These used to run in
+ * the Models screen's `rememberCoroutineScope`: leaving the tab cancelled
+ * the coroutine while the blocking native download kept writing to disk
+ * with no progress UI and no way to press Cancel. The jobs now live here;
+ * the screen only observes [active]. Cancel still reaches the native side
+ * through the per-download [CancelHandle].
+ */
+class ModelDownloads private constructor() {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+    data class Dl(val done: Long, val total: Long, val cancel: CancelHandle)
+
+    /** model id -> live download. Compose-observable. */
+    val active = mutableStateMapOf<String, Dl>()
+
+    /** Latest failure, shown by the observing screen. */
+    var lastError by mutableStateOf<String?>(null)
+
+    /** Set by the observing screen to refresh its model list on completion;
+     *  cleared when the screen leaves so no dead state is touched. */
+    var onChanged: (() -> Unit)? = null
+
+    fun start(bridge: CoreBridge, id: String, partial: Long, totalSize: Long) {
+        if (active.containsKey(id)) return
+        val cancel = CancelHandle()
+        active[id] = Dl(partial, totalSize, cancel)
+        scope.launch {
+            try {
+                bridge.download(id, cancel) { d, t -> active[id] = Dl(d, t, cancel) }
+            } catch (e: FfiException.Cancelled) {
+                // User pressed Stop: not an error, nothing to show.
+            } catch (e: Exception) {
+                e.rethrowIfCancellation()
+                lastError = e.message ?: e.toString()
+            } finally {
+                active.remove(id)
+                onChanged?.invoke()
+            }
+        }
+    }
+
+    companion object {
+        @Volatile private var instance: ModelDownloads? = null
+        fun get(): ModelDownloads =
+            instance ?: synchronized(this) {
+                instance ?: ModelDownloads().also { instance = it }
+            }
+    }
+}

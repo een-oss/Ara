@@ -38,10 +38,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -51,23 +49,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import org.json.JSONObject
-import uniffi.ara_ffi.CancelHandle
-import uniffi.ara_ffi.FfiException
 
-/** A message as displayed. Tool data messages are hidden from the user. */
-private data class Bubble(val fromUser: Boolean, val text: String)
-
-private fun visibleBubbles(conv: JSONObject): List<Bubble> =
-    conv.getJSONArray("messages").objects().mapNotNull { m ->
-        val content = m.getString("content")
-        when (m.getString("role")) {
-            "user" -> if (content.startsWith("<tool_response>")) null else Bubble(true, content)
-            "assistant" -> content.substringBefore("<tool_call>").trim()
-                .takeIf { it.isNotEmpty() }?.let { Bubble(false, it) }
-            else -> null
-        }
-    }
-
+/**
+ * The chat screen. All conversation state and the in-flight send job live
+ * in the process-scoped [ChatSession] (code-review item 1): switching tabs
+ * or rotating no longer loses the conversation, the input text or a reply
+ * being generated — this composable is only a renderer over that state.
+ */
 @Composable
 fun ChatScreen(
     bridge: CoreBridge,
@@ -76,39 +64,30 @@ fun ChatScreen(
     speakReplies: Boolean = false,
 ) {
     val ctx = LocalContext.current
-    val scope = rememberCoroutineScope()
-    var convId by rememberSaveable { mutableStateOf<String?>(null) }
-    val bubbles = remember { mutableStateListOf<Bubble>() }
-    var streaming by remember { mutableStateOf<String?>(null) }
-    var cancel by remember { mutableStateOf<CancelHandle?>(null) }
-    var input by rememberSaveable(prefillText) { mutableStateOf(prefillText.orEmpty()) }
-    var pending by remember { mutableStateOf<JSONObject?>(null) }
-    var notice by remember { mutableStateOf<String?>(null) }
+    val session = ChatSession.get(ctx)
+    val bubbles = session.bubbles
     var showHistory by remember { mutableStateOf(false) }
-    var loaded by remember { mutableStateOf<String?>(null) }
-    var persona by rememberSaveable { mutableStateOf("general") }
-    var personas by remember { mutableStateOf(emptyList<JSONObject>()) }
     val arabic = isArabicLocale()
     val list = rememberLazyListState()
 
-    // Voice I/O — Android's own on-device APIs only, see Voice.kt. The mic
-    // button fills `input` for the user to review/edit, same as any other
-    // prefilled text in this app; it never sends on its own.
+    // Voice I/O — the engines belong to the session (created once for the
+    // process). The mic button fills the input for the user to review/edit,
+    // same as any other prefilled text in this app; it never sends on its own.
     var listening by remember { mutableStateOf(false) }
-    val voiceInput = remember { VoiceInput(ctx) }
-    val whisperInput = remember { WhisperInput(ctx) }
-    val voiceOutput = remember { VoiceOutput(ctx) }
+    val voiceInput = session.voiceInput
+    val whisperInput = session.whisperInput
     val speechLanguageTag = voiceSpeechTag(ctx, arabic)
     val voiceInputLabel = stringResource(R.string.voice_input_label)
     val voiceListeningLabel = stringResource(R.string.voice_listening)
     val voiceNotAvailableMsg = stringResource(R.string.voice_not_available)
     val voiceNoPermissionMsg = stringResource(R.string.voice_no_permission)
     val voiceNoSpeechMsg = stringResource(R.string.voice_no_speech)
+    // Leaving the screen stops an in-progress listen (the engines themselves
+    // stay alive in the session).
     DisposableEffect(Unit) {
         onDispose {
             voiceInput.stop()
             whisperInput.stop()
-            voiceOutput.shutdown()
         }
     }
     fun startListening() {
@@ -119,11 +98,11 @@ fun ChatScreen(
         val mic: MicInput = if (whisperInput.isAvailable()) whisperInput else voiceInput
         mic.start(
             speechLanguageTag,
-            onPartial = { input = it },
-            onFinal = { text -> input = text; listening = false },
+            onPartial = { session.input = it },
+            onFinal = { text -> session.input = text; listening = false },
             onError = { err ->
                 listening = false
-                notice = when (err) {
+                session.notice = when (err) {
                     VoiceError.NotAvailable -> voiceNotAvailableMsg
                     VoiceError.NoPermission -> voiceNoPermissionMsg
                     VoiceError.NoSpeech, VoiceError.Other -> voiceNoSpeechMsg
@@ -132,7 +111,7 @@ fun ChatScreen(
         )
     }
     val micPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) startListening() else notice = voiceNoPermissionMsg
+        if (granted) startListening() else session.notice = voiceNoPermissionMsg
     }
     fun onMicTap() {
         if (listening) {
@@ -146,56 +125,15 @@ fun ChatScreen(
         }
     }
 
-    LaunchedEffect(Unit) { personas = bridge.personas() }
-    LaunchedEffect(convId) {
-        loaded = bridge.io { loadedModel() }
-        val id = convId ?: return@LaunchedEffect
-        bubbles.clear()
-        runCatching { bridge.conversation(id) }.getOrNull()?.let {
-            persona = it.optString("persona", "general")
-            bubbles.addAll(visibleBubbles(it))
-        }
+    LaunchedEffect(Unit) { session.ensurePersonas(bridge) }
+    LaunchedEffect(Unit) { session.refreshLoaded(bridge) }
+    // An "Ask Ara" text-selection prefills the input for review (never sent).
+    LaunchedEffect(prefillText) {
+        if (prefillText != null) session.input = prefillText
     }
-    LaunchedEffect(bubbles.size, streaming) {
-        val n = bubbles.size + (if (streaming != null) 1 else 0)
+    LaunchedEffect(bubbles.size, session.streaming) {
+        val n = bubbles.size + (if (session.streaming != null) 1 else 0)
         if (n > 0) list.animateScrollToItem(n - 1)
-    }
-
-    fun send() {
-        val text = input.trim()
-        if (text.isEmpty() || cancel != null) return
-        input = ""
-        notice = null
-        bubbles.add(Bubble(true, text))
-        val handle = CancelHandle()
-        cancel = handle
-        streaming = ""
-        scope.launch {
-            try {
-                val id = convId ?: bridge.io { createConversation("", persona) }.also { convId = it }
-                val r = bridge.send(id, text, handle) { t -> streaming = (streaming ?: "") + t }
-                val shown = r.optString("text").ifBlank { streaming.orEmpty() }.trim()
-                if (shown.isNotEmpty()) {
-                    bubbles.add(Bubble(false, shown))
-                    if (speakReplies) voiceOutput.speak(shown, speechLanguageTag)
-                }
-                pending = r.optJSONObject("pending_confirmation")
-                r.optJSONArray("tool_events")?.objects()?.forEach { e ->
-                    val o = e.getJSONObject("outcome")
-                    if (o.getString("outcome") == "run_on_host") {
-                        val c = o.getJSONObject("call")
-                        HostActions.run(ctx, c.getString("tool"), c.getJSONObject("arguments"))?.let { notice = it }
-                    }
-                }
-            } catch (e: FfiException.Cancelled) {
-                streaming?.takeIf { it.isNotBlank() }?.let { bubbles.add(Bubble(false, it.trim() + " …")) }
-            } catch (e: FfiException) {
-                notice = e.message
-            } finally {
-                streaming = null
-                cancel = null
-            }
-        }
     }
 
     Column(Modifier.fillMaxSize().imePadding()) {
@@ -203,26 +141,26 @@ fun ChatScreen(
             verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge)
-                Text(loaded?.let {
+                Text(session.loaded?.let {
                     if (it.startsWith("cloud:")) stringResource(R.string.running_cloud, it.removePrefix("cloud:"))
                     else stringResource(R.string.running_locally, it)
                 } ?: stringResource(R.string.no_model_loaded),
                     style = MaterialTheme.typography.bodySmall,
-                    color = if (loaded?.startsWith("cloud:") == true) MaterialTheme.colorScheme.tertiary
+                    color = if (session.loaded?.startsWith("cloud:") == true) MaterialTheme.colorScheme.tertiary
                         else MaterialTheme.colorScheme.onSurfaceVariant)
             }
             TextButton({ showHistory = true }) { Text(stringResource(R.string.history)) }
-            TextButton({ convId = null; bubbles.clear(); pending = null }) { Text(stringResource(R.string.new_chat)) }
+            TextButton({ session.openConversation(bridge, null) }) { Text(stringResource(R.string.new_chat)) }
         }
-        if (convId == null && personas.isNotEmpty()) {
+        if (session.convId == null && session.personas.isNotEmpty()) {
             androidx.compose.foundation.lazy.LazyRow(
                 Modifier.fillMaxWidth().padding(horizontal = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                items(personas) { p ->
+                items(session.personas) { p ->
                     androidx.compose.material3.FilterChip(
-                        selected = persona == p.getString("id"),
-                        onClick = { persona = p.getString("id") },
+                        selected = session.persona == p.getString("id"),
+                        onClick = { session.persona = p.getString("id") },
                         label = { Text(p.getString(if (arabic) "name_ar" else "name_en")) },
                     )
                 }
@@ -230,7 +168,7 @@ fun ChatScreen(
         }
         HorizontalDivider()
 
-        AnimatedVisibility(loaded == null, enter = fadeIn(tween(motionMillis())), exit = fadeOut(tween(motionMillis()))) {
+        AnimatedVisibility(session.loaded == null, enter = fadeIn(tween(motionMillis())), exit = fadeOut(tween(motionMillis()))) {
             Card(Modifier.fillMaxWidth().padding(12.dp)) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(stringResource(R.string.need_model))
@@ -241,12 +179,12 @@ fun ChatScreen(
 
         LazyColumn(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp), state = list,
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(bubbles) { BubbleView(it, Modifier.animateItem()) }
-            streaming?.let { s -> item { BubbleView(Bubble(false, s.ifEmpty { "…" })) } }
+            items(bubbles, key = { it.id }) { BubbleView(it, Modifier.animateItem()) }
+            session.streaming?.let { s -> item { BubbleView(Bubble.fresh(false, s.ifEmpty { "…" })) } }
         }
 
-        AnimatedVisibility(pending != null, enter = fadeIn(tween(motionMillis())), exit = fadeOut(tween(motionMillis()))) {
-            val p = pending
+        AnimatedVisibility(session.pending != null, enter = fadeIn(tween(motionMillis())), exit = fadeOut(tween(motionMillis()))) {
+            val p = session.pending
             if (p != null) Card(
                 Modifier.fillMaxWidth().padding(12.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer),
@@ -255,27 +193,15 @@ fun ChatScreen(
                     Text(stringResource(R.string.confirm_title), style = MaterialTheme.typography.titleSmall)
                     Text(p.getString("summary"))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button({
-                            val call = p.getJSONObject("call").toString()
-                            pending = null
-                            scope.launch {
-                                val d = JSONObject(bridge.io { confirmAction(call, true) })
-                                if (d.getString("outcome") == "run_on_host") {
-                                    val c = d.getJSONObject("call")
-                                    notice = HostActions.run(ctx, c.getString("tool"), c.getJSONObject("arguments"))
-                                } else if (d.getString("outcome") == "denied") {
-                                    notice = d.optString("reason")
-                                }
-                            }
-                        }) { Text(stringResource(R.string.approve)) }
-                        OutlinedButton({ pending = null }) { Text(stringResource(R.string.decline)) }
+                        Button({ session.confirm(bridge, true) }) { Text(stringResource(R.string.approve)) }
+                        OutlinedButton({ session.pending = null }) { Text(stringResource(R.string.decline)) }
                     }
                 }
             }
         }
-        AnimatedVisibility(notice != null, enter = fadeIn(tween(motionMillis())), exit = fadeOut(tween(motionMillis()))) {
+        AnimatedVisibility(session.notice != null, enter = fadeIn(tween(motionMillis())), exit = fadeOut(tween(motionMillis()))) {
             Text(
-                notice.orEmpty(),
+                session.notice.orEmpty(),
                 color = MaterialTheme.colorScheme.error,
                 modifier = Modifier.padding(horizontal = 12.dp).liveRegionAnnounce(),
             )
@@ -290,14 +216,18 @@ fun ChatScreen(
             )
         }
         Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            OutlinedTextField(input, { input = it }, Modifier.weight(1f),
+            OutlinedTextField(session.input, { session.input = it }, Modifier.weight(1f),
                 placeholder = { Text(stringResource(R.string.message_hint)) }, maxLines = 5)
-            TextButton(::onMicTap, Modifier.padding(start = 4.dp), enabled = cancel == null) {
+            TextButton(::onMicTap, Modifier.padding(start = 4.dp), enabled = session.cancel == null) {
                 Text(if (listening) voiceListeningLabel else voiceInputLabel)
             }
-            if (cancel != null) OutlinedButton({ cancel?.cancel() }, Modifier.padding(start = 8.dp)) {
+            if (session.cancel != null) OutlinedButton({ session.cancel?.cancel() }, Modifier.padding(start = 8.dp)) {
                 Text(stringResource(R.string.stop))
-            } else Button(::send, Modifier.padding(start = 8.dp), enabled = loaded != null && input.isNotBlank()) {
+            } else Button(
+                { session.send(bridge, speakReplies, speechLanguageTag) },
+                Modifier.padding(start = 8.dp),
+                enabled = session.loaded != null && session.input.isNotBlank(),
+            ) {
                 Text(stringResource(R.string.send))
             }
         }
@@ -305,8 +235,7 @@ fun ChatScreen(
 
     if (showHistory) HistoryDialog(bridge, onDismiss = { showHistory = false }) { id ->
         showHistory = false
-        pending = null
-        convId = id
+        session.openConversation(bridge, id)
     }
 }
 
@@ -326,7 +255,7 @@ private fun BubbleView(b: Bubble, modifier: Modifier = Modifier) {
 
 @Composable
 private fun HistoryDialog(bridge: CoreBridge, onDismiss: () -> Unit, onOpen: (String) -> Unit) {
-    val scope = rememberCoroutineScope()
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
     var items by remember { mutableStateOf(emptyList<JSONObject>()) }
     var query by rememberSaveable { mutableStateOf("") }
     var confirmDelete by remember { mutableStateOf<JSONObject?>(null) }

@@ -27,6 +27,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -47,8 +48,6 @@ import uniffi.ara_ffi.CancelHandle
 import uniffi.ara_ffi.FfiException
 import java.util.Locale
 
-private data class Dl(val done: Long, val total: Long, val cancel: CancelHandle)
-
 @Composable
 fun ModelsScreen(bridge: CoreBridge) {
     val ctx = LocalContext.current
@@ -61,7 +60,13 @@ fun ModelsScreen(bridge: CoreBridge) {
     var error by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf<String?>(null) }
     var refresh by remember { mutableIntStateOf(0) }
-    val downloads = remember { mutableStateMapOf<String, Dl>() }
+    // Downloads live in the process-scoped holder (code-review item 1):
+    // leaving this tab no longer orphans a running download.
+    val downloads = ModelDownloads.get()
+    DisposableEffect(Unit) {
+        downloads.onChanged = { refresh++ }
+        onDispose { downloads.onChanged = null }
+    }
     val lang = currentLanguageTag()
     var confirmDelete by remember { mutableStateOf<String?>(null) }
     var benchmarkCancel by remember { mutableStateOf<CancelHandle?>(null) }
@@ -127,10 +132,12 @@ fun ModelsScreen(bridge: CoreBridge) {
             }
         }
         item {
+            // Screen errors and download-holder failures surface in one place.
+            val shownError = error ?: downloads.lastError
             AnimatedVisibility(
-                error != null, enter = fadeIn(tween(motionMillis())), exit = fadeOut(tween(motionMillis())),
+                shownError != null, enter = fadeIn(tween(motionMillis())), exit = fadeOut(tween(motionMillis())),
             ) {
-                Text(error.orEmpty(), color = MaterialTheme.colorScheme.error, modifier = Modifier.liveRegionAnnounce())
+                Text(shownError.orEmpty(), color = MaterialTheme.colorScheme.error, modifier = Modifier.liveRegionAnnounce())
             }
         }
         if (data == null && error == null) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
@@ -141,7 +148,7 @@ fun ModelsScreen(bridge: CoreBridge) {
             val cand = m.optJSONObject("candidate")
             val installed = m.getJSONObject("install").getString("state") == "installed"
             val partial = m.getJSONObject("install").optLong("bytes", 0)
-            val dl = downloads[id]
+            val dl = downloads.active[id]
             Card(
                 Modifier.fillMaxWidth().animateItem(),
                 colors = if (m.optBoolean("recommended")) CardDefaults.cardColors(
@@ -199,16 +206,7 @@ fun ModelsScreen(bridge: CoreBridge) {
                                 }) { Text(stringResource(R.string.delete)) }
                             }
                             cand != null -> Button(onClick = {
-                                val cancel = CancelHandle()
-                                downloads[id] = Dl(partial, m.getLong("file_size_bytes"), cancel)
-                                scope.launch {
-                                    try {
-                                        bridge.download(id, cancel) { d, t -> downloads[id] = Dl(d, t, cancel) }
-                                    } catch (e: FfiException.Cancelled) {
-                                    } catch (e: Exception) { error = e.rethrowIfCancellation().message }
-                                    downloads.remove(id)
-                                    refresh++
-                                }
+                                downloads.start(bridge, id, partial, m.getLong("file_size_bytes"))
                             }) {
                                 Text(stringResource(if (partial > 0) R.string.resume else R.string.download))
                             }
