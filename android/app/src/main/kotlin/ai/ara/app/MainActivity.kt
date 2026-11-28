@@ -312,13 +312,14 @@ enum class Tab(val label: Int, val icon: Int) {
     More(R.string.tab_more, R.drawable.ic_tab_more),
     Skills(R.string.tab_skills, R.drawable.ic_tab_skills),
     Security(R.string.tab_security, R.drawable.ic_tab_security),
-    Settings(R.string.tab_settings, R.drawable.ic_tab_settings);
+    Settings(R.string.tab_settings, R.drawable.ic_tab_settings),
+    Store(R.string.tab_store, R.drawable.ic_tab_store);
 
     companion object {
         /** Bottom-bar destinations, in display order. */
         val primary = listOf(Chat, Files, Models, Missions, More)
         /** Destinations reachable from the More menu. */
-        val secondary = listOf(Skills, Security, Settings)
+        val secondary = listOf(Store, Skills, Security, Settings)
     }
 }
 
@@ -408,6 +409,7 @@ private fun AraApp(
                         Tab.More -> MoreScreen(onOpen = { tab = it.ordinal })
                         Tab.Skills -> SkillsScreen(bridge)
                         Tab.Security -> SecurityScreen(bridge)
+                        Tab.Store -> StoreScreen(bridge)
                         Tab.Settings -> SettingsScreen(
                             bridge,
                             reduceMotion = reduceMotionPref,

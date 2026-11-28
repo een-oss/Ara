@@ -260,4 +260,20 @@
     <string name="token_saving_note">للمزوّدين السحابيين فقط: سجل أقصر، وردود أقصر، وذاكرة أقل في كل طلب — فيقل ما تدفعه. النماذج المحلية لا تتأثر.</string>
     <string name="cloud_usage_title">الاستهلاك التقريبي (٤ أحرف ≈ ١ توكن):</string>
     <string name="cloud_usage_line">%1$s: %2$d طلب · ≈ %3$d توكن</string>
+    <string name="tab_store">المتجر</string>
+    <string name="more_store_subtitle">إضافات مدفوعة: أدوار ومكتبات معرفة</string>
+    <string name="store_title">متجر الإضافات</string>
+    <string name="store_note">إضافات تفتح برمز مرتبط بجهازك. الدفع تحويل مباشر، والتفعيل دون إنترنت.</string>
+    <string name="store_tamper_block">الإضافات المدفوعة معطّلة الآن: يبدو أن التطبيق معدّل أو يعمل تحت متتبع. التطبيق المجاني يعمل كالمعتاد.</string>
+    <string name="store_buy">شراء</string>
+    <string name="store_activated">مفعّلة ✓</string>
+    <string name="store_coming_soon">قريبًا</string>
+    <string name="store_empty">تعذر تحميل القائمة دون إنترنت. جرّب لاحقًا.</string>
+    <string name="store_duration_year">ترخيص سنة، ثم تجديد بنصف السعر. المثبّت يعمل بعد الانتهاء بلا تحديثات.</string>
+    <string name="store_buy_title">شراء: %1$s</string>
+    <string name="store_buy_steps">١. حوّل %1$s إلى محفظة المالك (فودافون/اتصالات كاش) أو Binance Pay — الأرقام يعطيها لك البوت. ٢. أرسل معرّف جهازك ولقطة التحويل لبوت تيليجرام. ٣. يصلك رمز التفعيل، الصقه هنا.</string>
+    <string name="store_your_device_id">معرّف جهازك (أرسله مع الطلب):</string>
+    <string name="store_code_label">رمز التفعيل</string>
+    <string name="store_activate">تفعيل</string>
+    <string name="egp">جنيه</string>
 </resources>

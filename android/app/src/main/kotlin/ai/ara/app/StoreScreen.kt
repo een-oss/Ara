@@ -1,0 +1,241 @@
+package ai.ara.app
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLocale
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
+import org.json.JSONArray
+import org.json.JSONObject
+import java.util.TimeZone
+
+/** Raw manifest URL (public repo, https). Refreshed on screen open. */
+private const val MANIFEST_URL = "https://raw.githubusercontent.com/een-oss/Ara/main/addons/manifest.json"
+
+/**
+ * The add-on store (docs/ADDON_STORE_DESIGN.md): catalog from the repo
+ * manifest, regional pricing from the device locale + timezone (never
+ * GPS), manual payment (wallets primary, Binance Pay second), and license
+ * activation by pasting the device-bound code. Anti-tamper: activation is
+ * refused when [Integrity.paidAddonsAllowed] fails (debugger attached or
+ * a repackaged app once the release cert is stamped).
+ *
+ * What is deliberately NOT here yet: pack download/install (the three
+ * launch packs are "coming soon", no pack URLs exist), and the owner's
+ * payment handles, which ship in the manifest payment block once he
+ * publishes them - until then the buy sheet says to ask the Telegram bot.
+ */
+@Composable
+fun StoreScreen(bridge: CoreBridge) {
+    val ctx = LocalContext.current
+    val vault = remember { KeyVault(ctx) }
+    val scope = rememberCoroutineScope()
+    var catalog by remember { mutableStateOf(emptyList<JSONObject>()) }
+    var activated by remember { mutableStateOf(emptyList<JSONObject>()) }
+    var deviceId by remember { mutableStateOf("") }
+    var allowed by remember { mutableStateOf(true) }
+    var buying by remember { mutableStateOf<JSONObject?>(null) }
+    var code by remember { mutableStateOf("") }
+    var status by remember { mutableStateOf<String?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    var reload by remember { mutableIntStateOf(0) }
+    val arabic = LocalLocale.current.language == "ar"
+
+    LaunchedEffect(reload) {
+        status = try {
+            deviceId = bridge.io { deviceId() }
+            allowed = Integrity.paidAddonsAllowed(ctx, bridge.io { debuggerAttached() })
+            // Refresh over https; fall back to the cached catalog offline.
+            try {
+                bridge.io { refreshAddons(MANIFEST_URL) }
+            } catch (_: Exception) {
+                bridge.io { addonsCatalog() }
+            }.let { catalog = JSONArray(it).objects() }
+            activated = JSONArray(bridge.io { activatedAddons() }).objects()
+            null
+        } catch (e: Exception) {
+            e.rethrowIfCancellation().message
+        }
+    }
+
+    LazyColumn(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        item {
+            Text(
+                stringResource(R.string.store_title),
+                style = MaterialTheme.typography.headlineSmall,
+                modifier = Modifier.padding(top = 16.dp, bottom = 2.dp),
+            )
+            Text(stringResource(R.string.store_note), style = MaterialTheme.typography.bodySmall)
+        }
+        if (!allowed) {
+            item {
+                Card(Modifier.fillMaxWidth()) {
+                    Text(
+                        stringResource(R.string.store_tamper_block),
+                        Modifier.padding(14.dp),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+            }
+        }
+        items(catalog) { a ->
+            val id = a.getString("id")
+            val isActivated = activated.any { it.getString("addon_id") == id }
+            val comingSoon = a.getString("status") != "available"
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(a.getString(if (arabic) "name_ar" else "name_en"), style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        a.getString(if (arabic) "desc_ar" else "desc_en"),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            regionalPrice(ctx, a),
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.weight(1f),
+                        )
+                        when {
+                            isActivated -> Text(stringResource(R.string.store_activated), color = MaterialTheme.colorScheme.primary)
+                            comingSoon -> Text(stringResource(R.string.store_coming_soon), style = MaterialTheme.typography.bodySmall)
+                            else -> Button(
+                                enabled = allowed && !busy,
+                                onClick = { buying = a; code = "" },
+                            ) { Text(stringResource(R.string.store_buy)) }
+                        }
+                    }
+                    a.optLong("duration_days", 0).takeIf { it > 0 }?.let {
+                        Text(
+                            stringResource(R.string.store_duration_year),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+        }
+        if (catalog.isEmpty() && status == null) {
+            item {
+                Text(
+                    stringResource(R.string.store_empty),
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+            }
+        }
+        item {
+            AnimatedVisibility(status != null, enter = fadeIn(tween(motionMillis())), exit = fadeOut(tween(motionMillis()))) {
+                Text(status.orEmpty(), color = MaterialTheme.colorScheme.error, modifier = Modifier.liveRegionAnnounce())
+            }
+            Text("", Modifier.padding(bottom = 24.dp))
+        }
+    }
+
+    buying?.let { a ->
+        val id = a.getString("id")
+        androidx.compose.ui.window.Dialog(onDismissRequest = { buying = null }) {
+            Card {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.store_buy_title, a.getString(if (arabic) "name_ar" else "name_en")),
+                        style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.store_buy_steps, regionalPrice(ctx, a)),
+                        style = MaterialTheme.typography.bodySmall)
+                    Text(stringResource(R.string.store_your_device_id), style = MaterialTheme.typography.bodySmall)
+                    SelectionContainer {
+                        Text(deviceId, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall)
+                    }
+                    OutlinedTextField(
+                        code, { code = it }, Modifier.fillMaxWidth(),
+                        label = { Text(stringResource(R.string.store_code_label)) },
+                        singleLine = true,
+                        visualTransformation = PasswordVisualTransformation(),
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(enabled = !busy && code.isNotBlank(), onClick = {
+                            scope.launch {
+                                busy = true
+                                status = try {
+                                    bridge.io { activateAddon(id, code.trim()) }
+                                    // The code is pack key material: vault,
+                                    // never the core's files.
+                                    vault.put("license_$id", code.trim())
+                                    buying = null
+                                    reload++
+                                    null
+                                } catch (e: Exception) {
+                                    e.rethrowIfCancellation().message
+                                }
+                                busy = false
+                            }
+                        }) { Text(stringResource(R.string.store_activate)) }
+                        TextButton(onClick = { buying = null }) { Text(stringResource(R.string.cancel)) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Regional price for one catalog entry: Egypt tier from the device region,
+ * else a USD tier by country/timezone group. Owner-editable per add-on in
+ * the manifest. Unknown region falls back to the high (US) tier.
+ */
+private fun regionalPrice(ctx: android.content.Context, a: JSONObject): String {
+    val region = java.util.Locale.getDefault().country.uppercase()
+    val tz = TimeZone.getDefault().id
+    val isEgypt = region == "EG" || tz == "Africa/Cairo"
+    return when {
+        isEgypt -> "${a.getInt("price_egp_eg")} ${ctx.getString(R.string.egp)}"
+        region in HIGH_INCOME -> "$${a.getString("price_usd_high")}"
+        region in MID_INCOME -> "$${a.getString("price_usd_mid")}"
+        region.isNotEmpty() -> "$${a.getString("price_usd_low")}"
+        else -> "$${a.getString("price_usd_high")}"
+    }
+}
+
+private val HIGH_INCOME = setOf(
+    "US", "CA", "GB", "IE", "FR", "DE", "NL", "BE", "LU", "CH", "AT", "IT",
+    "ES", "PT", "SE", "NO", "DK", "FI", "IS", "JP", "KR", "AU", "NZ", "SG",
+    "IL", "TW", "HK",
+)
+private val MID_INCOME = setOf(
+    "SA", "AE", "KW", "QA", "BH", "OM", "PL", "CZ", "SK", "HU", "RO", "BG",
+    "HR", "GR", "TR", "RU", "BR", "MX", "AR", "CL", "CO", "PE", "CN", "MY",
+    "TH", "ZA",
+)

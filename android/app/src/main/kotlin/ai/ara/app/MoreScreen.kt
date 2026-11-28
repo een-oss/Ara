@@ -29,6 +29,7 @@ private data class MoreRow(
 )
 
 private val moreRows = listOf(
+    MoreRow(Tab.Store, R.string.tab_store, R.string.more_store_subtitle),
     MoreRow(Tab.Skills, R.string.tab_skills, R.string.more_skills_subtitle),
     MoreRow(Tab.Security, R.string.tab_security, R.string.more_security_subtitle),
     MoreRow(Tab.Settings, R.string.tab_settings, R.string.more_settings_subtitle),

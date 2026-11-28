@@ -258,4 +258,20 @@
     <string name="token_saving_note">Cloud providers only: shorter history, shorter replies, less memory per request - so you pay less. Local models are unaffected.</string>
     <string name="cloud_usage_title">Estimated usage (4 chars ≈ 1 token):</string>
     <string name="cloud_usage_line">%1$s: %2$d requests · ≈ %3$d tokens</string>
+    <string name="tab_store">Store</string>
+    <string name="more_store_subtitle">Paid add-ons: roles and knowledge packs</string>
+    <string name="store_title">Add-on store</string>
+    <string name="store_note">Add-ons unlock with a code bound to your device. Payment is a direct transfer; activation works offline.</string>
+    <string name="store_tamper_block">Paid add-ons are disabled right now: the app appears modified or under a debugger. The free app works as usual.</string>
+    <string name="store_buy">Buy</string>
+    <string name="store_activated">Activated ✓</string>
+    <string name="store_coming_soon">Coming soon</string>
+    <string name="store_empty">Could not load the catalog offline. Try again later.</string>
+    <string name="store_duration_year">One-year license, then half-price renewal. The installed pack keeps working after expiry without updates.</string>
+    <string name="store_buy_title">Buy: %1$s</string>
+    <string name="store_buy_steps">1. Transfer %1$s to the owner\u2019s wallet (Vodafone/Etisalat Cash) or Binance Pay - the bot gives you the numbers. 2. Send your device id and the transfer receipt to the Telegram bot. 3. You get the activation code; paste it here.</string>
+    <string name="store_your_device_id">Your device id (send it with the order):</string>
+    <string name="store_code_label">Activation code</string>
+    <string name="store_activate">Activate</string>
+    <string name="egp">EGP</string>
 </resources>
