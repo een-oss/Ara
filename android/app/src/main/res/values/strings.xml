@@ -397,4 +397,6 @@
     <string name="suggestion_2">Help me write an official letter</string>
     <string name="suggestion_3">Explain a topic simply</string>
     <string name="accept">Accept</string>
+    <string name="downloading_generic">Downloading…</string>
+    <string name="download_paused_no_network">Paused - waiting for network</string>
 </resources>

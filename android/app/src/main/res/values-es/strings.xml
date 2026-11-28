@@ -389,4 +389,6 @@
     <string name="suggestion_2">Ayúdame a escribir una carta oficial</string>
     <string name="suggestion_3">Explica un tema de forma sencilla</string>
     <string name="accept">Aceptar</string>
+    <string name="downloading_generic">Descargando…</string>
+    <string name="download_paused_no_network">En pausa - esperando red</string>
 </resources>

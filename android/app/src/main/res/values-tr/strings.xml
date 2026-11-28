@@ -389,4 +389,6 @@
     <string name="suggestion_2">Resmi bir mektup yazmama yardım et</string>
     <string name="suggestion_3">Bir konuyu basitçe açıkla</string>
     <string name="accept">Kabul et</string>
+    <string name="downloading_generic">İndiriliyor…</string>
+    <string name="download_paused_no_network">Duraklatıldı - ağ bekleniyor</string>
 </resources>

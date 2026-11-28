@@ -236,6 +236,34 @@ fun ChatScreen(
     val emptyChat = session.convId == null && bubbles.isEmpty() && session.streaming == null
 
     Column(Modifier.fillMaxSize().imePadding()) {
+        // Controls 8: a compact strip mirrors any running model download
+        // on the Chat screen too (the full progress + notification live
+        // in Models / the shade). Shows the paused state when auto-resume
+        // is waiting for the network.
+        run {
+            val downloads = ModelDownloads.get()
+            val dl = downloads.active.entries.firstOrNull()
+            if (dl != null) {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    LinearProgressIndicator(
+                        progress = { if (dl.value.total > 0) dl.value.done.toFloat() / dl.value.total else 0f },
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        stringResource(
+                            if (dl.value.waitingForNetwork) R.string.download_paused_no_network
+                            else R.string.downloading_generic,
+                        ),
+                        style = MaterialTheme.typography.labelSmall,
+                        modifier = Modifier.padding(start = 8.dp),
+                    )
+                }
+            }
+        }
+
         // Controls 3: persona chips only in the empty state, and hidden
         // while the keyboard is open (controls 10).
         if (emptyChat && session.personas.isNotEmpty() && !imeVisible) {

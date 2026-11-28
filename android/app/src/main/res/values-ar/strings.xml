@@ -399,4 +399,6 @@
     <string name="suggestion_2">ساعدني في كتابة خطاب رسمي</string>
     <string name="suggestion_3">اشرح لي موضوعًا ببساطة</string>
     <string name="accept">قبول</string>
+    <string name="downloading_generic">جارٍ التنزيل…</string>
+    <string name="download_paused_no_network">متوقف مؤقتًا - بانتظار الشبكة</string>
 </resources>

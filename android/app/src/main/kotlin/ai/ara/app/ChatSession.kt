@@ -238,7 +238,10 @@ class ModelDownloads private constructor() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     data class Dl(val done: Long, val total: Long, val cancel: CancelHandle,
-                  @Volatile var userCancelled: Boolean = false)
+                  @Volatile var userCancelled: Boolean = false,
+                  /** Controls 8: true while auto-resume waits for the
+                   *  network - shown as "download paused (no network)". */
+                  val waitingForNetwork: Boolean = false)
 
     /** model id -> live download. Compose-observable. */
     val active = mutableStateMapOf<String, Dl>()
@@ -306,7 +309,7 @@ class ModelDownloads private constructor() {
             try {
                 while (true) {
                     try {
-                        bridge.download(id, cancel) { d, t -> active[id] = Dl(d, t, cancel, dl.userCancelled) }
+                        bridge.download(id, cancel) { d, t -> active[id] = Dl(d, t, cancel, dl.userCancelled, waitingForNetwork = false) }
                         break
                     } catch (e: FfiException.Cancelled) {
                         throw e
@@ -314,7 +317,11 @@ class ModelDownloads private constructor() {
                         e.rethrowIfCancellation()
                         if (dl.userCancelled || attempt >= 2) throw e
                         attempt++
+                        val last = active[id]
+                        active[id] = Dl(last?.done ?: dl.done, last?.total ?: dl.total,
+                            cancel, dl.userCancelled, waitingForNetwork = true)
                         awaitNetwork(bridge.context())
+                        dl.userCancelled = active[id]?.userCancelled ?: true
                     }
                 }
             } catch (e: FfiException.Cancelled) {
