@@ -188,7 +188,7 @@ fun AraTheme(mode: ThemeMode = ThemeMode.System, content: @Composable () -> Unit
     val view = LocalView.current
     if (!view.isInEditMode) {
         SideEffect {
-            (view.context as? Activity)?.enableEdgeToEdge(
+            (view.context as? androidx.activity.ComponentActivity)?.enableEdgeToEdge(
                 statusBarStyle = SystemBarStyle.auto(
                     android.graphics.Color.TRANSPARENT,
                     android.graphics.Color.TRANSPARENT,

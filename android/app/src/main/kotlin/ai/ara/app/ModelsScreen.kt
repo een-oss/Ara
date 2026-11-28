@@ -329,14 +329,16 @@ fun ModelsScreen(bridge: CoreBridge) {
             title = { Text(stringResource(R.string.delete_model_title)) },
             text = { Text(stringResource(R.string.delete_model_body)) },
             confirmButton = {
-                Button({
+                Button(
+                    onClick = {
+                        confirmDelete = null
+                        act(id) { bridge.io { deleteModel(id) } }
+                    },
                     colors = androidx.compose.material3.ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.error,
                         contentColor = MaterialTheme.colorScheme.onError,
                     ),
-                    confirmDelete = null
-                    act(id) { bridge.io { deleteModel(id) } }
-                }) { Text(stringResource(R.string.delete)) }
+                ) { Text(stringResource(R.string.delete)) }
             },
             dismissButton = { TextButton({ confirmDelete = null }) { Text(stringResource(R.string.cancel)) } },
         )

@@ -299,9 +299,11 @@ fun ChatScreen(
             val downloads = ModelDownloads.get()
             var recommended by remember { mutableStateOf<JSONObject?>(null) }
             var pendingAutoLoad by remember { mutableStateOf<String?>(null) }
+            // currentLanguageTag() is @Composable; hoist it out of the effect.
+            val langTag = currentLanguageTag()
             LaunchedEffect(Unit) {
                 recommended = runCatching {
-                    bridge.models("automatic", currentLanguageTag(), session.persona)
+                    bridge.models("automatic", langTag, session.persona)
                         .getJSONArray("models").objects()
                         .firstOrNull { it.optBoolean("recommended") }
                 }.getOrNull()

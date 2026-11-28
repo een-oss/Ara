@@ -1,3 +1,4 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 package ai.ara.app
 
 import androidx.compose.foundation.rememberScrollState
@@ -53,6 +54,7 @@ import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.TimeZone
+import androidx.compose.foundation.lazy.rememberLazyListState
 
 /** Raw manifest URL (public repo, https). Refreshed on screen open. */
 /** A7/B15: the device-fit rule as a pure, unit-tested function. totalMem
@@ -255,6 +257,7 @@ fun StoreScreen(bridge: CoreBridge) {
     }
 
     // Theme spec D17: cap content width on tablets/foldables.
+    val listState = rememberLazyListState()
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxWidth().widthIn(max = 640.dp).padding(horizontal = 16.dp),

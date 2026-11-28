@@ -201,14 +201,16 @@ fun SkillsScreen(bridge: CoreBridge) {
             title = { Text(stringResource(R.string.delete_skill_title)) },
             text = { Text(stringResource(R.string.delete_skill_body)) },
             confirmButton = {
-                Button({
+                Button(
+                    onClick = {
+                        confirmRemove = null
+                        scope.launch { bridge.io { deleteImportedSkill(id) }; reload++ }
+                    },
                     colors = androidx.compose.material3.ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.error,
                         contentColor = MaterialTheme.colorScheme.onError,
                     ),
-                    confirmRemove = null
-                    scope.launch { bridge.io { deleteImportedSkill(id) }; reload++ }
-                }) { Text(stringResource(R.string.delete)) }
+                ) { Text(stringResource(R.string.delete)) }
             },
             dismissButton = { TextButton({ confirmRemove = null }) { Text(stringResource(R.string.cancel)) } },
         )

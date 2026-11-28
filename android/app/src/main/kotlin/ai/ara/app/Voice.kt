@@ -159,7 +159,7 @@ class VoiceOutput(context: Context) {
     /** Called on the main thread when speaking starts/stops (stop control). */
     var speakingChanged: ((Boolean) -> Unit)? = null
 
-    private val tts = TextToSpeech(context.applicationContext) { status ->
+    private val tts: TextToSpeech = TextToSpeech(context.applicationContext) { status ->
         ready = status == TextToSpeech.SUCCESS
         if (ready) {
             tts.setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgressListener() {

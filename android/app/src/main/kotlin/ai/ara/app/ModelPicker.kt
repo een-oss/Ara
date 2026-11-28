@@ -30,6 +30,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
+import androidx.compose.ui.unit.dp
 
 /**
  * Owner request (2026-11-28, with his reference screenshot): the model
@@ -56,9 +57,11 @@ fun ModelPickerMenu(bridge: CoreBridge, onMoreModels: () -> Unit, onConnectApi: 
 
     // Fresh state every time the menu opens (installs and provider edits
     // happen on other screens while this composable stays alive).
+    // currentLanguageTag() is @Composable; hoist it out of the effect.
+    val langTag = currentLanguageTag()
     LaunchedEffect(expanded) {
         if (!expanded) return@LaunchedEffect
-        models = runCatching { bridge.models("automatic", currentLanguageTag(), "general") }
+        models = runCatching { bridge.models("automatic", langTag, "general") }
             .map { data ->
                 data.getJSONArray("models").objects()
                     .filter { it.getJSONObject("install").getString("state") == "installed" }

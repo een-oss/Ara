@@ -85,6 +85,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.Locale
+import androidx.compose.material3.Card
 
 /** A startup failure as the error screen shows it: the technical message,
  *  plus whether it is the recoverable Keystore-invalidation case

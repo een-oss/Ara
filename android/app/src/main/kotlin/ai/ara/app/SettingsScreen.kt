@@ -569,7 +569,7 @@ fun SettingsScreen(
             },
         )
     }
-    if (showTerms) TermsDialog { showTerms = false }
+    if (showTerms) TermsDialog(onDismiss = { showTerms = false })
 }
 
 @Composable
