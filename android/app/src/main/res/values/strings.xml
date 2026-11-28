@@ -18,7 +18,7 @@
     <string name="mode_speed">Speed</string>
     <string name="recommended">Recommended</string>
     <string name="in_use">In use</string>
-    <string name="fit_estimated">Needs about %1$s RAM · ~%2$s tokens/s (estimate)</string>
+    <string name="fit_estimated">Needs about %1$s RAM · %2$s tokens/s (estimate)</string>
     <string name="fit_measured">Needs %1$s RAM · %2$s tokens/s (measured on this phone)</string>
     <string name="not_suitable">Not suitable for this device</string>
     <string name="why_memory">not enough free RAM</string>
@@ -318,7 +318,7 @@
     <string name="voice_delete_confirm_title">Delete voice pack?</string>
     <string name="voice_delete_confirm_body">%1$s (%2$s) will be deleted. You will need to download it again to use offline voice.</string>
     <string name="regenerate">Regenerate</string>
-    <string name="edit_and_resend">Edit & resend</string>
+    <string name="edit_and_resend">Edit &amp; resend</string>
     <string name="speak">Speak</string>
     <string name="scroll_to_bottom">Scroll to bottom</string>
     <string name="message_actions">Message actions</string>
@@ -355,9 +355,9 @@
     <string name="metered_download_title">Download over mobile data?</string>
     <string name="metered_download_body">You are not on Wi-Fi. This model is %1$s. Download it anyway?</string>
     <string name="download_anyway">Download anyway</string>
-    <string name="section_privacy_network">Privacy & Network</string>
+    <string name="section_privacy_network">Privacy &amp; Network</string>
     <string name="section_general">General</string>
-    <string name="section_models_storage">Models & Storage</string>
+    <string name="section_models_storage">Models &amp; Storage</string>
     <string name="section_voice">Voice</string>
     <string name="section_about">About</string>
     <string name="language_system">System default</string>

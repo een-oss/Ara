@@ -459,9 +459,13 @@ private fun ModelCard(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                // Item 21: Latin/number arguments get Bidi isolation so they
+                // never scramble the surrounding Arabic (same rule as B13).
+                val bidi = android.text.BidiFormatter.getInstance()
                 Text(stringResource(
                     if (cand.getBoolean("estimated")) R.string.fit_estimated else R.string.fit_measured,
-                    bytes(cand.getLong("required_memory_bytes")), String.format(Locale.US, "%.0f", tps)),
+                    bidi.unicodeWrap(bytes(cand.getLong("required_memory_bytes"))),
+                    bidi.unicodeWrap(String.format(Locale.US, "%.0f", tps))),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }

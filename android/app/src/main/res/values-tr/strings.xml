@@ -16,7 +16,7 @@
     <string name="mode_speed">Hız</string>
     <string name="recommended">Önerilen</string>
     <string name="in_use">Kullanımda</string>
-    <string name="fit_estimated">Yaklaşık %1$s RAM gerekir · ~%2$s token/sn (tahmin)</string>
+    <string name="fit_estimated">Yaklaşık %1$s RAM · %2$s token/sn (tahmin)</string>
     <string name="fit_measured">%1$s RAM gerekir · %2$s token/sn (bu telefonda ölçüldü)</string>
     <string name="not_suitable">Bu cihaz için uygun değil</string>
     <string name="why_memory">yeterli boş RAM yok</string>

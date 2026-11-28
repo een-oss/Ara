@@ -16,7 +16,7 @@
     <string name="mode_speed">Velocidad</string>
     <string name="recommended">Recomendado</string>
     <string name="in_use">En uso</string>
-    <string name="fit_estimated">Necesita unos %1$s de RAM · ~%2$s tokens/s (estimación)</string>
+    <string name="fit_estimated">Necesita unos %1$s de RAM · %2$s tokens/s (estimación)</string>
     <string name="fit_measured">Necesita %1$s de RAM · %2$s tokens/s (medido en este teléfono)</string>
     <string name="not_suitable">No apto para este dispositivo</string>
     <string name="why_memory">RAM libre insuficiente</string>
