@@ -24,16 +24,19 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedButton
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -41,10 +44,17 @@ import android.content.Context
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.IconButton
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -62,6 +72,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -72,7 +83,20 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import java.util.Locale
+import androidx.compose.material3.Card
+
+/** A startup failure as the error screen shows it: the technical message,
+ *  plus whether it is the recoverable Keystore-invalidation case
+ *  (code-review item 6b). */
+private data class StartupFailure(val message: String, val keyInvalidated: Boolean)
+
+private class StartupTimeoutException : Exception()
+
+/** Ceiling for opening the on-disk store before the error screen takes over
+ *  from the splash (code-review item 6d). */
+private const val STARTUP_TIMEOUT_MS = 10_000L
 
 class MainActivity : ComponentActivity() {
     /** Applies the in-app language choice before anything reads resources. */
@@ -91,6 +115,10 @@ class MainActivity : ComponentActivity() {
      *  reuses this same Activity instance via [onNewIntent] instead of
      *  creating a new one, so the value has to be reactive, not one-shot. */
     private var prefillText by mutableStateOf<String?>(null)
+    // Item 13: an identical text selected twice in a row must still
+    // re-apply, so a nonce retriggers the effect even when the text itself
+    // did not change.
+    private var prefillNonce by mutableIntStateOf(0)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val splash = installSplashScreen()
@@ -102,12 +130,16 @@ class MainActivity : ComponentActivity() {
         // error screen shows this to the user along with a copy button —
         // the file is cleared once they tap "Try again" so the next launch
         // starts fresh rather than re-surfacing an old crash forever.
+        // A crash report from the PREVIOUS session no longer blocks startup
+        // (code-review item 6c): it shows as a dismissible banner inside the
+        // running app instead. Only a failure of THIS launch opens the error
+        // screen.
         val lastCrash = CrashReporter.read(this)
         setContent {
             var themeMode by remember { mutableStateOf(readThemeModePref(this@MainActivity)) }
             AraTheme(themeMode) {
                 var bridge by remember { mutableStateOf<CoreBridge?>(null) }
-                var startupError by remember { mutableStateOf<String?>(lastCrash) }
+                var startupFailure by remember { mutableStateOf<StartupFailure?>(null) }
                 var retry by remember { mutableIntStateOf(0) }
                 LaunchedEffect(retry) {
                     // Catching `Throwable`, not `Exception`: a native-library
@@ -119,22 +151,45 @@ class MainActivity : ComponentActivity() {
                     // leaving this coroutine's exception uncaught, which
                     // crashes the whole app with no on-screen explanation.
                     try {
-                        bridge = CoreBridge.getAsync(this@MainActivity)
+                        bridge = withTimeoutOrNull(STARTUP_TIMEOUT_MS) {
+                            CoreBridge.getAsync(this@MainActivity)
+                        } ?: throw StartupTimeoutException()
                     } catch (t: Throwable) {
-                        startupError = "${t::class.java.simpleName}: ${t.message ?: "unknown startup error"}"
+                        startupFailure = StartupFailure(
+                            if (t is StartupTimeoutException) {
+                                getString(R.string.startup_timeout)
+                            } else {
+                                "${t::class.java.simpleName}: ${t.message ?: "unknown startup error"}"
+                            },
+                            keyInvalidated = generateSequence(t as Throwable?) { it.cause }
+                                .any { it is ConversationKeyInvalidatedException },
+                        )
                     } finally {
                         coreReady = true
                     }
                 }
                 val b = bridge
-                val err = startupError
+                val err = startupFailure
                 when {
-                    err != null -> StartupErrorScreen(err) {
-                        CrashReporter.clear(this@MainActivity)
-                        startupError = null
-                        coreReady = false
-                        retry++
-                    }
+                    err != null -> StartupErrorScreen(
+                        err,
+                        onRetry = {
+                            startupFailure = null
+                            coreReady = false
+                            retry++
+                        },
+                        onStartFresh = {
+                            // Recovery for an invalidated Keystore key: drop
+                            // the now-unreadable wrapped key and the store it
+                            // encrypted (the user confirmed this wipes the old
+                            // conversations), then start over with a new key.
+                            KeyVault(this@MainActivity).remove(CoreBridge.DEK_ID)
+                            filesDir.resolve("ara").deleteRecursively()
+                            startupFailure = null
+                            coreReady = false
+                            retry++
+                        },
+                    )
                     b == null -> {
                         // Same brand background as the native splash so there is
                         // no visible seam while the store finishes opening.
@@ -149,6 +204,9 @@ class MainActivity : ComponentActivity() {
                     else -> AraApp(
                         b,
                         prefillText,
+                        prefillNonce = prefillNonce,
+                        onPrefillConsumed = { prefillText = null },
+                        crashReport = lastCrash,
                         themeMode = themeMode,
                         onThemeModeChange = {
                             themeMode = it
@@ -156,18 +214,6 @@ class MainActivity : ComponentActivity() {
                         },
                         // Cycles ar -> en -> tr -> es; the label advertises the
                         // language it switches TO, named in that language itself.
-                        languageLabel = run {
-                            val order = listOf("ar", "en", "tr", "es")
-                            val names = mapOf("ar" to "العربية", "en" to "English", "tr" to "Türkçe", "es" to "Español")
-                            val i = order.indexOf(Locale.getDefault().language).let { if (it < 0) 0 else it }
-                            names.getValue(order[(i + 1) % order.size])
-                        },
-                        onLanguageToggle = {
-                            val order = listOf("ar", "en", "tr", "es")
-                            val i = order.indexOf(Locale.getDefault().language).let { if (it < 0) 0 else it }
-                            writeAppLocalePref(this@MainActivity, order[(i + 1) % order.size])
-                            recreate()
-                        },
                     )
                 }
             }
@@ -183,33 +229,73 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        processTextFrom(intent)?.let { prefillText = it }
+        processTextFrom(intent)?.let { prefillText = it; prefillNonce++ }
     }
 
     @Composable
-    private fun StartupErrorScreen(error: String, onRetry: () -> Unit) {
+    private fun StartupErrorScreen(failure: StartupFailure, onRetry: () -> Unit, onStartFresh: () -> Unit) {
         val ctx = LocalContext.current
         val scroll = rememberScrollState()
-        Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Text(stringResource(R.string.startup_error_title), style = MaterialTheme.typography.titleMedium)
-                // Error body is scrollable + selectable so the user can copy
-                // a stack trace to send us — a crash report they cannot read
-                // is worth nothing to either side.
-                SelectionContainer(modifier = Modifier.verticalScroll(scroll)) {
-                    Text(error, style = MaterialTheme.typography.bodySmall)
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = {
-                        val clip = ctx.getSystemService(ClipboardManager::class.java)
-                        clip?.setPrimaryClip(ClipData.newPlainText("Ara crash", error))
-                    }) { Text(stringResource(R.string.copy)) }
-                    Button(onRetry) { Text(stringResource(R.string.startup_error_retry)) }
+        var showTrace by remember { mutableStateOf(false) }
+        var confirmFresh by remember { mutableStateOf(false) }
+        // Code-review item 6a: human message first, technical trace
+        // collapsible, and the action buttons pinned at the bottom so a long
+        // trace can never push them off-screen.
+        Column(
+            Modifier.fillMaxSize().statusBarsPadding().padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(
+                stringResource(if (failure.keyInvalidated) R.string.key_invalidated_title else R.string.startup_error_title),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            Text(
+                stringResource(if (failure.keyInvalidated) R.string.key_invalidated_body else R.string.startup_error_human),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            if (failure.keyInvalidated) {
+                Button(onClick = { confirmFresh = true }) { Text(stringResource(R.string.start_fresh)) }
+            }
+            TextButton(onClick = { showTrace = !showTrace }) {
+                Text(stringResource(R.string.startup_error_details))
+            }
+            if (showTrace) {
+                // weight(1f, fill = false): the trace takes at most the space
+                // left above the buttons; it scrolls and stays selectable
+                // (a report the user cannot read/copy helps nobody).
+                SelectionContainer(modifier = Modifier.weight(1f, fill = false).verticalScroll(scroll)) {
+                    Text(failure.message, style = MaterialTheme.typography.bodySmall)
                 }
             }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = {
+                    val clip = ctx.getSystemService(ClipboardManager::class.java)
+                    clip?.setPrimaryClip(ClipData.newPlainText("Ara crash", failure.message))
+                }) { Text(stringResource(R.string.copy)) }
+                OutlinedButton(onClick = {
+                    val send = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_TEXT, failure.message)
+                    }
+                    ctx.startActivity(Intent.createChooser(send, null))
+                }) { Text(stringResource(R.string.share)) }
+                Button(onRetry) { Text(stringResource(R.string.startup_error_retry)) }
+            }
+        }
+        if (confirmFresh) {
+            AlertDialog(
+                onDismissRequest = { confirmFresh = false },
+                title = { Text(stringResource(R.string.start_fresh)) },
+                text = { Text(stringResource(R.string.start_fresh_confirm)) },
+                confirmButton = {
+                    Button(onClick = { confirmFresh = false; onStartFresh() }) {
+                        Text(stringResource(R.string.start_fresh))
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { confirmFresh = false }) { Text(stringResource(R.string.cancel)) }
+                },
+            )
         }
     }
 
@@ -232,87 +318,11 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private val AraLight = lightColorScheme(
-    // Matches the ARA web app: violet accent, white background, light-gray
-    // flat cards, near-black headings, gray secondary text.
-    primary = androidx.compose.ui.graphics.Color(0xFF7C3AED),
-    onPrimary = androidx.compose.ui.graphics.Color.White,
-    primaryContainer = androidx.compose.ui.graphics.Color(0xFFF3E8FF),
-    onPrimaryContainer = androidx.compose.ui.graphics.Color(0xFF2E1065),
-    secondary = androidx.compose.ui.graphics.Color(0xFF7C3AED),
-    onSecondary = androidx.compose.ui.graphics.Color.White,
-    secondaryContainer = androidx.compose.ui.graphics.Color(0xFFF3E8FF),
-    onSecondaryContainer = androidx.compose.ui.graphics.Color(0xFF2E1065),
-    tertiary = androidx.compose.ui.graphics.Color(0xFF7C3AED),
-    tertiaryContainer = androidx.compose.ui.graphics.Color(0xFFF3E8FF),
-    onTertiaryContainer = androidx.compose.ui.graphics.Color(0xFF2E1065),
-    background = androidx.compose.ui.graphics.Color(0xFFFFFFFF),
-    onBackground = androidx.compose.ui.graphics.Color(0xFF111827),
-    surface = androidx.compose.ui.graphics.Color(0xFFFFFFFF),
-    onSurface = androidx.compose.ui.graphics.Color(0xFF111827),
-    surfaceVariant = androidx.compose.ui.graphics.Color(0xFFF4F4F6),
-    onSurfaceVariant = androidx.compose.ui.graphics.Color(0xFF6B7280),
-    surfaceTint = androidx.compose.ui.graphics.Color(0xFFFFFFFF),
-    surfaceContainerLowest = androidx.compose.ui.graphics.Color(0xFFFFFFFF),
-    surfaceContainerLow = androidx.compose.ui.graphics.Color(0xFFF9F9FB),
-    surfaceContainer = androidx.compose.ui.graphics.Color(0xFFF4F4F6),
-    surfaceContainerHigh = androidx.compose.ui.graphics.Color(0xFFEFEFF2),
-    surfaceContainerHighest = androidx.compose.ui.graphics.Color(0xFFF3E8FF),
-    outline = androidx.compose.ui.graphics.Color(0xFFD1D5DB),
-    outlineVariant = androidx.compose.ui.graphics.Color(0xFFE5E7EB),
-)
-
-private val AraDark = darkColorScheme(
-    primary = androidx.compose.ui.graphics.Color(0xFFA78BFA),
-    onPrimary = androidx.compose.ui.graphics.Color(0xFF2E1065),
-    primaryContainer = androidx.compose.ui.graphics.Color(0xFF2B2550),
-    onPrimaryContainer = androidx.compose.ui.graphics.Color(0xFFEDE9FE),
-    secondary = androidx.compose.ui.graphics.Color(0xFFA78BFA),
-    secondaryContainer = androidx.compose.ui.graphics.Color(0xFF2B2550),
-    onSecondaryContainer = androidx.compose.ui.graphics.Color(0xFFEDE9FE),
-    tertiary = androidx.compose.ui.graphics.Color(0xFFA78BFA),
-    tertiaryContainer = androidx.compose.ui.graphics.Color(0xFF2B2550),
-    onTertiaryContainer = androidx.compose.ui.graphics.Color(0xFFEDE9FE),
-    background = androidx.compose.ui.graphics.Color(0xFF0E0D14),
-    onBackground = androidx.compose.ui.graphics.Color(0xFFEDEBF5),
-    surface = androidx.compose.ui.graphics.Color(0xFF17151F),
-    onSurface = androidx.compose.ui.graphics.Color(0xFFEDEBF5),
-    surfaceVariant = androidx.compose.ui.graphics.Color(0xFF211F2C),
-    onSurfaceVariant = androidx.compose.ui.graphics.Color(0xFFA9A6BD),
-    surfaceTint = androidx.compose.ui.graphics.Color(0xFF17151F),
-    surfaceContainerLowest = androidx.compose.ui.graphics.Color(0xFF0E0D14),
-    surfaceContainerLow = androidx.compose.ui.graphics.Color(0xFF17151F),
-    surfaceContainer = androidx.compose.ui.graphics.Color(0xFF17151F),
-    surfaceContainerHigh = androidx.compose.ui.graphics.Color(0xFF211F2C),
-    surfaceContainerHighest = androidx.compose.ui.graphics.Color(0xFF2B2550),
-    outline = androidx.compose.ui.graphics.Color(0xFF3A3750),
-    outlineVariant = androidx.compose.ui.graphics.Color(0xFF2A2838),
-)
-
-private val AraShapes = androidx.compose.material3.Shapes(
-    small = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
-    medium = androidx.compose.foundation.shape.RoundedCornerShape(20.dp),
-    large = androidx.compose.foundation.shape.RoundedCornerShape(20.dp),
-    extraLarge = androidx.compose.foundation.shape.RoundedCornerShape(28.dp),
-)
-
-@Composable
-fun AraTheme(mode: ThemeMode = ThemeMode.System, content: @Composable () -> Unit) {
-    // Fixed brand palette: dynamic (wallpaper) color is intentionally off.
-    val dark = when (mode) {
-        ThemeMode.System -> isSystemInDarkTheme()
-        ThemeMode.Light -> false
-        ThemeMode.Dark -> true
-    }
-    MaterialTheme(colorScheme = if (dark) AraDark else AraLight, shapes = AraShapes, content = content)
-}
-
 /** Every destination in the app. Only [primary] entries show in the bottom
  *  bar — seven items there were unreadably cramped, so the three secondary
  *  screens live behind [More] (a real menu with labelled rows) instead. */
 enum class Tab(val label: Int, val icon: Int) {
     Chat(R.string.tab_chat, R.drawable.ic_tab_chat),
-    Files(R.string.tab_files, R.drawable.ic_tab_files),
     Models(R.string.tab_models, R.drawable.ic_tab_models),
     Missions(R.string.tab_missions, R.drawable.ic_tab_missions),
     More(R.string.tab_more, R.drawable.ic_tab_more),
@@ -323,7 +333,9 @@ enum class Tab(val label: Int, val icon: Int) {
 
     companion object {
         /** Bottom-bar destinations, in display order. */
-        val primary = listOf(Chat, Files, Models, Missions, More)
+        // Owner order (2026-11-28): the Files screen is removed; documents
+        // keep feeding the local index from knowledge packs in the core.
+        val primary = listOf(Chat, Models, Missions, More)
         /** Destinations reachable from the More menu. */
         val secondary = listOf(Store, Skills, Security, Settings)
     }
@@ -333,52 +345,71 @@ enum class Tab(val label: Int, val icon: Int) {
 private fun AraApp(
     bridge: CoreBridge,
     prefillText: String? = null,
+    prefillNonce: Int = 0,
+    onPrefillConsumed: () -> Unit = {},
+    crashReport: String? = null,
     themeMode: ThemeMode = ThemeMode.System,
     onThemeModeChange: (ThemeMode) -> Unit = {},
-    languageLabel: String = "العربية",
-    onLanguageToggle: () -> Unit = {},
 ) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     val ctx = LocalContext.current
-    val notifLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
+    // Item 19: Terms + Privacy on first run with an explicit Accept; the
+    // dialog cannot be dismissed without choosing. Declining closes the
+    // app (no acceptance, no service) and the choice is asked again on
+    // the next launch.
+    var termsAccepted by remember { mutableStateOf(readTermsAcceptedPref(ctx)) }
+    if (!termsAccepted) {
+        TermsDialog(
+            onDismiss = { (ctx as? android.app.Activity)?.finish() },
+            requireAcceptance = true,
+            onAccept = {
+                writeTermsAcceptedPref(ctx, true)
+                termsAccepted = true
+            },
+        )
+        return
+    }
     var reduceMotionPref by remember { mutableStateOf(readReduceMotionPref(ctx)) }
     var speakRepliesPref by remember { mutableStateOf(readSpeakRepliesPref(ctx)) }
+    var enterSendsPref by remember { mutableStateOf(readEnterSendsPref(ctx)) }
     val reduceMotion = reduceMotionPref || systemRemovesAnimations()
     val tabTransitionMillis = if (reduceMotion) 0 else 150
-    val isDark = when (themeMode) {
-        ThemeMode.Dark -> true
-        ThemeMode.Light -> false
-        ThemeMode.System -> isSystemInDarkTheme()
-    }
 
-    // Resume missions left running across an app close/reboot, and ask
-    // (once) for the permission that lets their notifications show. Both
-    // are best-effort: a mission that doesn't resume yet is still safe —
-    // nothing executes without the confirmation it was already waiting on.
+    // Resume missions left running across an app close/reboot. Best-effort:
+    // a mission that doesn't resume yet is still safe — nothing executes
+    // without the confirmation it was already waiting on. The notification
+    // permission is deliberately NOT requested here: it is asked at the
+    // moment the user creates their first mission (code-review item 5).
     LaunchedEffect(Unit) {
         runCatching { bridge.io { resumableMissions() } }.getOrNull()?.forEach { id ->
             MissionWorker.enqueueNext(ctx, id)
         }
         runCatching { SchedulerWorker.ensureScheduled(ctx) }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        ) {
-            notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-        }
     }
 
     CompositionLocalProvider(LocalReduceMotion provides reduceMotion) {
+        // Back (code-review item 2): a secondary screen returns to More, any
+        // other tab returns to Chat, and on Chat the gesture keeps its
+        // default behavior (leaves the app) - the handler is disabled there.
+        val currentTab = Tab.entries[tab]
+        androidx.activity.compose.BackHandler(enabled = currentTab != Tab.Chat) {
+            tab = if (currentTab in Tab.secondary) Tab.More.ordinal else Tab.Chat.ordinal
+        }
+        var showHistory by remember { mutableStateOf(false) }
+        val wideNav = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600
         Scaffold(
             topBar = {
                 AraTopBar(
-                    isDark = isDark,
-                    languageLabel = languageLabel,
-                    onLanguageToggle = onLanguageToggle,
-                    onThemeToggle = { onThemeModeChange(if (isDark) ThemeMode.Light else ThemeMode.Dark) },
+                    onHistory = { showHistory = true },
+                    onSettings = { tab = Tab.Settings.ordinal },
                 )
             },
+            // Theme D16: bottom bar on phones, NavigationRail once the
+            // width crosses the Material "medium" breakpoint (600dp).
+            // screenWidthDp is used instead of the window-size-class
+            // artifact to avoid a new dependency for one breakpoint.
             bottomBar = {
-                NavigationBar {
+                if (!wideNav) NavigationBar {
                     val current = Tab.entries[tab]
                     Tab.primary.forEach { t ->
                         NavigationBarItem(
@@ -394,9 +425,56 @@ private fun AraApp(
                 }
             },
         ) { pad ->
-            Box(Modifier.fillMaxSize().padding(pad)) {
+            // Item 11 (VERIFY, confirmed): padding(pad) alone does not
+            // CONSUME the insets, so a child's imePadding() added the full
+            // keyboard height on top of the bottom bar's padding - a gap
+            // the height of the bar above the keyboard. Consuming the
+            // insets here makes imePadding subtract what was already paid.
+            Box(Modifier.fillMaxSize().padding(pad).consumeWindowInsets(pad)) {
+                Row(Modifier.fillMaxSize()) {
+                if (wideNav) {
+                    NavigationRail {
+                        val current = Tab.entries[tab]
+                        Tab.primary.forEach { t ->
+                            NavigationRailItem(
+                                selected = current == t || (t == Tab.More && current in Tab.secondary),
+                                onClick = { tab = t.ordinal },
+                                icon = { Icon(painterResource(t.icon), contentDescription = null) },
+                                label = { Text(stringResource(t.label)) },
+                            )
+                        }
+                    }
+                }
+                Column(Modifier.weight(1f).fillMaxHeight()) {
+                // A crash from the PREVIOUS session is a dismissible banner
+                // (code-review item 6c), never a screen that blocks the app.
+                var crashBanner by remember { mutableStateOf(crashReport) }
+                crashBanner?.let { report ->
+                    fun dismissCrash() {
+                        CrashReporter.clear(ctx)
+                        crashBanner = null
+                    }
+                    Card(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)) {
+                        Column(Modifier.padding(horizontal = 14.dp, vertical = 6.dp)) {
+                            Text(
+                                stringResource(R.string.crash_banner_title),
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                TextButton(onClick = {
+                                    val clip = ctx.getSystemService(ClipboardManager::class.java)
+                                    clip?.setPrimaryClip(ClipData.newPlainText("Ara crash", report))
+                                    dismissCrash()
+                                }) { Text(stringResource(R.string.copy)) }
+                                TextButton(onClick = ::dismissCrash) { Text(stringResource(R.string.crash_banner_dismiss)) }
+                            }
+                        }
+                    }
+                }
                 AnimatedContent(
                     targetState = tab,
+                    modifier = Modifier.weight(1f),
                     transitionSpec = {
                         fadeIn(tween(tabTransitionMillis)) togetherWith fadeOut(tween(tabTransitionMillis))
                     },
@@ -406,10 +484,14 @@ private fun AraApp(
                         Tab.Chat -> ChatScreen(
                             bridge,
                             onNeedModel = { tab = Tab.Models.ordinal },
+                            onMoreModels = { tab = Tab.Models.ordinal },
+                            onConnectApi = { tab = Tab.Settings.ordinal },
                             prefillText = prefillText,
+                            prefillNonce = prefillNonce,
+                            onPrefillConsumed = onPrefillConsumed,
                             speakReplies = speakRepliesPref,
+                            enterSends = enterSendsPref,
                         )
-                        Tab.Files -> FilesScreen(bridge)
                         Tab.Models -> ModelsScreen(bridge)
                         Tab.Missions -> MissionsScreen(bridge)
                         Tab.More -> MoreScreen(onOpen = { tab = it.ordinal })
@@ -422,12 +504,28 @@ private fun AraApp(
                             onReduceMotionChange = { reduceMotionPref = it; writeReduceMotionPref(ctx, it) },
                             speakReplies = speakRepliesPref,
                             onSpeakRepliesChange = { speakRepliesPref = it; writeSpeakRepliesPref(ctx, it) },
+                            enterSends = enterSendsPref,
+                            onEnterSendsChange = { enterSendsPref = it; writeEnterSendsPref(ctx, it) },
                             themeMode = themeMode,
                             onThemeModeChange = onThemeModeChange,
                         )
                     }
                 }
+                }
+                }
             }
+        }
+        // Controls 2: history and the model switcher open from the top bar.
+        if (showHistory) {
+            HistorySheet(
+                bridge,
+                onDismiss = { showHistory = false },
+                onOpen = { id ->
+                    showHistory = false
+                    tab = Tab.Chat.ordinal
+                    ChatSession.get(ctx).openConversation(bridge, id)
+                },
+            )
         }
     }
 }
@@ -437,6 +535,9 @@ private fun AraApp(
 private fun BrandMark() {
     Box(
         Modifier
+            // Item 18: the mark is decorative; the app name text beside it
+            // already labels the screen, so hide the box from TalkBack.
+            .clearAndSetSemantics { }
             .size(30.dp)
             .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(9.dp)),
         contentAlignment = Alignment.Center,
@@ -450,21 +551,27 @@ private fun BrandMark() {
     }
 }
 
-/** Top bar matching the ARA web app: logo + name on one side, language
- *  toggle and dark-mode toggle on the other, thin divider below. Navigation
- *  itself stays in the bottom bar (user decision 2026-11-28: no side drawer). */
+/** Top bar (controls spec 2): brand on one side; on the other the
+ *  high-frequency controls - a tappable model-status chip (model name +
+ *  local/cloud icon, opens the model sheet), a history icon and a
+ *  settings gear. Language and theme moved to Settings: they are
+ *  once-in-a-while controls and no longer occupy the top bar. Navigation
+ *  itself stays in the bottom bar (user decision 2026-11-28: no side
+ *  drawer). */
 @Composable
 private fun AraTopBar(
-    isDark: Boolean,
-    languageLabel: String,
-    onLanguageToggle: () -> Unit,
-    onThemeToggle: () -> Unit,
+    onHistory: () -> Unit,
+    onSettings: () -> Unit,
 ) {
     Column {
         Row(
             Modifier
                 .fillMaxWidth()
                 .background(MaterialTheme.colorScheme.background)
+                // The app draws edge-to-edge; without this the clock and
+                // status icons render ON TOP of the bar (user screenshots,
+                // 2026-11-28).
+                .statusBarsPadding()
                 .padding(horizontal = 12.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -477,24 +584,17 @@ private fun AraTopBar(
                 color = MaterialTheme.colorScheme.onBackground,
             )
             Spacer(Modifier.weight(1f))
-            TextButton(onClick = onLanguageToggle, contentPadding = PaddingValues(horizontal = 8.dp)) {
+            IconButton(onClick = onHistory) {
                 Icon(
-                    painterResource(R.drawable.ic_language),
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
+                    painterResource(R.drawable.ic_history),
+                    contentDescription = stringResource(R.string.history),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Spacer(Modifier.width(4.dp))
-                Text(
-                    languageLabel,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
             }
-            IconButton(onClick = onThemeToggle) {
+            IconButton(onClick = onSettings) {
                 Icon(
-                    painterResource(if (isDark) R.drawable.ic_light_mode else R.drawable.ic_dark_mode),
-                    contentDescription = stringResource(R.string.toggle_dark_mode),
+                    painterResource(R.drawable.ic_settings),
+                    contentDescription = stringResource(R.string.tab_settings),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }

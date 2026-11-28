@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Egyptian dialect overrides: values-ar is Modern Standard Arabic;
+     these keys keep the colloquial Egyptian wording for ar-EG. -->
+<resources>
+    <string name="delete_model_body">هيتمسح الملف اللي نزّلته من على الجهاز. تقدر تنزّله تاني بعدين وقت ما تحتاجه.</string>
+    <string name="confirm_title">آرا عايز يعمل ده — توافق؟</string>
+    <string name="delete_conversation_body">مينفعش ترجع تاني بعد الحذف.</string>
+    <string name="delete_skill_body">هتتوقف عن العمل فورًا، مش محتاجة إعادة تشغيل.</string>
+    <string name="import_skill_warning_body">المهارة دي لم تتم مراجعتها ولا توقيعها من آرا. استوردها بس لو واثق في مصدرها.</string>
+    <string name="perm_smart_home">أجهزة البيت الذكي</string>
+    <string name="smarthome_title">البيت الذكي</string>
+    <string name="smarthome_note">وصّل Home Assistant بتاعك عشان تشوف وتتحكم في أجهزته. آرا بيكلم الـhub بتاعك بس، مش أي جهاز مباشرة.</string>
+    <string name="voice_listening">بسمعك…</string>
+    <string name="voice_not_available">مفيش خدمة تعرّف على الصوت على الجهاز ده.</string>
+    <string name="voice_no_permission">محتاجين صلاحية الميكروفون عشان تتكلم.</string>
+    <string name="voice_no_speech">معلش، مسمعتش حاجة. جرّب تاني.</string>
+    <string name="process_text_prefill_note">متلصق من تطبيق تاني. راجعه قبل ما تبعته.</string>
+    <string name="delete_provider_body">\"%1$s\" ومفتاحه المحفوظ هيتمسحوا من على الجهاز.</string>
+    <string name="consent_body">رسائلك في المحادثات التي تستخدم هذا المزود (ومقاطع من ملفاتك عندما تسأل عنها) سترسل إليه عبر HTTPS وتعالج حسب سياسة الخصوصية الخاصة به. درع الخصوصية يستبدل أرقام الهواتف والإيميلات وأرقام الكروت والرقم القومي والمفاتيح قبل الإرسال، لكنه يعتمد على أنماط ولا يلتقط كل شيء. يمكنك إلغاء الموافقة بحذف المزود في أي وقت.</string>
+    <string name="accounts_note">اربط حساباتك الخارجية زي GitHub وتيليجرام. آرا بيتأكد من التوكن مع الخدمة مرة واحدة وبعدها بيحتفظ ببيانات الحساب بس — التوكن نفسه بيتخزن مشفّر على هاتفك ومش بيتكتب في ملفات آرا أبدًا.</string>
+    <string name="mission_goal_hint">عايز آرا يعمل إيه؟</string>
+    <string name="privacy_log_note">اللي آرا عمله فعلًا: إيه الأداة اللي اشتغلت وهل اتسمحلها ولا لأ — مش محتوى الرسائل ولا بيانات الاستدعاء نفسه.</string>
+    <string name="privacy_log_empty">لسه مفيش حاجة مسجّلة.</string>
+    <string name="startup_error_retry">جرّب تاني</string>
+    <string name="decline">لا</string>
+    <string name="fit_estimated">يحتاج حوالي %1$s من الذاكرة · ~%2$s كلمة/ث (تقدير)</string>
+    <string name="fit_measured">يحتاج %1$s من الذاكرة · %2$s كلمة/ث (مقاس على هذا الهاتف)</string>
+</resources>

@@ -70,12 +70,9 @@ impl CancelHandle {
 
 
 /// Public half of the add-on licensing keypair (docs/ADDON_STORE_DESIGN.md).
-/// PLACEHOLDER: generated once with the private half discarded, so the
-/// verify path is real and functional but no codes can be issued against
-/// it. The owner's signing-tool slice generates the real keypair on the
-/// owner's device and replaces this constant with its public half.
-const LICENSE_PUBLIC_KEY: [u8; 32] = [243, 161, 175, 30, 107, 194, 59, 217, 168, 97, 114, 102, 254, 220, 113, 138,
-    239, 93, 172, 187, 15, 96, 168, 190, 78, 235, 176, 163, 207, 192, 15, 200];
+/// The real public key of the owner's Admin app (received from the owner
+/// 2026-11-28); the private half never leaves the owner's device.
+const LICENSE_PUBLIC_KEY: [u8; 32] = [209, 16, 47, 28, 189, 35, 166, 147, 161, 51, 72, 172, 53, 247, 23, 225, 148, 51, 215, 1, 36, 237, 117, 204, 6, 245, 137, 136, 242, 123, 31, 241];
 
 
 /// Per-provider cloud usage counter (chars are a ~4:1 token estimate for
@@ -646,6 +643,42 @@ impl AraCore {
 
     pub fn delete_conversation(&self, id: String) -> Result<(), FfiError> {
         Ok(self.conversations.delete(&id)?)
+    }
+
+    /// Export the data directory (conversations, documents, settings;
+    /// downloaded models excluded - large and re-downloadable) as one
+    /// passphrase-encrypted archive (Settings review item 17).
+    pub fn export_backup(&self, passphrase: String) -> Result<Vec<u8>, FfiError> {
+        Ok(ara_backup::export(&self.home, &passphrase, &["models"])?)
+    }
+
+    /// Restore an archive produced by [`Self::export_backup`], overwriting
+    /// data files. Returns the number of files written. The app must
+    /// restart afterwards so every in-memory store reloads from disk.
+    pub fn import_backup(&self, archive: Vec<u8>, passphrase: String) -> Result<u32, FfiError> {
+        Ok(ara_backup::import(&archive, &passphrase, &self.home)? as u32)
+    }
+
+    /// Delete all user data (conversations, documents, settings, add-ons).
+    /// Downloaded models are kept: large, re-downloadable, and free of
+    /// personal data. In-memory state is stale after this call; the app
+    /// must restart (Settings review item 17).
+    pub fn wipe_data(&self) -> Result<(), FfiError> {
+        for entry in std::fs::read_dir(&self.home)
+            .map_err(|e| FfiError::Io { detail: e.to_string() })?
+        {
+            let entry = entry.map_err(|e| FfiError::Io { detail: e.to_string() })?;
+            if entry.file_name() == "models" {
+                continue;
+            }
+            let path = entry.path();
+            if path.is_dir() {
+                std::fs::remove_dir_all(&path).map_err(|e| FfiError::Io { detail: e.to_string() })?;
+            } else {
+                std::fs::remove_file(&path).map_err(|e| FfiError::Io { detail: e.to_string() })?;
+            }
+        }
+        Ok(())
     }
 
     /// Runs one turn on the loaded model, streaming visible text. Saves the
@@ -1290,9 +1323,54 @@ When the goal is fully achieved, start your reply with DONE: followed by the res
     /// Refreshes the add-on store catalog from the manifest URL (https
     /// only; refused under strict offline). Returns the catalog JSON.
     pub fn refresh_addons(&self, url: String) -> Result<String, FfiError> {
-        let m = ara_licenses::fetch_manifest(&url, self.network_policy())?;
+        // Store spec A3: conditional refresh - the server sees our last
+        // ETag; a 304 means the cached catalog is current and we skip the
+        // rewrite (and the signature re-fetch).
+        let etag_path = self.home.join("manifest_addons.etag");
+        let etag = std::fs::read_to_string(&etag_path).ok();
+        let result = ara_licenses::fetch_manifest_if_changed(
+            &url,
+            self.network_policy(),
+            &LICENSE_PUBLIC_KEY,
+            etag.as_deref().map(str::trim),
+        )?;
+        let (m, new_etag) = match result {
+            None => {
+                // Not modified: return the cached catalog.
+                let p = self.home.join("manifest_addons.json");
+                if p.exists() {
+                    let cached: ara_licenses::Manifest = read_json(&p);
+                    return to_json(&cached.addons);
+                }
+                return to_json(&Vec::<ara_licenses::AddonEntry>::new());
+            }
+            Some(pair) => pair,
+        };
         write_json(&self.home.join("manifest_addons.json"), &m)?;
+        if !new_etag.is_empty() {
+            std::fs::write(&etag_path, &new_etag).map_err(|e| AraError::Io(e.kind().to_string()))?;
+        }
         to_json(&m.addons)
+    }
+
+    /// Seconds since the catalog was last successfully refreshed (file
+    /// mtime); -1 when no catalog has ever been cached. The store shows
+    /// this as a "last updated" hint next to the offline/stale badge.
+    pub fn addons_catalog_age_seconds(&self) -> i64 {
+        let p = self.home.join("manifest_addons.json");
+        let meta = match std::fs::metadata(&p) {
+            Ok(m) => m,
+            Err(_) => return -1,
+        };
+        let modified = match meta.modified() {
+            Ok(t) => t,
+            Err(_) => return -1,
+        };
+        let now = std::time::SystemTime::now();
+        match now.duration_since(modified) {
+            Ok(d) => d.as_secs() as i64,
+            Err(_) => 0,
+        }
     }
 
     /// The catalog as last fetched (empty until `refresh_addons` succeeds).
@@ -1392,6 +1470,19 @@ When the goal is fully achieved, start your reply with DONE: followed by the res
             .join("addons")
             .join(format!("{addon_id}.json"))
             .is_file())
+    }
+
+    /// Store spec A5: file-path variant so Android can stream the picked
+    /// pack to a cache file instead of loading it into the JVM heap.
+    /// Reading and validating the bytes is identical otherwise.
+    pub fn install_addon_pack_file(
+        &self,
+        addon_id: String,
+        code: String,
+        path: String,
+    ) -> Result<u64, FfiError> {
+        let bytes = std::fs::read(&path).map_err(|e| AraError::Io(e.kind().to_string()))?;
+        self.install_addon_pack(addon_id, code, bytes)
     }
 
     /// Decrypts an add-on pack with the (already verified) code and stores

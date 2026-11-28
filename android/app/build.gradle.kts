@@ -38,8 +38,8 @@ android {
         applicationId = "ai.ara.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 5
+        versionName = "0.5.0"
         // armeabi-v7a: older/budget 32-bit-only devices (e.g. Samsung
         // Galaxy Tab A6, 2016) have no 64-bit ABI at all — without this,
         // the app installs but crashes immediately on launch because the
@@ -62,7 +62,10 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
     // Offline voice engine: whisper.cpp (MIT, submodule at ../native/whisper.cpp)
     // built by the NDK's CMake into libara_voice.so. See docs/VOICE_DESIGN.md.
     externalNativeBuild {
@@ -77,15 +80,36 @@ android {
     sourceSets.getByName("main") {
         jniLibs.srcDir(rustJniLibs.get().asFile.path)
         java.srcDir(rustKotlin.get().asFile.path)
+        // Bundled add-on catalog (see bundleAddonsManifest below).
+        assets.srcDir(layout.buildDirectory.dir("bundledAssets").get().asFile.path)
     }
-    testOptions.unitTests.all {
-        it.systemProperty("jna.library.path", rustHostLib.get().asFile.path)
+    testOptions {
+        unitTests.all {
+            it.systemProperty("jna.library.path", rustHostLib.get().asFile.path)
+        }
+        // Parsers log skipped bad input via android.util.Log; off-device
+        // those calls are unmocked and would throw. Return defaults.
+        unitTests.isReturnDefaultValues = true
     }
 }
 
 kotlin {
     compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) }
 }
+
+// Bundles the add-on store catalog into the APK (assets/addons_manifest.json)
+// so a fresh install with no network - or a failed catalog refresh - still
+// shows the store (user report 2026-11-28: store empty on a working 4G
+// connection). The source of truth stays addons/manifest.json at the repo
+// root; this copies it into the build at build time, never by hand.
+val bundleAddonsManifest = tasks.register<Copy>("bundleAddonsManifest") {
+    val manifest = rootProject.file("../addons/manifest.json")
+    inputs.file(manifest)
+    outputs.dir(layout.buildDirectory.dir("bundledAssets"))
+    from(manifest) { rename("manifest.json", "addons_manifest.json") }
+    into(layout.buildDirectory.dir("bundledAssets"))
+}
+tasks.named("preBuild") { dependsOn(bundleAddonsManifest) }
 
 // Pre-flight check: lists every missing piece of the Rust toolchain in
 // ONE clear message, instead of the user chasing them one by one through
@@ -209,4 +233,7 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(libs.jna)
+    // Real org.json for unit tests (the android.jar class is a stub
+    // that throws; on the test classpath this jar wins).
+    testImplementation(libs.json)
 }

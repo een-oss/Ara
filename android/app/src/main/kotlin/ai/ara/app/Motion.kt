@@ -24,6 +24,8 @@ val LocalReduceMotion = compositionLocalOf { false }
 private const val PREFS = "ara_ui_prefs"
 private const val KEY_REDUCE_MOTION = "reduce_motion"
 private const val KEY_THEME_MODE = "theme_mode"
+private const val KEY_DYNAMIC_COLOR = "dynamic_color"
+private const val KEY_TERMS_ACCEPTED = "terms_accepted_v1"
 private const val KEY_APP_LOCALE = "app_locale"
 
 /** User-chosen app language: "system" (follow the phone, the default), "ar", "en", "tr" or "es". */
@@ -50,6 +52,20 @@ fun readThemeModePref(ctx: Context): ThemeMode =
         "dark" -> ThemeMode.Dark
         else -> ThemeMode.System
     }
+
+fun readTermsAcceptedPref(ctx: Context): Boolean =
+    ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_TERMS_ACCEPTED, false)
+
+fun writeTermsAcceptedPref(ctx: Context, accepted: Boolean) {
+    ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_TERMS_ACCEPTED, accepted).apply()
+}
+
+fun readDynamicColorPref(ctx: Context): Boolean =
+    ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_DYNAMIC_COLOR, false)
+
+fun writeDynamicColorPref(ctx: Context, on: Boolean) {
+    ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_DYNAMIC_COLOR, on).apply()
+}
 
 fun writeThemeModePref(ctx: Context, mode: ThemeMode) {
     val v = when (mode) {

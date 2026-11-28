@@ -169,10 +169,22 @@ pub struct Manifest {
     pub addons: Vec<AddonEntry>,
 }
 
+/// Manifest schema versions this build can read. Newer manifests only ever
+/// ADD optional fields (serde ignores the unknown ones), so every version up
+/// to the newest one we know stays readable; anything higher is genuinely
+/// unknown and refused rather than silently misread.
+///
+/// History: 1 = first store catalog, 2 = 16 add-ons with device tiers
+/// (min_ram_gb/min_free_mb), 3 = catalog cut to 10 add-ons with `order`.
+pub const MAX_SUPPORTED_MANIFEST_VERSION: u32 = 3;
+
 pub fn parse_manifest(json: &str) -> AraResult<Manifest> {
     let m: Manifest = serde_json::from_str(json)
         .map_err(|_| AraError::InvalidInput("bad add-ons manifest".into()))?;
-    if m.version != 1 {
+    // 2026-11-28 bug: this used to require exactly version 1 while main
+    // already served version 3, so every refresh failed and the store fell
+    // back to an empty cache - the store looked empty on every device.
+    if m.version == 0 || m.version > MAX_SUPPORTED_MANIFEST_VERSION {
         return Err(AraError::InvalidInput("unsupported manifest version".into()));
     }
     for a in &m.addons {
@@ -189,7 +201,11 @@ pub fn parse_manifest(json: &str) -> AraResult<Manifest> {
 
 /// Fetches the catalog. Refused before any socket under strict offline,
 /// exactly like account validation.
-pub fn fetch_manifest(url: &str, policy: ara_cloud::NetworkPolicy) -> AraResult<Manifest> {
+pub fn fetch_manifest(
+    url: &str,
+    policy: ara_cloud::NetworkPolicy,
+    public_key: &[u8],
+) -> AraResult<Manifest> {
     if matches!(policy, ara_cloud::NetworkPolicy::StrictOffline) {
         return Err(AraError::Unsupported(
             "strict offline mode is on: no network request was attempted".into(),
@@ -199,8 +215,8 @@ pub fn fetch_manifest(url: &str, policy: ara_cloud::NetworkPolicy) -> AraResult<
         return Err(AraError::InvalidInput("manifest URL must be https".into()));
     }
     let agent: ureq::Agent = ureq::Agent::config_builder()
-        .timeout_connect(Some(std::time::Duration::from_secs(20)))
-        .timeout_recv_response(Some(std::time::Duration::from_secs(30)))
+        .timeout_connect(Some(std::time::Duration::from_secs(8)))
+        .timeout_recv_response(Some(std::time::Duration::from_secs(10)))
         .user_agent("ARA/0.1")
         .build()
         .into();
@@ -211,7 +227,90 @@ pub fn fetch_manifest(url: &str, policy: ara_cloud::NetworkPolicy) -> AraResult<
         .into_body()
         .read_to_string()
         .map_err(|_| AraError::Io("could not read the add-ons catalog".into()))?;
+    verify_manifest_signature(&agent, &body, url, public_key)?;
     parse_manifest(&body)
+}
+
+/// Store spec A3: conditional refresh. Sends If-None-Match with the last
+/// ETag; on 304 returns None and the caller keeps its cached catalog.
+/// Ok(Some((manifest, etag))) on a fresh, verified catalog.
+pub fn fetch_manifest_if_changed(
+    url: &str,
+    policy: ara_cloud::NetworkPolicy,
+    public_key: &[u8],
+    etag: Option<&str>,
+) -> AraResult<Option<(Manifest, String)>> {
+    if matches!(policy, ara_cloud::NetworkPolicy::StrictOffline) {
+        return Err(AraError::Unsupported(
+            "strict offline mode is on: no network request was attempted".into(),
+        ));
+    }
+    if !url.starts_with("https://") {
+        return Err(AraError::InvalidInput("manifest URL must be https".into()));
+    }
+    let agent: ureq::Agent = ureq::Agent::config_builder()
+        .timeout_connect(Some(std::time::Duration::from_secs(8)))
+        .timeout_recv_response(Some(std::time::Duration::from_secs(10)))
+        .user_agent("ARA/0.1")
+        .build()
+        .into();
+    let mut req = agent.get(url);
+    if let Some(tag) = etag {
+        if !tag.is_empty() {
+            req = req.header("If-None-Match", tag);
+        }
+    }
+    let resp = match req.call() {
+        Ok(r) => r,
+        Err(ureq::Error::StatusCode(304)) => return Ok(None),
+        Err(_) => return Err(AraError::Io("could not fetch the add-ons catalog".into())),
+    };
+    let new_etag = resp
+        .headers()
+        .get("ETag")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("")
+        .to_string();
+    let body = resp
+        .into_body()
+        .read_to_string()
+        .map_err(|_| AraError::Io("could not read the add-ons catalog".into()))?;
+    verify_manifest_signature(&agent, &body, url, public_key)?;
+    Ok(Some((parse_manifest(&body)?, new_etag)))
+}
+
+/// Store spec A2: the catalog is verified against a detached Ed25519
+/// signature (`<url>.sig`, hex) with the owner's pinned public key before
+/// it is parsed. An INVALID signature is refused outright (callers keep
+/// the last valid cached catalog). Until the owner publishes a signature
+/// the catalog is accepted unverified - payment details may only ever
+/// come from a verified manifest, and none exist yet (owner decision).
+fn verify_manifest_signature(
+    agent: &ureq::Agent,
+    body: &str,
+    url: &str,
+    public_key: &[u8],
+) -> AraResult<()> {
+    let sig_url = format!("{url}.sig");
+    let sig_hex = match agent.get(&sig_url).call() {
+        Ok(resp) => resp
+            .into_body()
+            .read_to_string()
+            .map_err(|_| AraError::Io("could not read the catalog signature".into()))?,
+        Err(_) => return Ok(()), // unsigned catalog: tolerated until signing ships
+    };
+    let sig_hex = sig_hex.trim();
+    let sig: Result<Vec<u8>, _> = (0..sig_hex.len())
+        .step_by(2)
+        .map(|i| u8::from_str_radix(&sig_hex[i..i + 2], 16))
+        .collect();
+    let sig = sig.map_err(|_| AraError::InvalidInput("catalog signature is not hex".into()))?;
+    if !ara_crypto::verify_signature(public_key, body.as_bytes(), &sig) {
+        return Err(AraError::InvalidInput(
+            "catalog could not be verified".into(),
+        ));
+    }
+    Ok(())
 }
 
 #[cfg(test)]
@@ -220,6 +319,23 @@ mod tests {
 
     fn keypair() -> (Vec<u8>, Vec<u8>) {
         ara_crypto::generate_keypair().unwrap()
+    }
+
+    #[test]
+    fn manifest_versions_1_to_3_parse_and_newer_is_refused() {
+        let entry = r#"{"id":"a","kind":"roles","name_ar":"أ","name_en":"a","desc_ar":"ب","desc_en":"b","version":1,"status":"coming_soon","price_egp_eg":50,"price_usd_low":"2.99","price_usd_mid":"4.99","price_usd_high":"7.99"}"#;
+        for v in 1..=MAX_SUPPORTED_MANIFEST_VERSION {
+            let json = format!(r#"{{"version":{v},"addons":[{entry}]}}"#);
+            let m = parse_manifest(&json).unwrap_or_else(|_| panic!("version {v} must parse"));
+            assert_eq!(m.addons.len(), 1);
+        }
+        // Unknown future schema: refuse, never guess.
+        let future = format!(
+            r#"{{"version":{},"addons":[{entry}]}}"#,
+            MAX_SUPPORTED_MANIFEST_VERSION + 1
+        );
+        assert!(parse_manifest(&future).is_err());
+        assert!(parse_manifest(r#"{"version":0,"addons":[]}"#).is_err());
     }
 
     #[test]

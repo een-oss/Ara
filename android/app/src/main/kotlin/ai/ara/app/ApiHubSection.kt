@@ -288,7 +288,8 @@ fun ApiHubSection(bridge: CoreBridge, strictOffline: Boolean) {
             title = { Text(stringResource(R.string.delete_provider_title)) },
             text = { Text(stringResource(R.string.delete_provider_body, p.getString("name"))) },
             confirmButton = {
-                Button(onClick = {
+                Button(
+                    onClick = {
                     confirmDelete = null
                     scope.launch {
                         val id = p.getString("id")
@@ -296,7 +297,12 @@ fun ApiHubSection(bridge: CoreBridge, strictOffline: Boolean) {
                         vault.remove("apihub_$id")
                         reload++
                     }
-                }) { Text(stringResource(R.string.delete)) }
+                },
+                    colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError,
+                    ),
+                ) { Text(stringResource(R.string.delete)) }
             },
             dismissButton = { TextButton({ confirmDelete = null }) { Text(stringResource(R.string.cancel)) } },
         )

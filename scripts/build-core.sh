@@ -10,6 +10,10 @@ cd "$ROOT/core"
 export ANDROID_NDK="$ANDROID_NDK_HOME" # read by llama-cpp-sys-2
 
 FLAG=""; [ "$PROFILE" = release ] && FLAG="--release"
+# Item 23 (verified 2026-11-28): align every Rust .so for 16 KB page-size
+# devices (Android 15+ requirement for Google Play; harmless on 4 KB
+# devices). cargo-ndk passes RUSTFLAGS through to the NDK linkers.
+export RUSTFLAGS="-C link-arg=-Wl,-z,max-page-size=16384 ${RUSTFLAGS:-}"
 # Device ABIs: arm64 phones (the common case today), armeabi-v7a (older/
 # budget 32-bit-only phones and tablets — confirmed a real crash-on-launch
 # cause 2026-11-26: a Samsung Galaxy Tab A6 has no 64-bit ABI at all, so an

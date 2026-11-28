@@ -1,10 +1,17 @@
 package ai.ara.app
 
+import android.Manifest
+import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -44,10 +51,37 @@ private val STEP_PRESETS = listOf(20, 50, 100)
 private val MINUTE_PRESETS = listOf(30, 60, 240, 1440) // up to 24h
 private val DELAY_PRESETS = listOf(15, 60, 180, 1440) // minutes: 15m, 1h, 3h, 24h
 
+/** One-shot record so a denial is never re-asked (code-review item 5). */
+private const val KEY_NOTIF_ASKED = "notif_permission_asked"
+
+/**
+ * Asks for the notification permission at the moment it is actually needed
+ * - creating the first mission - with the mission as its own rationale,
+ * instead of on every app start. Asked at most once: a denial is recorded
+ * and respected; missions still run, only their completion notices are
+ * silent (MissionWorker already checks the permission before notifying).
+ */
+@Composable
+private fun rememberMissionNotifRequest(): () -> Unit {
+    val ctx = LocalContext.current
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    return {
+        val prefs = ctx.getSharedPreferences("ara_ui_prefs", Context.MODE_PRIVATE)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED &&
+            !prefs.getBoolean(KEY_NOTIF_ASKED, false)
+        ) {
+            prefs.edit().putBoolean(KEY_NOTIF_ASKED, true).apply()
+            launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+}
+
 @Composable
 fun MissionsScreen(bridge: CoreBridge) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
+    val requestNotifPermission = rememberMissionNotifRequest()
     var missions by remember { mutableStateOf(emptyList<JSONObject>()) }
     var scheduledTasks by remember { mutableStateOf(emptyList<JSONObject>()) }
     var personas by remember { mutableStateOf(emptyList<JSONObject>()) }
@@ -82,7 +116,11 @@ fun MissionsScreen(bridge: CoreBridge) {
         }
     }
 
-    LazyColumn(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    // Theme spec D17: cap content width on tablets/foldables.
+    LazyColumn(
+        Modifier.fillMaxWidth().widthIn(max = 640.dp).padding(horizontal = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
         item {
             Column(Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(stringResource(R.string.missions_title), style = MaterialTheme.typography.headlineSmall)
@@ -141,6 +179,9 @@ fun MissionsScreen(bridge: CoreBridge) {
         onDismiss = { showCreate = false },
         onCreate = { goal, persona, steps, minutes, delayMinutes, repeatDaily ->
             showCreate = false
+            // The permission is asked here - the moment notifications become
+            // useful - never on app start (code-review item 5).
+            requestNotifPermission()
             act {
                 if (delayMinutes > 0) {
                     bridge.io {

@@ -68,8 +68,35 @@ fn main() {
             std::fs::write(&args[5], sealed).unwrap();
             println!("sealed -> {}", args[5]);
         }
+        // Store spec A2: detached Ed25519 signature over the catalog
+        // manifest. Same owner key that signs license codes.
+        Some("sign-manifest") => {
+            if args.len() < 5 {
+                eprintln!("usage: ara-sign sign-manifest <keyfile> <manifest.json> <manifest.sig>");
+                std::process::exit(2);
+            }
+            let body = std::fs::read(&args[3]).unwrap();
+            let sig = ara_crypto::sign(&read_key(&args[2]), &body).unwrap();
+            std::fs::write(&args[4], hex(&sig)).unwrap();
+            println!("signed -> {}", args[4]);
+        }
+        Some("verify-manifest") => {
+            if args.len() < 5 {
+                eprintln!("usage: ara-sign verify-manifest <pubkey-hex> <manifest.json> <manifest.sig>");
+                std::process::exit(2);
+            }
+            let pk = read_key(&args[2]);
+            let body = std::fs::read(&args[3]).unwrap();
+            let sig = read_key(&args[4]);
+            if ara_crypto::verify_signature(&pk, &body, &sig) {
+                println!("OK");
+            } else {
+                eprintln!("INVALID SIGNATURE");
+                std::process::exit(1);
+            }
+        }
         _ => {
-            eprintln!("usage: ara-sign genkey | issue <keyfile> <device> <addon> [days] | seal <keyfile> <code> <in> <out>");
+            eprintln!("usage: ara-sign genkey | issue <keyfile> <device> <addon> [days] | seal <keyfile> <code> <in> <out> | sign-manifest <keyfile> <manifest.json> <manifest.sig> | verify-manifest <pubkey-hex> <manifest.json> <manifest.sig>");
             std::process::exit(2);
         }
     }

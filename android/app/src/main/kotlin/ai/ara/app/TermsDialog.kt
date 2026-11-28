@@ -15,6 +15,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -28,12 +32,18 @@ import androidx.compose.ui.window.DialogProperties
  * the same words used here.
  */
 @Composable
-fun TermsDialog(onDismiss: () -> Unit) {
+fun TermsDialog(
+    onDismiss: () -> Unit,
+    requireAcceptance: Boolean = false,
+    onAccept: () -> Unit = {},
+) {
     Dialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = { if (!requireAcceptance) onDismiss() },
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
-        Card(Modifier.fillMaxSize().padding(12.dp)) {
+        // Item 19: page-like dialog, capped at 640dp so it is not
+        // stretched edge to edge on tablets.
+        Card(Modifier.fillMaxSize().widthIn(max = 640.dp).padding(12.dp)) {
             Column(Modifier.fillMaxSize().padding(16.dp)) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(
@@ -41,20 +51,35 @@ fun TermsDialog(onDismiss: () -> Unit) {
                         style = MaterialTheme.typography.headlineSmall,
                         modifier = Modifier.weight(1f),
                     )
-                    TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) }
+                    if (!requireAcceptance) {
+                        TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) }
+                    }
                 }
-                LazyColumn(
-                    Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(14.dp),
-                ) {
-                    items(TERMS_SECTIONS.size) { i ->
-                        val (title, body) = TERMS_SECTIONS[i]
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
-                            Text(stringResource(body), style = MaterialTheme.typography.bodyMedium)
+                // Item 19: the legal text is selectable/copyable.
+                SelectionContainer {
+                    LazyColumn(
+                        Modifier.fillMaxWidth().weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(14.dp),
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 16.dp),
+                    ) {
+                        items(TERMS_SECTIONS.size) { i ->
+                            val (title, body) = TERMS_SECTIONS[i]
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(
+                                    stringResource(title),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    modifier = Modifier.semantics { heading() },
+                                )
+                                Text(stringResource(body), style = MaterialTheme.typography.bodyMedium)
+                            }
                         }
                     }
-                    item { Text("", Modifier.padding(bottom = 16.dp)) }
+                }
+                if (requireAcceptance) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                        TextButton(onClick = onDismiss) { Text(stringResource(R.string.decline)) }
+                        TextButton(onClick = onAccept) { Text(stringResource(R.string.accept)) }
+                    }
                 }
             }
         }
@@ -72,3 +97,10 @@ private val TERMS_SECTIONS = listOf(
     R.string.terms_s8_title to R.string.terms_s8_body,
     R.string.terms_s9_title to R.string.terms_s9_body,
 )
+
+@androidx.compose.ui.tooling.preview.Preview(name = "Terms light EN")
+@androidx.compose.ui.tooling.preview.Preview(name = "Terms dark AR", uiMode = android.content.res.Configuration.UI_MODE_NIGHT_YES, locale = "ar", fontScale = 1.5f)
+@Composable
+private fun PreviewTerms() {
+    AraTheme { TermsDialog(onDismiss = {}, requireAcceptance = true, onAccept = {}) }
+}

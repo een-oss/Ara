@@ -12,13 +12,20 @@
          lost, to run a rule the user configured (e.g. "sync when back
          online"). A normal permission, no runtime prompt. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-    <!-- Voice input (mic button in Chat): Android's own on-device
-         SpeechRecognizer, requested lazily when the user taps the mic, not
-         at launch — same "permission in context" rule as every other
-         hardware permission in this app. No third-party or cloud speech
-         service is used (product decision: no external service cost
-         anywhere in Ara). -->
+    <!-- Voice input (mic button in Chat): Android's own SpeechRecognizer,
+         provided by the device (not guaranteed on-device; Ara prefers a
+         real on-device recognizer and its offline whisper pack, and refuses
+         speech recognition entirely in strict offline mode). Requested
+         lazily when the user taps the mic, not at launch — same
+         "permission in context" rule as every other hardware permission in
+         this app. No third-party or paid speech service is used (product
+         decision: no external service cost anywhere in Ara). -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- Model downloads run as a foreground dataSync service (review
+         item 16) so a multi-hundred-MB model keeps downloading with a
+         visible, cancellable progress notification. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
 
     <!-- Package visibility for the open_app / share tools (Android 11+). -->
     <queries>
@@ -38,10 +45,15 @@
         <intent><action android:name="android.intent.action.SENDTO" /><data android:scheme="mailto" /></intent>
         <intent><action android:name="android.intent.action.DIAL" /></intent>
         <intent><action android:name="android.intent.action.WEB_SEARCH" /></intent>
+        <!-- Android 11+ package visibility for the device's own speech
+             services: isRecognitionAvailable / TextToSpeech (review item 7e). -->
+        <intent><action android:name="android.speech.RecognitionService" /></intent>
+        <intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>
     </queries>
     <application
         android:name=".AraApplication"
         android:allowBackup="false"
+        android:enableOnBackInvokedCallback="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="false"
         android:icon="@mipmap/ic_launcher"
@@ -72,5 +84,9 @@
                 <data android:mimeType="text/plain" />
             </intent-filter>
         </activity>
+        <service
+            android:name=".ModelDownloadService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
     </application>
 </manifest>

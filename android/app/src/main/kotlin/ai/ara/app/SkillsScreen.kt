@@ -7,6 +7,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -94,9 +95,13 @@ fun SkillsScreen(bridge: CoreBridge) {
         }
     }
 
-    LazyColumn(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    // Theme spec D17: cap content width on tablets/foldables.
+    LazyColumn(
+        Modifier.fillMaxWidth().widthIn(max = 640.dp).padding(horizontal = Spacing.lg),
+        verticalArrangement = Arrangement.spacedBy(Spacing.md),
+    ) {
         item {
-            Column(Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(Modifier.padding(top = Spacing.lg), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                 Text(stringResource(R.string.skills_title), style = MaterialTheme.typography.headlineSmall)
                 Text(stringResource(R.string.skills_note), style = MaterialTheme.typography.bodySmall)
             }
@@ -120,7 +125,7 @@ fun SkillsScreen(bridge: CoreBridge) {
             val s = row.getJSONObject("skill")
             val builtIn = s.optString("trust_tier", "built_in") == "built_in"
             Card(Modifier.fillMaxWidth().animateItem()) {
-                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(Modifier.padding(Spacing.lg), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                     Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(s.getString(if (arabic) "name_ar" else "name_en"), style = MaterialTheme.typography.titleMedium)
@@ -137,7 +142,7 @@ fun SkillsScreen(bridge: CoreBridge) {
                         val p = perms.getString(i)
                         val current = grants.optString(p, "denied")
                         Text(permissionLabel(p), style = MaterialTheme.typography.labelLarge)
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                             GRANTS.forEach { (g, label) ->
                                 FilterChip(selected = current == g, onClick = {
                                     scope.launch { bridge.io { setPermission(p, g) }; reload++ }
@@ -152,7 +157,7 @@ fun SkillsScreen(bridge: CoreBridge) {
             }
         }
         item { Text(stringResource(R.string.external_always_confirm), style = MaterialTheme.typography.bodySmall,
-            modifier = Modifier.padding(bottom = 24.dp)) }
+            modifier = Modifier.padding(bottom = Spacing.xl)) }
     }
 
     // ADR-017/T2.2c: this warning is not skippable with one tap and must
@@ -163,7 +168,7 @@ fun SkillsScreen(bridge: CoreBridge) {
             onDismissRequest = { pendingImport = null },
             title = { Text(stringResource(R.string.import_skill_warning_title)) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                     Text(stringResource(R.string.import_skill_warning_body))
                     Text(
                         stringResource(R.string.import_skill_tools_requested, tools.joinToString(", ").ifEmpty { "—" }),
@@ -186,7 +191,7 @@ fun SkillsScreen(bridge: CoreBridge) {
                     }
                 }) { Text(stringResource(R.string.import_skill_confirm)) }
             },
-            dismissButton = { TextButton({ pendingImport = null }) { Text(stringResource(R.string.decline)) } },
+            dismissButton = { TextButton({ pendingImport = null }) { Text(stringResource(R.string.cancel)) } },
         )
     }
 
@@ -196,12 +201,18 @@ fun SkillsScreen(bridge: CoreBridge) {
             title = { Text(stringResource(R.string.delete_skill_title)) },
             text = { Text(stringResource(R.string.delete_skill_body)) },
             confirmButton = {
-                Button({
-                    confirmRemove = null
-                    scope.launch { bridge.io { deleteImportedSkill(id) }; reload++ }
-                }) { Text(stringResource(R.string.delete)) }
+                Button(
+                    onClick = {
+                        confirmRemove = null
+                        scope.launch { bridge.io { deleteImportedSkill(id) }; reload++ }
+                    },
+                    colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError,
+                    ),
+                ) { Text(stringResource(R.string.delete)) }
             },
-            dismissButton = { TextButton({ confirmRemove = null }) { Text(stringResource(R.string.decline)) } },
+            dismissButton = { TextButton({ confirmRemove = null }) { Text(stringResource(R.string.cancel)) } },
         )
     }
 }
