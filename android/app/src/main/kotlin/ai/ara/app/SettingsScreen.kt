@@ -24,6 +24,7 @@ import android.app.Activity
 import android.content.Intent
 import android.provider.Settings
 import android.text.format.Formatter
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -132,7 +133,11 @@ fun SettingsScreen(
         }
     }
 
-    LazyColumn(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    // Theme spec D17: cap content width on tablets/foldables.
+    LazyColumn(
+        Modifier.fillMaxWidth().widthIn(max = 640.dp).padding(horizontal = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
         item {
             Text(
                 stringResource(R.string.tab_settings),
