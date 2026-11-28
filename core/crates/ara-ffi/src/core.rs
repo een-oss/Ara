@@ -77,6 +77,16 @@ impl CancelHandle {
 const LICENSE_PUBLIC_KEY: [u8; 32] = [243, 161, 175, 30, 107, 194, 59, 217, 168, 97, 114, 102, 254, 220, 113, 138,
     239, 93, 172, 187, 15, 96, 168, 190, 78, 235, 176, 163, 207, 192, 15, 200];
 
+
+/// Per-provider cloud usage counter (chars are a ~4:1 token estimate for
+/// Arabic/English mixed text; shown to the user as an estimate, honestly).
+#[derive(Debug, Clone, Default, serde::Serialize, serde::Deserialize)]
+pub struct CloudUsage {
+    pub requests: u64,
+    pub chars_in: u64,
+    pub chars_out: u64,
+}
+
 /// A cloud provider configured by the user. The API key is NOT stored here.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Provider {
@@ -111,6 +121,12 @@ struct Settings {
     /// `false` (online) so existing installs see no behaviour change.
     #[serde(default)]
     strict_offline: bool,
+    /// Token-saving mode for cloud providers (user feature 2026-11-28):
+    /// shorter history window, smaller memory prompt, capped reply length,
+    /// and a per-provider usage counter. Local models are unaffected (their
+    /// "tokens" are free). Default off.
+    #[serde(default)]
+    token_saving: bool,
     /// Home Assistant base URL only (ADR-020) — never the access token,
     /// which lives only in memory for the session (`AraCore::smarthome`),
     /// the same pattern as API Hub's `CloudModel` api_key.
@@ -189,6 +205,7 @@ pub struct AraCore {
     providers: Mutex<Vec<Provider>>,
     accounts: Mutex<Vec<ara_accounts::AccountInfo>>,
     licenses: Mutex<Vec<ara_licenses::License>>,
+    cloud_usage: Mutex<std::collections::BTreeMap<String, CloudUsage>>,
     missions: ara_missions::MissionStore,
     scheduler: ara_scheduler::SchedulerStore,
     events: ara_events::EventStore,
@@ -356,6 +373,7 @@ impl AraCore {
             providers: Mutex::new(read_json(&home.join("providers.json"))),
             accounts: Mutex::new(read_json(&home.join("accounts.json"))),
             licenses: Mutex::new(read_json(&home.join("licenses.json"))),
+            cloud_usage: Mutex::new(read_json(&home.join("usage_cloud.json"))),
             missions: ara_missions::MissionStore::open(home.join("missions"))?,
             scheduler: ara_scheduler::SchedulerStore::open(home.join("scheduled"))?,
             events: ara_events::EventStore::open(home.join("event_rules"))?,
@@ -645,7 +663,9 @@ impl AraCore {
             .ok_or_else(|| AraError::NotFound("no model loaded".into()))?;
         let persona = ara_tools::personas::find(&conv.persona)
             .unwrap_or_else(|_| ara_tools::personas::find("general").expect("built-in"));
-        let memory = lock(&self.index).memory_prompt(1200)?;
+        let is_cloud = l.id.starts_with("cloud:");
+        let saving = is_cloud && lock(&self.settings).token_saving;
+        let memory = lock(&self.index).memory_prompt(if saving { 400 } else { 1200 })?;
         let services = CoreServices { index: IndexServices(&self.index), smarthome: &self.smarthome };
         let skills = self.all_skills();
         let c = Coordinator {
@@ -657,17 +677,37 @@ impl AraCore {
             persona: Some(&persona),
         };
         let params = GenerationParams {
-            max_tokens: 512,
+            max_tokens: if saving { 256 } else { 512 },
             ..Default::default()
         };
+        // Token-saving mode: cloud calls carry only the recent history
+        // window instead of the whole conversation.
+        let history: &[ara_inference::ChatMessage] = if saving {
+            let keep = 4;
+            &conv.messages[conv.messages.len().saturating_sub(keep)..]
+        } else {
+            &conv.messages
+        };
+        let chars_in = (history.iter().map(|m| m.content.len()).sum::<usize>()
+            + text.len()
+            + memory.len()) as u64;
         let r = c.run_turn(
             &mut *l.model,
-            &conv.messages,
+            history,
             &text,
             &params,
             &cancel.0,
             &mut |t| listener.on_text(t.to_string()),
         )?;
+        if is_cloud {
+            let provider = l.id.trim_start_matches("cloud:").split('/').next().unwrap_or("?").to_string();
+            let mut u = lock(&self.cloud_usage);
+            let e = u.entry(provider).or_default();
+            e.requests += 1;
+            e.chars_in += chars_in;
+            e.chars_out += r.new_messages.iter().map(|m| m.content.len()).sum::<usize>() as u64;
+            write_json(&self.home.join("usage_cloud.json"), &*u)?;
+        }
         self.conversations
             .append(&conversation_id, &r.new_messages)?;
         // Non-fatal: the message itself already saved above; losing an
@@ -1260,6 +1300,28 @@ When the goal is fully achieved, start your reply with DONE: followed by the res
         }
         let m: ara_licenses::Manifest = read_json(&p);
         to_json(&m.addons)
+    }
+
+    /// Token-saving mode for cloud providers (shorter history, capped
+    /// replies, smaller memory prompt). Local models are unaffected.
+    pub fn set_token_saving(&self, enabled: bool) -> Result<(), FfiError> {
+        let mut s = lock(&self.settings);
+        s.token_saving = enabled;
+        write_json(&self.home.join("settings.json"), &*s)
+    }
+
+    pub fn token_saving(&self) -> bool {
+        lock(&self.settings).token_saving
+    }
+
+    /// Per-provider cloud usage counters (chars; ~4 chars ≈ 1 token).
+    pub fn cloud_usage(&self) -> Result<String, FfiError> {
+        to_json(&*lock(&self.cloud_usage))
+    }
+
+    pub fn reset_cloud_usage(&self) -> Result<(), FfiError> {
+        *lock(&self.cloud_usage) = Default::default();
+        write_json(&self.home.join("usage_cloud.json"), &*lock(&self.cloud_usage))
     }
 
     /// Anti-tamper signal for the store (docs/ADDON_STORE_DESIGN.md §٨):
@@ -2372,6 +2434,20 @@ mod tests {
         assert!(core
             .install_addon_pack("roles-pro".into(), "junk".into(), b"bytes".to_vec())
             .is_err());
+    }
+
+
+    #[test]
+    fn token_saving_mode_persists_and_usage_starts_empty() {
+        let d = tempfile::tempdir().unwrap();
+        let core = AraCore::new(d.path().to_string_lossy().into(), None).unwrap();
+        assert!(!core.token_saving());
+        core.set_token_saving(true).unwrap();
+        // Survives a "restart".
+        let core2 = AraCore::new(d.path().to_string_lossy().into(), None).unwrap();
+        assert!(core2.token_saving());
+        assert_eq!(core2.cloud_usage().unwrap(), "{}");
+        core2.reset_cloud_usage().unwrap();
     }
 
 }

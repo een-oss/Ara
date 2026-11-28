@@ -71,6 +71,8 @@ fun ApiHubSection(bridge: CoreBridge, strictOffline: Boolean) {
     var consentFor by remember { mutableStateOf<JSONObject?>(null) }
     var confirmDelete by remember { mutableStateOf<JSONObject?>(null) }
     var reload by remember { mutableIntStateOf(0) }
+    var tokenSaving by remember { mutableStateOf(false) }
+    var usage by remember { mutableStateOf<JSONObject?>(null) }
     val connectionOkTemplate = stringResource(R.string.connection_ok)
     val runningCloudTemplate = stringResource(R.string.running_cloud)
 
@@ -85,6 +87,8 @@ fun ApiHubSection(bridge: CoreBridge, strictOffline: Boolean) {
     LaunchedEffect(reload) {
         status = try {
             providers = JSONArray(bridge.io { providers() }).objects()
+            tokenSaving = bridge.io { tokenSaving() }
+            usage = JSONObject(bridge.io { cloudUsage() })
             null
         } catch (e: Exception) {
             e.rethrowIfCancellation().message
@@ -129,6 +133,33 @@ fun ApiHubSection(bridge: CoreBridge, strictOffline: Boolean) {
                         Text(stringResource(R.string.delete))
                     }
                 }
+            }
+
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.token_saving_title), style = MaterialTheme.typography.titleSmall)
+                    Text(stringResource(R.string.token_saving_note), style = MaterialTheme.typography.bodySmall)
+                }
+                Switch(tokenSaving, { on ->
+                    tokenSaving = on
+                    scope.launch { bridge.io { setTokenSaving(on) } }
+                })
+            }
+
+            usage?.takeIf { it.length() > 0 }?.let { u ->
+                val lines = u.keys().asSequence().joinToString("\n") { id ->
+                    val e = u.getJSONObject(id)
+                    stringResource(
+                        R.string.cloud_usage_line,
+                        id,
+                        e.getLong("requests"),
+                        (e.getLong("chars_in") + e.getLong("chars_out")) / 4,
+                    )
+                }
+                Text(
+                    stringResource(R.string.cloud_usage_title) + "\n" + lines,
+                    style = MaterialTheme.typography.bodySmall,
+                )
             }
 
             if (adding == null) {

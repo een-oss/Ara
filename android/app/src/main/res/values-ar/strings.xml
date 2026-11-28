@@ -256,4 +256,8 @@
     <string name="terms_s8_body">قد تُحدَّث هذه الشروط مع تطوير التطبيق، ويظهر أحدث نص دائمًا في هذه الصفحة. استمرارك في الاستخدام بعد التحديث يعني قبولك النص الجديد. تخضع هذه الشروط لقوانين جمهورية مصر العربية.</string>
     <string name="terms_s9_title">٩. التواصل</string>
     <string name="terms_s9_body">لأي سؤال أو طلب استرداد: عبر بوت تيليجرام الخاص بالمالك (يظهر رابطه في شاشة المتجر فور ربطه بالتطبيق).</string>
+    <string name="token_saving_title">وضع توفير التوكنز</string>
+    <string name="token_saving_note">للمزوّدين السحابيين فقط: سجل أقصر، وردود أقصر، وذاكرة أقل في كل طلب — فيقل ما تدفعه. النماذج المحلية لا تتأثر.</string>
+    <string name="cloud_usage_title">الاستهلاك التقريبي (٤ أحرف ≈ ١ توكن):</string>
+    <string name="cloud_usage_line">%1$s: %2$d طلب · ≈ %3$d توكن</string>
 </resources>

@@ -254,4 +254,8 @@
     <string name="terms_s8_body">These terms may be updated as the app evolves, and the latest text always appears on this page. Continuing to use the app after an update means accepting the new text. These terms are governed by the laws of the Arab Republic of Egypt.</string>
     <string name="terms_s9_title">9. Contact</string>
     <string name="terms_s9_body">For any question or refund request: via the owner\u2019s Telegram bot (its link appears in the store screen as soon as the bot is connected to the app).</string>
+    <string name="token_saving_title">Token-saving mode</string>
+    <string name="token_saving_note">Cloud providers only: shorter history, shorter replies, less memory per request - so you pay less. Local models are unaffected.</string>
+    <string name="cloud_usage_title">Estimated usage (4 chars ≈ 1 token):</string>
+    <string name="cloud_usage_line">%1$s: %2$d requests · ≈ %3$d tokens</string>
 </resources>
