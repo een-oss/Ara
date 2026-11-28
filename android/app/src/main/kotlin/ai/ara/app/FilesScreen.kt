@@ -196,11 +196,15 @@ fun FilesScreen(bridge: CoreBridge) {
             text = { Text(stringResource(R.string.delete_document_body, d.getString("name"))) },
             confirmButton = {
                 Button({
+                    colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError,
+                    ),
                     confirmDeleteDoc = null
                     scope.launch { bridge.io { deleteDocument(d.getLong("id")) }; reload++ }
                 }) { Text(stringResource(R.string.delete)) }
             },
-            dismissButton = { TextButton({ confirmDeleteDoc = null }) { Text(stringResource(R.string.decline)) } },
+            dismissButton = { TextButton({ confirmDeleteDoc = null }) { Text(stringResource(R.string.cancel)) } },
         )
     }
 
@@ -211,11 +215,15 @@ fun FilesScreen(bridge: CoreBridge) {
             text = { Text(stringResource(R.string.delete_memory_body, m.getString("text"))) },
             confirmButton = {
                 Button({
+                    colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError,
+                    ),
                     confirmDeleteMem = null
                     scope.launch { bridge.io { deleteMemory(m.getLong("id")) }; reload++ }
                 }) { Text(stringResource(R.string.delete)) }
             },
-            dismissButton = { TextButton({ confirmDeleteMem = null }) { Text(stringResource(R.string.decline)) } },
+            dismissButton = { TextButton({ confirmDeleteMem = null }) { Text(stringResource(R.string.cancel)) } },
         )
     }
 }

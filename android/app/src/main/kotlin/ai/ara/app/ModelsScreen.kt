@@ -330,6 +330,10 @@ fun ModelsScreen(bridge: CoreBridge) {
             text = { Text(stringResource(R.string.delete_model_body)) },
             confirmButton = {
                 Button({
+                    colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError,
+                    ),
                     confirmDelete = null
                     act(id) { bridge.io { deleteModel(id) } }
                 }) { Text(stringResource(R.string.delete)) }

@@ -191,7 +191,7 @@ fun SkillsScreen(bridge: CoreBridge) {
                     }
                 }) { Text(stringResource(R.string.import_skill_confirm)) }
             },
-            dismissButton = { TextButton({ pendingImport = null }) { Text(stringResource(R.string.decline)) } },
+            dismissButton = { TextButton({ pendingImport = null }) { Text(stringResource(R.string.cancel)) } },
         )
     }
 
@@ -202,11 +202,15 @@ fun SkillsScreen(bridge: CoreBridge) {
             text = { Text(stringResource(R.string.delete_skill_body)) },
             confirmButton = {
                 Button({
+                    colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError,
+                    ),
                     confirmRemove = null
                     scope.launch { bridge.io { deleteImportedSkill(id) }; reload++ }
                 }) { Text(stringResource(R.string.delete)) }
             },
-            dismissButton = { TextButton({ confirmRemove = null }) { Text(stringResource(R.string.decline)) } },
+            dismissButton = { TextButton({ confirmRemove = null }) { Text(stringResource(R.string.cancel)) } },
         )
     }
 }
