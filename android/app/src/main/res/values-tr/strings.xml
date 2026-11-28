@@ -347,4 +347,24 @@
     <string name="metered_download_title">Mobil veriyle indirilsin mi?</string>
     <string name="metered_download_body">Wi-Fi ağına bağlı değilsiniz. Bu model %1$s boyutunda. Yine de indirilsin mi?</string>
     <string name="download_anyway">Yine de indir</string>
+    <string name="section_privacy_network">Gizlilik ve Ağ</string>
+    <string name="section_general">Genel</string>
+    <string name="section_models_storage">Modeller ve Depolama</string>
+    <string name="section_voice">Ses</string>
+    <string name="section_about">Hakkında</string>
+    <string name="language_system">Sistem varsayılanı</string>
+    <string name="storage_cap_warning">Sınır zaten kullandığınız alanın altında; yeni indirmeler engellenebilir. Sınırı yükseltin veya alan açın.</string>
+    <string name="app_version">Uygulama sürümü %1$s</string>
+    <string name="licenses_title">Açık kaynak lisansları</string>
+    <string name="licenses_body">Ara, açık kaynak çalışmaları üzerine kuruludur:
+
+• whisper.cpp (MIT Lisansı) — cihaz üzerinde konuşma tanıma
+• llama.cpp (MIT Lisansı) — cihaz üzerinde model çalıştırma
+• JNA (Apache-2.0 / LGPL-2.1) — Java-yerli köprüsü
+• Rust paketleri (MIT / Apache-2.0) — Ara çekirdeği
+• Jetpack Compose ve AndroidX (Apache-2.0)</string>
+    <string name="missions_settings_title">Görev güvenilirliği</string>
+    <string name="missions_settings_note">Zamanlanmış görevlerin zamanında çalışıp bildirmesi için şu sistem ayarlarında Ara’ya izin verin:</string>
+    <string name="battery_settings">Pil</string>
+    <string name="notification_settings">Bildirimler</string>
 </resources>

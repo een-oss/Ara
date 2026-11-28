@@ -355,4 +355,24 @@
     <string name="metered_download_title">Download over mobile data?</string>
     <string name="metered_download_body">You are not on Wi-Fi. This model is %1$s. Download it anyway?</string>
     <string name="download_anyway">Download anyway</string>
+    <string name="section_privacy_network">Privacy & Network</string>
+    <string name="section_general">General</string>
+    <string name="section_models_storage">Models & Storage</string>
+    <string name="section_voice">Voice</string>
+    <string name="section_about">About</string>
+    <string name="language_system">System default</string>
+    <string name="storage_cap_warning">The cap is lower than what you already use, so new downloads may be blocked. Raise it or free space.</string>
+    <string name="app_version">App version %1$s</string>
+    <string name="licenses_title">Open-source licenses</string>
+    <string name="licenses_body">Ara is built on open-source work, including:
+
+• whisper.cpp (MIT License) — on-device speech recognition
+• llama.cpp (MIT License) — on-device model inference
+• JNA (Apache-2.0 / LGPL-2.1) — Java-to-native bridge
+• Rust crates (MIT / Apache-2.0) — the Ara core
+• Jetpack Compose and AndroidX (Apache-2.0)</string>
+    <string name="missions_settings_title">Missions reliability</string>
+    <string name="missions_settings_note">For scheduled missions to run and notify on time, allow Ara in these system settings:</string>
+    <string name="battery_settings">Battery</string>
+    <string name="notification_settings">Notifications</string>
 </resources>

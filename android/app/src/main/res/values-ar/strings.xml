@@ -357,4 +357,24 @@
     <string name="metered_download_title">التنزيل عبر بيانات الهاتف؟</string>
     <string name="metered_download_body">لست متصلًا بشبكة Wi-Fi. حجم هذا النموذج %1$s. هل تريد تنزيله رغم ذلك؟</string>
     <string name="download_anyway">نزّل رغم ذلك</string>
+    <string name="section_privacy_network">الخصوصية والشبكة</string>
+    <string name="section_general">عام</string>
+    <string name="section_models_storage">النماذج والتخزين</string>
+    <string name="section_voice">الصوت</string>
+    <string name="section_about">حول التطبيق</string>
+    <string name="language_system">لغة النظام</string>
+    <string name="storage_cap_warning">الحد الأقصى أقل مما تستخدمه فعلًا، فقد يمنع التنزيلات الجديدة. ارفعه أو حرّر مساحة.</string>
+    <string name="app_version">إصدار التطبيق %1$s</string>
+    <string name="licenses_title">التراخيص مفتوحة المصدر</string>
+    <string name="licenses_body">تُبنى آرا على برمجيات مفتوحة المصدر، منها:
+
+• whisper.cpp (رخصة MIT) — التعرف على الكلام على الجهاز
+• llama.cpp (رخصة MIT) — تشغيل النماذج على الجهاز
+• JNA (Apache-2.0 / LGPL-2.1) — جسر جافا إلى الشيفرة الأصلية
+• حزم Rust (MIT / Apache-2.0) — نواة آرا
+• Jetpack Compose وAndroidX (Apache-2.0)</string>
+    <string name="missions_settings_title">موثوقية المهام</string>
+    <string name="missions_settings_note">لكي تعمل المهام المجدولة وتُشعرك في وقتها، اسمح لآرا في إعدادات النظام هذه:</string>
+    <string name="battery_settings">البطارية</string>
+    <string name="notification_settings">الإشعارات</string>
 </resources>

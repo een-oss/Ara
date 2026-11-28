@@ -209,18 +209,6 @@ class MainActivity : ComponentActivity() {
                         },
                         // Cycles ar -> en -> tr -> es; the label advertises the
                         // language it switches TO, named in that language itself.
-                        languageLabel = run {
-                            val order = listOf("ar", "en", "tr", "es")
-                            val names = mapOf("ar" to "العربية", "en" to "English", "tr" to "Türkçe", "es" to "Español")
-                            val i = order.indexOf(Locale.getDefault().language).let { if (it < 0) 0 else it }
-                            names.getValue(order[(i + 1) % order.size])
-                        },
-                        onLanguageToggle = {
-                            val order = listOf("ar", "en", "tr", "es")
-                            val i = order.indexOf(Locale.getDefault().language).let { if (it < 0) 0 else it }
-                            writeAppLocalePref(this@MainActivity, order[(i + 1) % order.size])
-                            recreate()
-                        },
                     )
                 }
             }
@@ -431,8 +419,6 @@ private fun AraApp(
     crashReport: String? = null,
     themeMode: ThemeMode = ThemeMode.System,
     onThemeModeChange: (ThemeMode) -> Unit = {},
-    languageLabel: String = "العربية",
-    onLanguageToggle: () -> Unit = {},
 ) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     val ctx = LocalContext.current
@@ -561,8 +547,6 @@ private fun AraApp(
                             onEnterSendsChange = { enterSendsPref = it; writeEnterSendsPref(ctx, it) },
                             themeMode = themeMode,
                             onThemeModeChange = onThemeModeChange,
-                            languageLabel = languageLabel,
-                            onLanguageToggle = onLanguageToggle,
                         )
                     }
                 }
