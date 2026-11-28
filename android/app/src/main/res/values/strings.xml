@@ -404,4 +404,12 @@
     <string name="store_hidden_section">Not available on this device (%1$d) - tap to show why</string>
     <string name="store_reason_ram">needs %1$.1f GB RAM</string>
     <string name="store_reason_storage">needs %1$d MB free storage</string>
+    <string name="store_payment_methods">Payment methods</string>
+    <string name="store_payment_eg">Vodafone Cash / Orange Cash / Etisalat Cash / WE Pay (wallets), or Binance Pay. Ask the Telegram bot for the current details.</string>
+    <string name="store_payment_intl">Binance Pay. Ask the Telegram bot for the current details.</string>
+    <string name="store_order_telegram">Order via Telegram</string>
+    <string name="show">Show</string>
+    <string name="hide">Hide</string>
+    <string name="paste_from_clipboard">Paste from clipboard</string>
+    <string name="store_activated_next">Activated. Now install the add-on pack file you received.</string>
 </resources>

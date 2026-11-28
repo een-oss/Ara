@@ -406,4 +406,12 @@
     <string name="store_hidden_section">غير متوفرة على هذا الجهاز (%1$d) - اضغط لمعرفة السبب</string>
     <string name="store_reason_ram">تحتاج %1$.1f جيجابايت RAM</string>
     <string name="store_reason_storage">تحتاج %1$d ميجابايت تخزين فارغة</string>
+    <string name="store_payment_methods">طرق الدفع</string>
+    <string name="store_payment_eg">فودافون كاش / أورانج كاش / اتصالات كاش / WE Pay (محافظ)، أو Binance Pay. اسأل بوت تيليجرام عن البيانات الحالية.</string>
+    <string name="store_payment_intl">Binance Pay. اسأل بوت تيليجرام عن البيانات الحالية.</string>
+    <string name="store_order_telegram">اطلب عبر تيليجرام</string>
+    <string name="show">إظهار</string>
+    <string name="hide">إخفاء</string>
+    <string name="paste_from_clipboard">لصق من الحافظة</string>
+    <string name="store_activated_next">تم التفعيل. ثبّت الآن ملف حزمة الإضافة الذي استلمته.</string>
 </resources>

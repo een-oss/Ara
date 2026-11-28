@@ -396,4 +396,12 @@
     <string name="store_hidden_section">No disponible en este dispositivo (%1$d) - toca para ver por qué</string>
     <string name="store_reason_ram">necesita %1$.1f GB de RAM</string>
     <string name="store_reason_storage">necesita %1$d MB de almacenamiento libre</string>
+    <string name="store_payment_methods">Métodos de pago</string>
+    <string name="store_payment_eg">Vodafone Cash / Orange Cash / Etisalat Cash / WE Pay (monederos) o Binance Pay. Pregunta al bot de Telegram por los datos actuales.</string>
+    <string name="store_payment_intl">Binance Pay. Pregunta al bot de Telegram por los datos actuales.</string>
+    <string name="store_order_telegram">Pedir por Telegram</string>
+    <string name="show">Mostrar</string>
+    <string name="hide">Ocultar</string>
+    <string name="paste_from_clipboard">Pegar desde el portapapeles</string>
+    <string name="store_activated_next">Activado. Ahora instala el archivo del paquete que recibiste.</string>
 </resources>

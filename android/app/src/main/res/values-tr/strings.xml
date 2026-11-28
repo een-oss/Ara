@@ -396,4 +396,12 @@
     <string name="store_hidden_section">Bu cihazda kullanılamıyor (%1$d) - nedenini görmek için dokunun</string>
     <string name="store_reason_ram">%1$.1f GB RAM gerektirir</string>
     <string name="store_reason_storage">%1$d MB boş depolama gerektirir</string>
+    <string name="store_payment_methods">Ödeme yöntemleri</string>
+    <string name="store_payment_eg">Vodafone Cash / Orange Cash / Etisalat Cash / WE Pay (cüzdanlar) veya Binance Pay. Güncel bilgiler için Telegram botuna sorun.</string>
+    <string name="store_payment_intl">Binance Pay. Güncel bilgiler için Telegram botuna sorun.</string>
+    <string name="store_order_telegram">Telegram üzerinden sipariş ver</string>
+    <string name="show">Göster</string>
+    <string name="hide">Gizle</string>
+    <string name="paste_from_clipboard">Panodan yapıştır</string>
+    <string name="store_activated_next">Etkinleştirildi. Şimdi aldığınız eklenti paketi dosyasını kurun.</string>
 </resources>

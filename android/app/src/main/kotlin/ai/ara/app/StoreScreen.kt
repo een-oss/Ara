@@ -1,5 +1,8 @@
 package ai.ara.app
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.clickable
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
@@ -78,6 +81,7 @@ fun StoreScreen(bridge: CoreBridge) {
     var buying by remember { mutableStateOf<Addon?>(null) }
     var code by remember { mutableStateOf("") }
     var status by remember { mutableStateOf<String?>(null) }
+    var buyError by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var reload by remember { mutableIntStateOf(0) }
     // Pack installation: activated add-ons install their sealed pack file
@@ -305,47 +309,134 @@ fun StoreScreen(bridge: CoreBridge) {
 
     buying?.let { a ->
         val id = a.id
-        androidx.compose.ui.window.Dialog(onDismissRequest = { buying = null }) {
-            Card {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(stringResource(R.string.store_buy_title, a.name(arabic)),
-                        style = MaterialTheme.typography.titleMedium)
-                    Text(stringResource(R.string.store_buy_steps, regionalPrice(ctx, a)),
-                        style = MaterialTheme.typography.bodySmall)
-                    Text(stringResource(R.string.store_your_device_id), style = MaterialTheme.typography.bodySmall)
-                    SelectionContainer {
+        // B10: the buy flow is a scrollable bottom sheet (keyboard-safe),
+        // with everything the buyer needs in one place; B9: errors and
+        // progress live INSIDE the sheet, never in the list behind it.
+        androidx.compose.material3.ModalBottomSheet(onDismissRequest = { buying = null }) {
+            Column(
+                Modifier.fillMaxWidth()
+                    .verticalScroll(androidx.compose.foundation.rememberScrollState())
+                    .imePadding()
+                    .padding(horizontal = 16.dp)
+                    .padding(bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Text(stringResource(R.string.store_buy_title, a.name(arabic)),
+                    style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.store_buy_steps, regionalPrice(ctx, a)),
+                    style = MaterialTheme.typography.bodySmall)
+
+                // Payment methods by region (B10): Egypt wallets for Egypt,
+                // Binance Pay otherwise. Handles ship in the signed manifest
+                // later (A2); until then a clear contact state, not a dead end.
+                Text(stringResource(R.string.store_payment_methods), style = MaterialTheme.typography.titleSmall)
+                Text(
+                    stringResource(
+                        if (isEgyptRegion()) R.string.store_payment_eg else R.string.store_payment_intl,
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+
+                Text(stringResource(R.string.store_your_device_id), style = MaterialTheme.typography.titleSmall)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    SelectionContainer(Modifier.weight(1f)) {
                         Text(deviceId, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall)
                     }
-                    OutlinedTextField(
-                        code, { code = it }, Modifier.fillMaxWidth(),
-                        label = { Text(stringResource(R.string.store_code_label)) },
-                        singleLine = true,
-                        visualTransformation = PasswordVisualTransformation(),
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(enabled = !busy && code.isNotBlank(), onClick = {
-                            scope.launch {
-                                busy = true
-                                status = try {
-                                    bridge.io { activateAddon(id, code.trim()) }
-                                    // The code is pack key material: vault,
-                                    // never the core's files.
-                                    vault.put("license_$id", code.trim())
-                                    buying = null
-                                    reload++
-                                    null
-                                } catch (e: Exception) {
-                                    e.rethrowIfCancellation().message
-                                }
-                                busy = false
-                            }
-                        }) { Text(stringResource(R.string.store_activate)) }
-                        TextButton(onClick = { buying = null }) { Text(stringResource(R.string.cancel)) }
+                    TextButton(onClick = {
+                        ctx.getSystemService(android.content.ClipboardManager::class.java)
+                            ?.setPrimaryClip(android.content.ClipData.newPlainText("Ara device id", deviceId))
+                    }) { Text(stringResource(R.string.copy)) }
+                    TextButton(onClick = {
+                        val intent = android.content.Intent(android.content.Intent.ACTION_SEND)
+                            .setType("text/plain")
+                            .putExtra(android.content.Intent.EXTRA_TEXT, deviceId)
+                        ctx.startActivity(android.content.Intent.createChooser(intent, null))
+                    }) { Text(stringResource(R.string.share)) }
+                }
+
+                // Order via Telegram: payload <= 64 chars, [A-Za-z0-9_-] -
+                // addon id + short hash of the device id (B10).
+                TextButton(onClick = {
+                    val payload = orderPayload(id, deviceId)
+                    runCatching {
+                        ctx.startActivity(
+                            android.content.Intent(
+                                android.content.Intent.ACTION_VIEW,
+                                android.net.Uri.parse("https://t.me/AraStoreBot?start=$payload"),
+                            ),
+                        )
                     }
+                }) { Text(stringResource(R.string.store_order_telegram)) }
+
+                var showCode by remember { mutableStateOf(false) }
+                OutlinedTextField(
+                    code, { code = it }, Modifier.fillMaxWidth(),
+                    label = { Text(stringResource(R.string.store_code_label)) },
+                    singleLine = true,
+                    visualTransformation = if (showCode) androidx.compose.ui.text.input.VisualTransformation.None
+                        else PasswordVisualTransformation(),
+                    trailingIcon = {
+                        TextButton(onClick = { showCode = !showCode }) {
+                            Text(stringResource(if (showCode) R.string.hide else R.string.show))
+                        }
+                    },
+                )
+                TextButton(onClick = {
+                    val clip = ctx.getSystemService(android.content.ClipboardManager::class.java)
+                        ?.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.text?.toString()
+                    if (!clip.isNullOrBlank()) code = clip.trim()
+                }) { Text(stringResource(R.string.paste_from_clipboard)) }
+
+                // B9: the inline error lives here, inside the sheet.
+                buyError?.let {
+                    Text(it, color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall)
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(enabled = !busy && code.isNotBlank(), onClick = {
+                        scope.launch {
+                            busy = true
+                            buyError = null
+                            try {
+                                bridge.io { activateAddon(id, code.trim()) }
+                                // The code is pack key material: vault,
+                                // never the core's files.
+                                vault.put("license_$id", code.trim())
+                                buying = null
+                                // B9: success feedback says what happens next.
+                                status = ctx.getString(R.string.store_activated_next)
+                                reload++
+                            } catch (e: Exception) {
+                                buyError = e.rethrowIfCancellation().message
+                            }
+                            busy = false
+                        }
+                    }) {
+                        if (busy) {
+                            androidx.compose.material3.CircularProgressIndicator(
+                                Modifier.size(16.dp), strokeWidth = 2.dp)
+                            Spacer(Modifier.width(8.dp))
+                        }
+                        Text(stringResource(R.string.store_activate))
+                    }
+                    TextButton(onClick = { buying = null }) { Text(stringResource(R.string.cancel)) }
                 }
             }
         }
     }
+}
+
+/** B10: Telegram order payload - addon id + 8-char FNV hash of the device
+ *  id, restricted to [A-Za-z0-9_-], always <= 64 chars. Pure + tested. */
+fun orderPayload(addonId: String, deviceId: String): String {
+    var h = 1469598103934665603L
+    for (b in deviceId.toByteArray()) {
+        h = h xor (b.toLong() and 0xff)
+        h = h * 1099511628211L
+    }
+    val hash = java.lang.Long.toHexString(h).takeLast(8)
+    val clean = { t: String -> t.replace(Regex("[^A-Za-z0-9_-]"), "_") }
+    return (clean(addonId) + "_" + hash).take(64)
 }
 
 /**
@@ -353,10 +444,14 @@ fun StoreScreen(bridge: CoreBridge) {
  * else a USD tier by country/timezone group. Owner-editable per add-on in
  * the manifest. Unknown region falls back to the high (US) tier.
  */
-private fun regionalPrice(ctx: android.content.Context, a: Addon): String {
+fun isEgyptRegion(): Boolean {
     val region = java.util.Locale.getDefault().country.uppercase()
     val tz = TimeZone.getDefault().id
-    val isEgypt = region == "EG" || tz == "Africa/Cairo"
+    return region == "EG" || tz == "Africa/Cairo"
+}
+
+private fun regionalPrice(ctx: android.content.Context, a: Addon): String {
+    val isEgypt = isEgyptRegion()
     return when {
         isEgypt -> "${a.priceEgpEg} ${ctx.getString(R.string.egp)}"
         region in HIGH_INCOME -> "$${a.priceUsdHigh}"
