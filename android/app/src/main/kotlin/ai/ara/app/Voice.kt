@@ -98,7 +98,7 @@ enum class VoiceError { NotAvailable, NoPermission, NoSpeech, Other }
  *  delivered for review/edit first — never sent automatically. */
 interface MicInput {
     fun isAvailable(): Boolean
-    override fun start(
+    fun start(
         languageTag: String,
         onPartial: (String) -> Unit,
         onFinal: (String) -> Unit,
