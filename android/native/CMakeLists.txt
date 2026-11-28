@@ -12,3 +12,5 @@ add_subdirectory(whisper.cpp)
 
 add_library(ara_voice SHARED ara_voice_jni.cpp)
 target_link_libraries(ara_voice PRIVATE whisper ggml log)
+# Item 23: 16 KB page-size alignment for the whisper voice library too.
+target_link_options(ara_voice PRIVATE "-Wl,-z,max-page-size=16384")
