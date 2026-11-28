@@ -30,7 +30,10 @@ jobs:
       - name: Test
         run: cargo test --workspace
       # Store spec A2: verify the published catalog signature when present.
+      # The job's default working-directory is core/, so anchor at the
+      # workspace root.
       - name: Manifest signature
+        working-directory: ${{ github.workspace }}
         run: scripts/verify_manifest_sig.sh
 
   android:
