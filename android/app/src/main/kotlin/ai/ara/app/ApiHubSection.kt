@@ -147,10 +147,11 @@ fun ApiHubSection(bridge: CoreBridge, strictOffline: Boolean) {
             }
 
             usage?.takeIf { it.length() > 0 }?.let { u ->
+                val lineFmt = stringResource(R.string.cloud_usage_line)
                 val lines = u.keys().asSequence().joinToString("\n") { id ->
                     val e = u.getJSONObject(id)
-                    stringResource(
-                        R.string.cloud_usage_line,
+                    String.format(
+                        lineFmt,
                         id,
                         e.getLong("requests"),
                         (e.getLong("chars_in") + e.getLong("chars_out")) / 4,
