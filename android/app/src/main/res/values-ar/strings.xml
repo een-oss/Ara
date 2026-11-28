@@ -81,6 +81,13 @@
     <string name="smarthome_connected_to">متصل بـ %1$s</string>
     <string name="smarthome_disconnect">قطع الاتصال</string>
     <string name="process_text_label">اسأل آرا</string>
+    <string name="voice_offline_blocked">الوضع دون اتصال مفعّل: نزّل حزمة الصوت من شاشة النماذج لاستخدام المايك دون إنترنت.</string>
+    <string name="voice_error_network">التعرّف على الصوت على هذا الهاتف يحتاج إنترنت والشبكة فشلت. حاول مرة أخرى أو ثبّت حزمة الصوت دون اتصال.</string>
+    <string name="voice_error_server">خدمة الكلام في الهاتف فشلت. حاول مرة أخرى أو ثبّت حزمة الصوت دون اتصال.</string>
+    <string name="voice_error_language">لغة الكلام هذه غير متوفرة في متعرّف الهاتف.</string>
+    <string name="voice_engine_ondevice">على الجهاز</string>
+    <string name="voice_engine_system">خدمة النظام</string>
+    <string name="voice_tts_language_missing">بيانات صوت هذه اللغة غير موجودة على الهاتف، لذا لا يمكن نطق الردود.</string>
     <string name="voice_input_label">تحدث</string>
     <string name="voice_listening">بسمعك…</string>
     <string name="voice_not_available">مفيش خدمة تعرّف على الصوت على الجهاز ده.</string>
@@ -302,4 +309,6 @@
     <string name="voice_lang_auto">تلقائي</string>
     <string name="store_install_pack">تثبيت الحزمة</string>
     <string name="store_pack_installed">الحزمة مثبَّتة</string>
+    <string name="voice_starting">جارٍ التشغيل…</string>
+    <string name="stop_speaking">إيقاف القراءة</string>
 </resources>

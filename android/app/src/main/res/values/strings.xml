@@ -79,6 +79,13 @@
     <string name="smarthome_connected_to">Connected to %1$s</string>
     <string name="smarthome_disconnect">Disconnect</string>
     <string name="process_text_label">Ask Ara</string>
+    <string name="voice_offline_blocked">Strict offline mode is on: download a voice pack from the Models screen to use the mic without the internet.</string>
+    <string name="voice_error_network">Voice recognition needs the internet on this phone and the network failed. Try again, or install the offline voice pack.</string>
+    <string name="voice_error_server">The phone's speech service failed. Try again, or install the offline voice pack.</string>
+    <string name="voice_error_language">This speech language is not available on the phone's recognizer.</string>
+    <string name="voice_engine_ondevice">on-device</string>
+    <string name="voice_engine_system">system service</string>
+    <string name="voice_tts_language_missing">This language's voice data is missing on the phone, so replies cannot be spoken.</string>
     <string name="voice_input_label">Voice input</string>
     <string name="voice_listening">Listening…</string>
     <string name="voice_not_available">No speech recognition service found on this device.</string>
@@ -300,4 +307,6 @@
     <string name="voice_lang_auto">Auto</string>
     <string name="store_install_pack">Install pack</string>
     <string name="store_pack_installed">Pack installed</string>
+    <string name="voice_starting">Starting…</string>
+    <string name="stop_speaking">Stop speaking</string>
 </resources>

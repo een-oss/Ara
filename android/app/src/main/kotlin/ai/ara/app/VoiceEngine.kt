@@ -85,6 +85,7 @@ class WhisperInput(private val context: Context) : MicInput {
         onPartial: (String) -> Unit,
         onFinal: (String) -> Unit,
         onError: (VoiceError) -> Unit,
+        onReady: () -> Unit,
     ) {
         stop()
         val pack = VoicePacks.installedPack(context)
@@ -105,6 +106,7 @@ class WhisperInput(private val context: Context) : MicInput {
             val buf = ShortArray(4096)
             try {
                 rec.startRecording()
+                main.post { onReady() }
                 while (recording) {
                     val n = rec.read(buf, 0, buf.size)
                     if (n > 0) for (i in 0 until n) samples.add(buf[i])

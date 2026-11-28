@@ -47,6 +47,17 @@ class ChatSession private constructor(private val app: Context) {
     val voiceInput = VoiceInput(app)
     val whisperInput = WhisperInput(app)
     val voiceOutput = VoiceOutput(app)
+    /** True while a spoken reply is playing (drives the stop-speaking control). */
+    var speaking by mutableStateOf(false)
+
+    init {
+        voiceOutput.onProblem = { problem ->
+            when (problem) {
+                SpeechProblem.LanguageMissing -> notice = app.getString(R.string.voice_tts_language_missing)
+            }
+        }
+        voiceOutput.speakingChanged = { isSpeaking -> speaking = isSpeaking }
+    }
 
     fun refreshLoaded(bridge: CoreBridge) {
         scope.launch { loaded = bridge.io { loadedModel() } }

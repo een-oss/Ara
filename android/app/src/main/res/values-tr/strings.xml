@@ -75,6 +75,13 @@
     <string name="smarthome_connected_to">%1$s bağlı</string>
     <string name="smarthome_disconnect">Bağlantıyı kes</string>
     <string name="process_text_label">Ara\u2019ya sor</string>
+    <string name="voice_offline_blocked">Sıkı çevrimdışı mod açık: mikrofonu internetsiz kullanmak için Modeller ekranından ses paketini indirin.</string>
+    <string name="voice_error_network">Bu telefonda ses tanıma internet gerektiriyor ve ağ başarısız oldu. Tekrar deneyin veya çevrimdışı ses paketini kurun.</string>
+    <string name="voice_error_server">Telefonun konuşma servisi başarısız oldu. Tekrar deneyin veya çevrimdışı ses paketini kurun.</string>
+    <string name="voice_error_language">Bu konuşma dili telefonun tanıyıcısında kullanılamıyor.</string>
+    <string name="voice_engine_ondevice">cihazda</string>
+    <string name="voice_engine_system">sistem servisi</string>
+    <string name="voice_tts_language_missing">Bu dilin ses verisi telefonda eksik, bu yüzden yanıtlar seslendirilemiyor.</string>
     <string name="voice_input_label">Sesli giriş</string>
     <string name="voice_listening">Dinleniyor…</string>
     <string name="voice_not_available">Bu cihazda konuşma tanıma hizmeti bulunamadı.</string>
@@ -292,4 +299,6 @@
     <string name="voice_lang_auto">Otomatik</string>
     <string name="store_install_pack">Paketi kur</string>
     <string name="store_pack_installed">Paket kurulu</string>
+    <string name="voice_starting">Başlatılıyor…</string>
+    <string name="stop_speaking">Okumayı durdur</string>
 </resources>

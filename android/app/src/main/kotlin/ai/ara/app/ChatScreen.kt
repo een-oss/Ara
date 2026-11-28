@@ -47,7 +47,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
 /**
@@ -76,12 +78,27 @@ fun ChatScreen(
     var listening by remember { mutableStateOf(false) }
     val voiceInput = session.voiceInput
     val whisperInput = session.whisperInput
+    // Whisper-pack availability is a disk lookup; resolve off the main thread.
+    var whisperReady by remember { mutableStateOf(false) }
+    var strictOffline by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        whisperReady = withContext(Dispatchers.IO) { whisperInput.isAvailable() }
+        strictOffline = runCatching { bridge.io { strictOffline() } }.getOrDefault(false)
+    }
+    // True from mic start until the engine reports it is actually listening (7g).
+    var hearingNow by remember { mutableStateOf(false) }
     val speechLanguageTag = voiceSpeechTag(ctx, arabic)
     val voiceInputLabel = stringResource(R.string.voice_input_label)
     val voiceListeningLabel = stringResource(R.string.voice_listening)
     val voiceNotAvailableMsg = stringResource(R.string.voice_not_available)
     val voiceNoPermissionMsg = stringResource(R.string.voice_no_permission)
     val voiceNoSpeechMsg = stringResource(R.string.voice_no_speech)
+    val voiceNetworkMsg = stringResource(R.string.voice_error_network)
+    val voiceServerMsg = stringResource(R.string.voice_error_server)
+    val voiceLanguageMsg = stringResource(R.string.voice_error_language)
+    val voiceOfflineBlockedMsg = stringResource(R.string.voice_offline_blocked)
+    val voiceOnDeviceLabel = stringResource(R.string.voice_engine_ondevice)
+    val voiceSystemLabel = stringResource(R.string.voice_engine_system)
     // Leaving the screen stops an in-progress listen (the engines themselves
     // stay alive in the session).
     DisposableEffect(Unit) {
@@ -91,23 +108,42 @@ fun ChatScreen(
         }
     }
     fun startListening() {
+        // 7f: recognized text is APPENDED to whatever the user already typed.
+        val base = session.input.trimEnd()
+        fun merged(recognized: String) = if (base.isEmpty()) recognized else "$base $recognized"
+        // Engine choice (7c): the whisper pack is fully on-device. Without it,
+        // and with strict offline mode ON, SpeechRecognizer (which may need
+        // the network) is refused and the user is pointed at the voice pack.
+        // See docs/VOICE_DESIGN.md for the honest split.
+        val mic: MicInput? = when {
+            whisperReady -> whisperInput
+            strictOffline -> null
+            else -> voiceInput
+        }
+        if (mic == null) {
+            session.notice = voiceOfflineBlockedMsg
+            return
+        }
         listening = true
-        // Offline whisper pack installed -> fully on-device recognition;
-        // otherwise Android's own SpeechRecognizer (device-provided, may
-        // need network) — honest split, see docs/VOICE_DESIGN.md.
-        val mic: MicInput = if (whisperInput.isAvailable()) whisperInput else voiceInput
+        hearingNow = false
         mic.start(
             speechLanguageTag,
-            onPartial = { session.input = it },
-            onFinal = { text -> session.input = text; listening = false },
+            onPartial = { session.input = merged(it) },
+            // 7f: an empty final result must not wipe what was typed before.
+            onFinal = { text -> if (text.isNotBlank()) session.input = merged(text); listening = false; hearingNow = false },
             onError = { err ->
                 listening = false
+                hearingNow = false
                 session.notice = when (err) {
                     VoiceError.NotAvailable -> voiceNotAvailableMsg
                     VoiceError.NoPermission -> voiceNoPermissionMsg
+                    VoiceError.Network -> voiceNetworkMsg
+                    VoiceError.Server -> voiceServerMsg
+                    VoiceError.LanguageUnsupported -> voiceLanguageMsg
                     VoiceError.NoSpeech, VoiceError.Other -> voiceNoSpeechMsg
                 }
             },
+            onReady = { hearingNow = true },
         )
     }
     val micPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -218,8 +254,38 @@ fun ChatScreen(
         Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
             OutlinedTextField(session.input, { session.input = it }, Modifier.weight(1f),
                 placeholder = { Text(stringResource(R.string.message_hint)) }, maxLines = 5)
-            TextButton(::onMicTap, Modifier.padding(start = 4.dp), enabled = session.cancel == null) {
-                Text(if (listening) voiceListeningLabel else voiceInputLabel)
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.padding(start = 4.dp),
+            ) {
+                TextButton(::onMicTap, enabled = session.cancel == null) {
+                    // 7g: while the engine is starting, say so instead of
+                    // claiming it is already listening.
+                    Text(
+                        when {
+                            !listening -> voiceInputLabel
+                            hearingNow -> voiceListeningLabel
+                            else -> stringResource(R.string.voice_starting)
+                        },
+                    )
+                }
+                // 7g: which engine will hear you - on-device or the device's
+                // (possibly networked) speech service.
+                Text(
+                    when {
+                        whisperReady -> voiceOnDeviceLabel
+                        voiceInput.onDeviceAvailable() -> voiceOnDeviceLabel
+                        else -> voiceSystemLabel
+                    },
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            // 7h: a visible stop control while a spoken reply plays.
+            if (session.speaking) {
+                TextButton({ session.voiceOutput.stop() }) {
+                    Text(stringResource(R.string.stop_speaking))
+                }
             }
             if (session.cancel != null) OutlinedButton({ session.cancel?.cancel() }, Modifier.padding(start = 8.dp)) {
                 Text(stringResource(R.string.stop))

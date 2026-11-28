@@ -75,6 +75,13 @@
     <string name="smarthome_connected_to">Conectado a %1$s</string>
     <string name="smarthome_disconnect">Desconectar</string>
     <string name="process_text_label">Preguntar a Ara</string>
+    <string name="voice_offline_blocked">El modo estricto sin conexión está activado: descarga un paquete de voz desde la pantalla Modelos para usar el micrófono sin internet.</string>
+    <string name="voice_error_network">El reconocimiento de voz en este teléfono necesita internet y la red falló. Inténtalo de nuevo o instala el paquete de voz sin conexión.</string>
+    <string name="voice_error_server">El servicio de voz del teléfono falló. Inténtalo de nuevo o instala el paquete de voz sin conexión.</string>
+    <string name="voice_error_language">Este idioma de voz no está disponible en el reconocedor del teléfono.</string>
+    <string name="voice_engine_ondevice">en el dispositivo</string>
+    <string name="voice_engine_system">servicio del sistema</string>
+    <string name="voice_tts_language_missing">Faltan los datos de voz de este idioma en el teléfono, así que no se pueden leer las respuestas en voz alta.</string>
     <string name="voice_input_label">Entrada de voz</string>
     <string name="voice_listening">Escuchando…</string>
     <string name="voice_not_available">No se encontró servicio de reconocimiento de voz en este dispositivo.</string>
@@ -292,4 +299,6 @@
     <string name="voice_lang_auto">Automático</string>
     <string name="store_install_pack">Instalar paquete</string>
     <string name="store_pack_installed">Paquete instalado</string>
+    <string name="voice_starting">Iniciando…</string>
+    <string name="stop_speaking">Dejar de leer</string>
 </resources>
