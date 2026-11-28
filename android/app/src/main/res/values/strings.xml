@@ -412,4 +412,10 @@
     <string name="hide">Hide</string>
     <string name="paste_from_clipboard">Paste from clipboard</string>
     <string name="store_activated_next">Activated. Now install the add-on pack file you received.</string>
+    <string name="search">Search</string>
+    <string name="store_my_addons">My add-ons</string>
+    <string name="store_activated_on">Activated on %1$s - lifetime</string>
+    <string name="store_expires_in">%1$d days left</string>
+    <string name="store_renew">Renew</string>
+    <string name="store_price_tier_note">Price for your region</string>
 </resources>

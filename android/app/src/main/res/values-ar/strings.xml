@@ -414,4 +414,10 @@
     <string name="hide">إخفاء</string>
     <string name="paste_from_clipboard">لصق من الحافظة</string>
     <string name="store_activated_next">تم التفعيل. ثبّت الآن ملف حزمة الإضافة الذي استلمته.</string>
+    <string name="search">بحث</string>
+    <string name="store_my_addons">إضافاتي</string>
+    <string name="store_activated_on">فُعّلت في %1$s - مدى الحياة</string>
+    <string name="store_expires_in">متبقٍ %1$d يوم</string>
+    <string name="store_renew">تجديد</string>
+    <string name="store_price_tier_note">سعر منطقتك</string>
 </resources>

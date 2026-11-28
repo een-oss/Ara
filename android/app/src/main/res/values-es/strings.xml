@@ -404,4 +404,10 @@
     <string name="hide">Ocultar</string>
     <string name="paste_from_clipboard">Pegar desde el portapapeles</string>
     <string name="store_activated_next">Activado. Ahora instala el archivo del paquete que recibiste.</string>
+    <string name="search">Buscar</string>
+    <string name="store_my_addons">Mis complementos</string>
+    <string name="store_activated_on">Activado el %1$s - de por vida</string>
+    <string name="store_expires_in">Quedan %1$d días</string>
+    <string name="store_renew">Renovar</string>
+    <string name="store_price_tier_note">Precio para tu región</string>
 </resources>

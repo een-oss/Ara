@@ -404,4 +404,10 @@
     <string name="hide">Gizle</string>
     <string name="paste_from_clipboard">Panodan yapıştır</string>
     <string name="store_activated_next">Etkinleştirildi. Şimdi aldığınız eklenti paketi dosyasını kurun.</string>
+    <string name="search">Ara</string>
+    <string name="store_my_addons">Eklentilerim</string>
+    <string name="store_activated_on">%1$s tarihinde etkinleştirildi - ömür boyu</string>
+    <string name="store_expires_in">%1$d gün kaldı</string>
+    <string name="store_renew">Yenile</string>
+    <string name="store_price_tier_note">Bölgeniz için fiyat</string>
 </resources>

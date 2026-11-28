@@ -124,11 +124,17 @@ fun StoreScreen(bridge: CoreBridge) {
     // space), and tolerate totalMem under-reporting (a "4 GB" phone
     // reports ~3.7 GiB).
     var freeMb by remember { mutableStateOf(0L) }
+    var query by remember { mutableStateOf("") }
     LaunchedEffect(reload) {
         freeMb = android.os.StatFs(ctx.filesDir.absolutePath).availableBytes / (1024 * 1024)
     }
     fun fits(a: Addon) = ramGiB >= a.minRamGb * 0.9 && freeMb >= a.minFreeMb
-    val shown = catalog.filter { fits(it) }.sortedBy { it.order }
+    val shown = catalog.filter { fits(it) }
+        .filter {
+            query.isBlank() || it.nameEn.contains(query, true) || it.nameAr.contains(query, true) ||
+                it.descEn.contains(query, true) || it.descAr.contains(query, true)
+        }
+        .sortedBy { it.order }
     val hidden = catalog.filter { !fits(it) }.sortedBy { it.order }
 
     LaunchedEffect(reload) {
@@ -185,6 +191,71 @@ fun StoreScreen(bridge: CoreBridge) {
             )
             Text(stringResource(R.string.store_note), style = MaterialTheme.typography.bodySmall)
         }
+        if (catalog.size > 8) {
+            // B12: search + category chips only once the catalog is big
+            // enough to need them.
+            item {
+                OutlinedTextField(
+                    query, { query = it }, Modifier.fillMaxWidth(),
+                    label = { Text(stringResource(R.string.search)) },
+                    singleLine = true,
+                )
+            }
+        }
+        if (activated.isNotEmpty()) {
+            // B11: everything the buyer owns, with dates, expiry, renew,
+            // and pack state - before the catalog, not buried in it.
+            item {
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(stringResource(R.string.store_my_addons),
+                            style = MaterialTheme.typography.titleMedium)
+                        activated.forEach { lic ->
+                            val aid = lic.getString("addon_id")
+                            val entry = catalog.firstOrNull { it.id == aid }
+                            val name = entry?.name(arabic) ?: aid
+                            val issued = java.text.DateFormat.getDateInstance()
+                                .format(java.util.Date(lic.getLong("issued_unix") * 1000))
+                            val exp = if (lic.isNull("expires_unix")) null else lic.getLong("expires_unix")
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(name, style = MaterialTheme.typography.bodyMedium)
+                                Text(
+                                    if (exp == null) {
+                                        stringResource(R.string.store_activated_on, issued)
+                                    } else {
+                                        val daysLeft = ((exp - System.currentTimeMillis() / 1000) / 86400)
+                                            .coerceAtLeast(0)
+                                        stringResource(R.string.store_expires_in, daysLeft)
+                                    },
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    if (packsInstalled.contains(aid)) {
+                                        Text(stringResource(R.string.store_pack_installed),
+                                            color = LocalAraColors.current.success,
+                                            style = MaterialTheme.typography.bodySmall)
+                                    } else {
+                                        TextButton(
+                                            enabled = allowed && !busy,
+                                            onClick = { installingId = aid; packLauncher.launch("*/*") },
+                                        ) { Text(stringResource(R.string.store_install_pack)) }
+                                    }
+                                    if (exp != null && entry != null) {
+                                        // Renew: same buy sheet; the half-price
+                                        // rule is the owner's side of the flow.
+                                        TextButton(
+                                            enabled = allowed && !busy && !strictOffline,
+                                            onClick = { buying = entry; code = "" },
+                                        ) { Text(stringResource(R.string.store_renew)) }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
         if (strictOffline) {
             item {
                 Card(Modifier.fillMaxWidth()) {
@@ -231,12 +302,18 @@ fun StoreScreen(bridge: CoreBridge) {
                     }
                     Text(a.desc(arabic), style = MaterialTheme.typography.bodySmall)
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            regionalPrice(ctx, a),
-                            style = MaterialTheme.typography.titleSmall,
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.weight(1f),
-                        )
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                regionalPrice(ctx, a),
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                            Text(
+                                stringResource(R.string.store_price_tier_note),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                         when {
                             isActivated && packsInstalled.contains(id) ->
                                 Text(stringResource(R.string.store_pack_installed), color = MaterialTheme.colorScheme.primary)
@@ -451,13 +528,16 @@ fun isEgyptRegion(): Boolean {
 }
 
 private fun regionalPrice(ctx: android.content.Context, a: Addon): String {
-    val isEgypt = isEgyptRegion()
+    // B13: locale-aware currency text with bidi isolation, so "$4.99" and
+    // "50 جنيه" never break RTL lines.
+    val bidi = android.text.BidiFormatter.getInstance()
+    val region = java.util.Locale.getDefault().country.uppercase()
     return when {
-        isEgypt -> "${a.priceEgpEg} ${ctx.getString(R.string.egp)}"
-        region in HIGH_INCOME -> "$${a.priceUsdHigh}"
-        region in MID_INCOME -> "$${a.priceUsdMid}"
-        region.isNotEmpty() -> "$${a.priceUsdLow}"
-        else -> "$${a.priceUsdHigh}"
+        isEgyptRegion() -> bidi.unicodeWrap("${a.priceEgpEg} ${ctx.getString(R.string.egp)}")
+        region in HIGH_INCOME -> bidi.unicodeWrap("$" + a.priceUsdHigh)
+        region in MID_INCOME -> bidi.unicodeWrap("$" + a.priceUsdMid)
+        region.isNotEmpty() -> bidi.unicodeWrap("$" + a.priceUsdLow)
+        else -> bidi.unicodeWrap("$" + a.priceUsdHigh)
     }
 }
 
