@@ -35,6 +35,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedButton
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -73,7 +74,19 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import java.util.Locale
+
+/** A startup failure as the error screen shows it: the technical message,
+ *  plus whether it is the recoverable Keystore-invalidation case
+ *  (code-review item 6b). */
+private data class StartupFailure(val message: String, val keyInvalidated: Boolean)
+
+private class StartupTimeoutException : Exception()
+
+/** Ceiling for opening the on-disk store before the error screen takes over
+ *  from the splash (code-review item 6d). */
+private const val STARTUP_TIMEOUT_MS = 10_000L
 
 class MainActivity : ComponentActivity() {
     /** Applies the in-app language choice before anything reads resources. */
@@ -103,12 +116,16 @@ class MainActivity : ComponentActivity() {
         // error screen shows this to the user along with a copy button —
         // the file is cleared once they tap "Try again" so the next launch
         // starts fresh rather than re-surfacing an old crash forever.
+        // A crash report from the PREVIOUS session no longer blocks startup
+        // (code-review item 6c): it shows as a dismissible banner inside the
+        // running app instead. Only a failure of THIS launch opens the error
+        // screen.
         val lastCrash = CrashReporter.read(this)
         setContent {
             var themeMode by remember { mutableStateOf(readThemeModePref(this@MainActivity)) }
             AraTheme(themeMode) {
                 var bridge by remember { mutableStateOf<CoreBridge?>(null) }
-                var startupError by remember { mutableStateOf<String?>(lastCrash) }
+                var startupFailure by remember { mutableStateOf<StartupFailure?>(null) }
                 var retry by remember { mutableIntStateOf(0) }
                 LaunchedEffect(retry) {
                     // Catching `Throwable`, not `Exception`: a native-library
@@ -120,22 +137,45 @@ class MainActivity : ComponentActivity() {
                     // leaving this coroutine's exception uncaught, which
                     // crashes the whole app with no on-screen explanation.
                     try {
-                        bridge = CoreBridge.getAsync(this@MainActivity)
+                        bridge = withTimeoutOrNull(STARTUP_TIMEOUT_MS) {
+                            CoreBridge.getAsync(this@MainActivity)
+                        } ?: throw StartupTimeoutException()
                     } catch (t: Throwable) {
-                        startupError = "${t::class.java.simpleName}: ${t.message ?: "unknown startup error"}"
+                        startupFailure = StartupFailure(
+                            if (t is StartupTimeoutException) {
+                                getString(R.string.startup_timeout)
+                            } else {
+                                "${t::class.java.simpleName}: ${t.message ?: "unknown startup error"}"
+                            },
+                            keyInvalidated = generateSequence(t as Throwable?) { it.cause }
+                                .any { it is ConversationKeyInvalidatedException },
+                        )
                     } finally {
                         coreReady = true
                     }
                 }
                 val b = bridge
-                val err = startupError
+                val err = startupFailure
                 when {
-                    err != null -> StartupErrorScreen(err) {
-                        CrashReporter.clear(this@MainActivity)
-                        startupError = null
-                        coreReady = false
-                        retry++
-                    }
+                    err != null -> StartupErrorScreen(
+                        err,
+                        onRetry = {
+                            startupFailure = null
+                            coreReady = false
+                            retry++
+                        },
+                        onStartFresh = {
+                            // Recovery for an invalidated Keystore key: drop
+                            // the now-unreadable wrapped key and the store it
+                            // encrypted (the user confirmed this wipes the old
+                            // conversations), then start over with a new key.
+                            KeyVault(this@MainActivity).remove(CoreBridge.DEK_ID)
+                            filesDir.resolve("ara").deleteRecursively()
+                            startupFailure = null
+                            coreReady = false
+                            retry++
+                        },
+                    )
                     b == null -> {
                         // Same brand background as the native splash so there is
                         // no visible seam while the store finishes opening.
@@ -150,6 +190,7 @@ class MainActivity : ComponentActivity() {
                     else -> AraApp(
                         b,
                         prefillText,
+                        crashReport = lastCrash,
                         themeMode = themeMode,
                         onThemeModeChange = {
                             themeMode = it
@@ -188,29 +229,69 @@ class MainActivity : ComponentActivity() {
     }
 
     @Composable
-    private fun StartupErrorScreen(error: String, onRetry: () -> Unit) {
+    private fun StartupErrorScreen(failure: StartupFailure, onRetry: () -> Unit, onStartFresh: () -> Unit) {
         val ctx = LocalContext.current
         val scroll = rememberScrollState()
-        Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Text(stringResource(R.string.startup_error_title), style = MaterialTheme.typography.titleMedium)
-                // Error body is scrollable + selectable so the user can copy
-                // a stack trace to send us — a crash report they cannot read
-                // is worth nothing to either side.
-                SelectionContainer(modifier = Modifier.verticalScroll(scroll)) {
-                    Text(error, style = MaterialTheme.typography.bodySmall)
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = {
-                        val clip = ctx.getSystemService(ClipboardManager::class.java)
-                        clip?.setPrimaryClip(ClipData.newPlainText("Ara crash", error))
-                    }) { Text(stringResource(R.string.copy)) }
-                    Button(onRetry) { Text(stringResource(R.string.startup_error_retry)) }
+        var showTrace by remember { mutableStateOf(false) }
+        var confirmFresh by remember { mutableStateOf(false) }
+        // Code-review item 6a: human message first, technical trace
+        // collapsible, and the action buttons pinned at the bottom so a long
+        // trace can never push them off-screen.
+        Column(
+            Modifier.fillMaxSize().statusBarsPadding().padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(
+                stringResource(if (failure.keyInvalidated) R.string.key_invalidated_title else R.string.startup_error_title),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            Text(
+                stringResource(if (failure.keyInvalidated) R.string.key_invalidated_body else R.string.startup_error_human),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            if (failure.keyInvalidated) {
+                Button(onClick = { confirmFresh = true }) { Text(stringResource(R.string.start_fresh)) }
+            }
+            TextButton(onClick = { showTrace = !showTrace }) {
+                Text(stringResource(R.string.startup_error_details))
+            }
+            if (showTrace) {
+                // weight(1f, fill = false): the trace takes at most the space
+                // left above the buttons; it scrolls and stays selectable
+                // (a report the user cannot read/copy helps nobody).
+                SelectionContainer(modifier = Modifier.weight(1f, fill = false).verticalScroll(scroll)) {
+                    Text(failure.message, style = MaterialTheme.typography.bodySmall)
                 }
             }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = {
+                    val clip = ctx.getSystemService(ClipboardManager::class.java)
+                    clip?.setPrimaryClip(ClipData.newPlainText("Ara crash", failure.message))
+                }) { Text(stringResource(R.string.copy)) }
+                OutlinedButton(onClick = {
+                    val send = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_TEXT, failure.message)
+                    }
+                    ctx.startActivity(Intent.createChooser(send, null))
+                }) { Text(stringResource(R.string.share)) }
+                Button(onRetry) { Text(stringResource(R.string.startup_error_retry)) }
+            }
+        }
+        if (confirmFresh) {
+            AlertDialog(
+                onDismissRequest = { confirmFresh = false },
+                title = { Text(stringResource(R.string.start_fresh)) },
+                text = { Text(stringResource(R.string.start_fresh_confirm)) },
+                confirmButton = {
+                    Button(onClick = { confirmFresh = false; onStartFresh() }) {
+                        Text(stringResource(R.string.start_fresh))
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { confirmFresh = false }) { Text(stringResource(R.string.cancel)) }
+                },
+            )
         }
     }
 
@@ -334,6 +415,7 @@ enum class Tab(val label: Int, val icon: Int) {
 private fun AraApp(
     bridge: CoreBridge,
     prefillText: String? = null,
+    crashReport: String? = null,
     themeMode: ThemeMode = ThemeMode.System,
     onThemeModeChange: (ThemeMode) -> Unit = {},
     languageLabel: String = "العربية",
@@ -398,8 +480,36 @@ private fun AraApp(
             },
         ) { pad ->
             Box(Modifier.fillMaxSize().padding(pad)) {
+                Column(Modifier.fillMaxSize()) {
+                // A crash from the PREVIOUS session is a dismissible banner
+                // (code-review item 6c), never a screen that blocks the app.
+                var crashBanner by remember { mutableStateOf(crashReport) }
+                crashBanner?.let { report ->
+                    fun dismissCrash() {
+                        CrashReporter.clear(ctx)
+                        crashBanner = null
+                    }
+                    Card(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)) {
+                        Column(Modifier.padding(horizontal = 14.dp, vertical = 6.dp)) {
+                            Text(
+                                stringResource(R.string.crash_banner_title),
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                TextButton(onClick = {
+                                    val clip = ctx.getSystemService(ClipboardManager::class.java)
+                                    clip?.setPrimaryClip(ClipData.newPlainText("Ara crash", report))
+                                    dismissCrash()
+                                }) { Text(stringResource(R.string.copy)) }
+                                TextButton(onClick = ::dismissCrash) { Text(stringResource(R.string.crash_banner_dismiss)) }
+                            }
+                        }
+                    }
+                }
                 AnimatedContent(
                     targetState = tab,
+                    modifier = Modifier.weight(1f),
                     transitionSpec = {
                         fadeIn(tween(tabTransitionMillis)) togetherWith fadeOut(tween(tabTransitionMillis))
                     },
@@ -429,6 +539,7 @@ private fun AraApp(
                             onThemeModeChange = onThemeModeChange,
                         )
                     }
+                }
                 }
             }
         }

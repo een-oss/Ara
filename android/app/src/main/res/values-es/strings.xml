@@ -211,6 +211,16 @@
     <string name="privacy_log_outcome_run_service">se ejecutó en Ara</string>
     <string name="privacy_log_outcome_denied">denegado</string>
     <string name="security_evidence">Evidencia: %1$s</string>
+    <string name="startup_error_human">Algo salió mal al iniciar. Los detalles técnicos de abajo pueden ayudar si los envías a soporte.</string>
+    <string name="startup_error_details">Detalles técnicos</string>
+    <string name="startup_timeout">El inicio tardó demasiado. El almacenamiento puede estar ocupado o la memoria muy baja - inténtalo de nuevo.</string>
+    <string name="share">Compartir</string>
+    <string name="crash_banner_title">La sesión anterior falló</string>
+    <string name="crash_banner_dismiss">Descartar</string>
+    <string name="key_invalidated_title">Las conversaciones están bloqueadas</string>
+    <string name="key_invalidated_body">La clave que cifra tus conversaciones ya no es válida en este dispositivo (puede ocurrir tras cambiar el bloqueo de pantalla). Las conversaciones antiguas no se pueden recuperar. Puedes empezar de cero: se borrarán las conversaciones antiguas ilegibles.</string>
+    <string name="start_fresh">Empezar de cero (borra las conversaciones antiguas)</string>
+    <string name="start_fresh_confirm">Esto borra permanentemente todas las conversaciones guardadas en este dispositivo. ¿Continuar?</string>
     <string name="startup_error_title">Ara no pudo iniciarse</string>
     <string name="startup_error_retry">Reintentar</string>
     <string name="copy">Copiar</string>

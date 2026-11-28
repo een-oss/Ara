@@ -220,6 +220,16 @@
     <string name="privacy_log_outcome_run_service">اتنفذ جوه آرا</string>
     <string name="privacy_log_outcome_denied">اترفض</string>
     <string name="security_evidence">الدليل: %1$s</string>
+    <string name="startup_error_human">حدث خطأ أثناء البدء. التفاصيل التقنية بالأسفل قد تساعد إذا أرسلتها إلى الدعم.</string>
+    <string name="startup_error_details">التفاصيل التقنية</string>
+    <string name="startup_timeout">استغرق البدء وقتًا طويلًا. قد تكون الذاكرة مشغولة أو الهاتف شبه ممتلئ - حاول مرة أخرى.</string>
+    <string name="share">مشاركة</string>
+    <string name="crash_banner_title">توقف التطبيق في الجلسة السابقة</string>
+    <string name="crash_banner_dismiss">تجاهل</string>
+    <string name="key_invalidated_title">المحادثات مقفلة</string>
+    <string name="key_invalidated_body">مفتاح تشفير محادثاتك لم يعد صالحًا على هذا الجهاز (قد يحدث هذا بعد تغيير قفل الشاشة). لا يمكن استرجاع المحادثات القديمة. يمكنك البدء من جديد - سيؤدي هذا إلى حذف المحادثات القديمة غير القابلة للقراءة.</string>
+    <string name="start_fresh">البدء من جديد (حذف المحادثات القديمة)</string>
+    <string name="start_fresh_confirm">سيؤدي هذا إلى حذف جميع المحادثات المحفوظة على هذا الجهاز نهائيًا. هل تريد المتابعة؟</string>
     <string name="startup_error_title">آرا معرفتش تبدأ</string>
     <string name="startup_error_retry">جرّب تاني</string>
     <string name="copy">نسخ</string>

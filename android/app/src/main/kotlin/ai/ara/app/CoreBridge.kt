@@ -24,6 +24,11 @@ import uniffi.ara_ffi.TextListener
  * off the main thread. All decisions (model fit, tool policy, context) are
  * made in Rust; this class only adapts types.
  */
+/** Thrown when the wrapped conversation key exists but the Android Keystore
+ *  key protecting it was invalidated - the startup screen recognizes this
+ *  type and offers the "start fresh" recovery path (code-review item 6b). */
+class ConversationKeyInvalidatedException(message: String) : Exception(message)
+
 @SuppressLint("StaticFieldLeak") // the singleton only ever holds applicationContext (below), never an Activity
 class CoreBridge private constructor(private val context: Context) {
 
@@ -46,10 +51,18 @@ class CoreBridge private constructor(private val context: Context) {
     private fun conversationKey(context: Context): ByteArray {
         val vault = KeyVault(context)
         vault.get(DEK_ID)?.let { return Base64.decode(it, Base64.NO_WRAP) }
-        check(!vault.has(DEK_ID)) {
-            "The conversation encryption key is stored but can no longer be decrypted " +
-                "(the Android Keystore key was invalidated). Existing conversations cannot " +
-                "be recovered without it; refusing to silently start over with a new key."
+        if (vault.has(DEK_ID)) {
+            // The wrapped key exists but can no longer be decrypted (Keystore
+            // key invalidated, e.g. after a device lock change). Fail loudly
+            // with a dedicated type so the startup screen can offer its
+            // recovery path (code-review item 6b) - silently generating a
+            // fresh key would make every existing conversation permanently
+            // unreadable while the app looked merely "empty".
+            throw ConversationKeyInvalidatedException(
+                "The conversation encryption key is stored but can no longer be decrypted " +
+                    "(the Android Keystore key was invalidated). Existing conversations cannot " +
+                    "be recovered without it; refusing to silently start over with a new key.",
+            )
         }
         val dek = ByteArray(32)
         SecureRandom().nextBytes(dek)
@@ -58,7 +71,7 @@ class CoreBridge private constructor(private val context: Context) {
     }
 
     companion object {
-        private const val DEK_ID = "conversation_dek"
+        internal const val DEK_ID = "conversation_dek"
         @Volatile private var instance: CoreBridge? = null
         fun get(context: Context): CoreBridge =
             instance ?: synchronized(this) {

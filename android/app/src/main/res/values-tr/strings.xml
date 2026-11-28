@@ -211,6 +211,16 @@
     <string name="privacy_log_outcome_run_service">Ara\u2019da çalıştı</string>
     <string name="privacy_log_outcome_denied">reddedildi</string>
     <string name="security_evidence">Kanıt: %1$s</string>
+    <string name="startup_error_human">Başlatılırken bir sorun oluştu. Aşağıdaki teknik ayrıntılar desteğe gönderirseniz yardımcı olabilir.</string>
+    <string name="startup_error_details">Teknik ayrıntılar</string>
+    <string name="startup_timeout">Başlatma çok uzun sürdü. Depolama meşgul veya bellek çok düşük olabilir - tekrar deneyin.</string>
+    <string name="share">Paylaş</string>
+    <string name="crash_banner_title">Önceki oturum çöktü</string>
+    <string name="crash_banner_dismiss">Kapat</string>
+    <string name="key_invalidated_title">Sohbetler kilitli</string>
+    <string name="key_invalidated_body">Sohbetlerinizi şifreleyen anahtar bu cihazda artık geçerli değil (ekran kilidini değiştirdikten sonra olabilir). Eski sohbetler kurtarılamaz. Sıfırdan başlayabilirsiniz - bu, okunamayan eski sohbetleri siler.</string>
+    <string name="start_fresh">Sıfırdan başla (eski sohbetleri siler)</string>
+    <string name="start_fresh_confirm">Bu, cihazdaki tüm kayıtlı sohbetleri kalıcı olarak siler. Devam edilsin mi?</string>
     <string name="startup_error_title">Ara başlatılamadı</string>
     <string name="startup_error_retry">Tekrar dene</string>
     <string name="copy">Kopyala</string>

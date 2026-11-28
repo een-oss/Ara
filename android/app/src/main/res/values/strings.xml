@@ -218,6 +218,16 @@
     <string name="privacy_log_outcome_run_service">ran in Ara</string>
     <string name="privacy_log_outcome_denied">denied</string>
     <string name="security_evidence">Evidence: %1$s</string>
+    <string name="startup_error_human">Something went wrong while starting. The technical details below can help if you send them to support.</string>
+    <string name="startup_error_details">Technical details</string>
+    <string name="startup_timeout">Starting took too long. Storage may be busy or the phone is very low on memory - try again.</string>
+    <string name="share">Share</string>
+    <string name="crash_banner_title">The last session crashed</string>
+    <string name="crash_banner_dismiss">Dismiss</string>
+    <string name="key_invalidated_title">Conversations are locked</string>
+    <string name="key_invalidated_body">The key that encrypts your conversations is no longer valid on this device (this can happen after changing the screen lock). Old conversations cannot be recovered. You can start fresh - this deletes the old, unreadable conversations.</string>
+    <string name="start_fresh">Start fresh (deletes old conversations)</string>
+    <string name="start_fresh_confirm">This permanently deletes all saved conversations on this device. Continue?</string>
     <string name="startup_error_title">Ara couldn\'t start</string>
     <string name="startup_error_retry">Try again</string>
     <string name="copy">Copy</string>
