@@ -32,6 +32,9 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.border
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -245,6 +248,23 @@ fun ChatScreen(
                         selected = session.persona == p.getString("id"),
                         onClick = { session.persona = p.getString("id") },
                         label = { Text(p.getString(if (arabic) "name_ar" else "name_en")) },
+                    )
+                }
+            }
+        }
+
+        // Theme spec C14: with a model loaded and no conversation yet, a
+        // welcome line and three suggestions that FILL the input (the user
+        // still reviews and sends - nothing sends itself).
+        if (emptyChat && session.loaded != null && !imeVisible) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.welcome_prompt),
+                    style = MaterialTheme.typography.titleMedium)
+                listOf(R.string.suggestion_1, R.string.suggestion_2, R.string.suggestion_3).forEach { sgs ->
+                    androidx.compose.material3.AssistChip(
+                        onClick = { session.input = ctx.getString(sgs) },
+                        label = { Text(stringResource(sgs)) },
                     )
                 }
             }
@@ -587,15 +607,34 @@ private fun BubbleView(
 
     Column(modifier.fillMaxWidth(), horizontalAlignment = if (b.fromUser) Alignment.End else Alignment.Start) {
         Box {
+            // Theme spec C12: user bubble = primaryContainer with a smaller
+            // corner on the sender side; assistant bubble = neutral with a
+            // 1dp outlineVariant border. Width: min(80%, 560dp) so long
+            // replies use the screen instead of a fixed 320dp strip.
+            val bubbleShape = RoundedCornerShape(
+                topStart = 14.dp, topEnd = 14.dp,
+                bottomStart = if (b.fromUser) 14.dp else 4.dp,
+                bottomEnd = if (b.fromUser) 4.dp else 14.dp,
+            )
             SelectionContainer {
                 Column(
                     Modifier
-                        .widthIn(max = 320.dp)
+                        .fillMaxWidth(0.8f)
+                        .widthIn(max = 560.dp)
                         .background(
                             if (b.fromUser) MaterialTheme.colorScheme.primaryContainer
                             else MaterialTheme.colorScheme.surfaceVariant,
-                            RoundedCornerShape(14.dp))
-                        .padding(10.dp),
+                            bubbleShape)
+                        .then(
+                            if (b.fromUser) Modifier
+                            else Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, bubbleShape),
+                        )
+                        .padding(10.dp)
+                        .semantics(mergeDescendants = true) {
+                            contentDescription =
+                                ctx.getString(if (b.fromUser) R.string.bubble_you_said else R.string.bubble_ara_said) +
+                                    ": " + b.text
+                        },
                 ) { MarkdownText(b.text) }
             }
             if (!streaming) {

@@ -382,4 +382,10 @@
     <string name="wipe_done_restart">Todos los datos borrados. Reinicia la app.</string>
     <string name="dynamic_color_title">Colores del sistema</string>
     <string name="dynamic_color_note">Usa los colores de tu fondo de pantalla en lugar de la paleta de Ara.</string>
+    <string name="bubble_you_said">Dijiste</string>
+    <string name="bubble_ara_said">Ara dijo</string>
+    <string name="welcome_prompt">¿En qué puedo ayudarte?</string>
+    <string name="suggestion_1">Resume un texto para mí</string>
+    <string name="suggestion_2">Ayúdame a escribir una carta oficial</string>
+    <string name="suggestion_3">Explica un tema de forma sencilla</string>
 </resources>

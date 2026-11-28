@@ -390,4 +390,10 @@
     <string name="wipe_done_restart">All data deleted. Restart the app.</string>
     <string name="dynamic_color_title">Match system colors</string>
     <string name="dynamic_color_note">Use colors from your wallpaper instead of the Ara brand palette.</string>
+    <string name="bubble_you_said">You said</string>
+    <string name="bubble_ara_said">Ara said</string>
+    <string name="welcome_prompt">What can I help you with?</string>
+    <string name="suggestion_1">Summarize a text for me</string>
+    <string name="suggestion_2">Help me write an official letter</string>
+    <string name="suggestion_3">Explain a topic simply</string>
 </resources>

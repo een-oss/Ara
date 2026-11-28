@@ -1,5 +1,9 @@
 package ai.ara.app
 
+import androidx.compose.ui.res.stringResource
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -119,16 +123,41 @@ fun MarkdownText(text: String, modifier: Modifier = Modifier) {
     Column(modifier) {
         parseMarkdown(text).forEach { block ->
             when (block) {
-                is MdBlock.Code -> Text(
-                    block.text,
-                    fontFamily = FontFamily.Monospace,
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 4.dp)
-                        .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(8.dp))
-                        .padding(8.dp),
-                )
+                is MdBlock.Code -> {
+                    // C13: monospace, neutral container, horizontal scroll
+                    // for long lines, and a copy button per block.
+                    val ctx = androidx.compose.ui.platform.LocalContext.current
+                    Column(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 4.dp)
+                            .background(MaterialTheme.colorScheme.surfaceContainer, RoundedCornerShape(8.dp))
+                            .padding(8.dp),
+                    ) {
+                        Row(
+                            Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()),
+                        ) {
+                            Text(
+                                block.text,
+                                fontFamily = FontFamily.Monospace,
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
+                        Text(
+                            stringResource(R.string.copy),
+                            color = MaterialTheme.colorScheme.primary,
+                            style = MaterialTheme.typography.labelSmall,
+                            modifier = Modifier
+                                .align(androidx.compose.ui.Alignment.End)
+                                .clickable {
+                                    ctx.getSystemService(android.content.ClipboardManager::class.java)
+                                        ?.setPrimaryClip(
+                                            android.content.ClipData.newPlainText("Ara", block.text))
+                                }
+                                .padding(4.dp),
+                        )
+                    }
+                }
                 is MdBlock.Paragraph -> {
                     val codeBg = MaterialTheme.colorScheme.surface
                     val annotated = buildAnnotatedString {

@@ -382,4 +382,10 @@
     <string name="wipe_done_restart">Tüm veriler silindi. Uygulamayı yeniden başlatın.</string>
     <string name="dynamic_color_title">Sistem renklerine uy</string>
     <string name="dynamic_color_note">Ara marka paleti yerine duvar kağıdınızın renklerini kullanın.</string>
+    <string name="bubble_you_said">Siz dediniz</string>
+    <string name="bubble_ara_said">Ara dedi</string>
+    <string name="welcome_prompt">Size nasıl yardımcı olabilirim?</string>
+    <string name="suggestion_1">Benim için bir metni özetle</string>
+    <string name="suggestion_2">Resmi bir mektup yazmama yardım et</string>
+    <string name="suggestion_3">Bir konuyu basitçe açıkla</string>
 </resources>
