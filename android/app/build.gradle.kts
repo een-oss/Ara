@@ -83,8 +83,13 @@ android {
         // Bundled add-on catalog (see bundleAddonsManifest below).
         assets.srcDir(layout.buildDirectory.dir("bundledAssets").get().asFile.path)
     }
-    testOptions.unitTests.all {
-        it.systemProperty("jna.library.path", rustHostLib.get().asFile.path)
+    testOptions {
+        unitTests.all {
+            it.systemProperty("jna.library.path", rustHostLib.get().asFile.path)
+        }
+        // Parsers log skipped bad input via android.util.Log; off-device
+        // those calls are unmocked and would throw. Return defaults.
+        unitTests.isReturnDefaultValues = true
     }
 }
 
