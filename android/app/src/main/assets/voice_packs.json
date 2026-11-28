@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "engine": "whisper.cpp",
+  "engine_license": "MIT",
+  "packs": [
+    {
+      "id": "whisper-base-q5_1",
+      "display_name": "صوت عالي الجودة",
+      "display_name_en": "High-quality voice",
+      "tier": "quality",
+      "model_file": "ggml-base-q5_1.bin",
+      "file_size_bytes": 59707625,
+      "sha256": "422f1ae452ade6f30a004d7e5c6a43195e4433bc370bf23fac9cc591f01a8898",
+      "source_url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base-q5_1.bin",
+      "license": "MIT",
+      "languages": ["ar", "en", "tr", "es", "auto"],
+      "recommended": true,
+      "min_free_ram_bytes": 805306368
+    },
+    {
+      "id": "whisper-tiny-q5_1",
+      "display_name": "صوت خفيف (للأجهزة الضعيفة)",
+      "display_name_en": "Light voice (weaker devices)",
+      "tier": "light",
+      "model_file": "ggml-tiny-q5_1.bin",
+      "file_size_bytes": 32152673,
+      "sha256": "818710568da3ca15689e31a743197b520007872ff9576237bda97bd1b469c3d7",
+      "source_url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-tiny-q5_1.bin",
+      "license": "MIT",
+      "languages": ["ar", "en", "tr", "es", "auto"],
+      "recommended": false,
+      "min_free_ram_bytes": 402653184
+    }
+  ]
+}
