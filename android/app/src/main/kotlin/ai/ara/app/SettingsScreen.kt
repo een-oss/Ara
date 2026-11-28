@@ -183,6 +183,13 @@ fun SettingsScreen(
                 }
             }
         }
+        item {
+            var showTerms by remember { mutableStateOf(false) }
+            androidx.compose.material3.TextButton(onClick = { showTerms = true }) {
+                Text(stringResource(R.string.terms_link), style = MaterialTheme.typography.bodySmall)
+            }
+            if (showTerms) TermsDialog { showTerms = false }
+        }
         item { Text("", Modifier.padding(bottom = 24.dp)) }
     }
 }

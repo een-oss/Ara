@@ -234,4 +234,24 @@
     <string name="switch_language">Switch language</string>
     <string name="toggle_dark_mode">Toggle dark mode</string>
     <string name="brand_name">ARA AI</string>
+    <string name="terms_link">Terms &amp; Conditions</string>
+    <string name="terms_title">Terms &amp; Conditions</string>
+    <string name="terms_s1_title">1. What ARA is</string>
+    <string name="terms_s1_body">ARA is an AI assistant that runs on your phone. Its answers may be wrong, incomplete or outdated, and are no substitute for your own judgment or for checking sources. Do not rely on any answer for an important decision without verifying it.</string>
+    <string name="terms_s2_title">2. Your privacy</string>
+    <string name="terms_s2_body">Your conversations, files and the app\u2019s memory are stored encrypted on your device and are never sent to any server of ours. If you choose a cloud AI provider in Settings, you explicitly consent to sending that conversation\u2019s data to it, and you can revoke that any time by deleting the provider. Your keys and codes are stored encrypted inside Android on your device only.</string>
+    <string name="terms_s3_title">3. Not professional advice</string>
+    <string name="terms_s3_body">Specialist roles (legal, Sharia, medical and others) provide general information to help understanding only. They are not legal advice, not a fatwa, not a medical diagnosis and not financial advice. Consult a licensed professional for health, legal, religious or financial decisions.</string>
+    <string name="terms_s4_title">4. Paid add-ons and licensing</string>
+    <string name="terms_s4_body">Some add-ons are paid. Payment is a direct transfer to the owner\u2019s wallet (Vodafone Cash or Etisalat Cash) or via Binance Pay, and after manual confirmation you receive an activation code bound to your device alone. Roles and fixed packs are a permanent purchase for your device. Continuously updated knowledge packs are licensed for one year, then renewed at half price; an installed pack keeps working after expiry but without updates. Prices vary by your device\u2019s country and may change for new buyers, never retroactively for existing ones. An add-on is licensed for your personal use on the activated device only; reselling it or sharing its code or packs is not allowed.</string>
+    <string name="terms_s5_title">5. Refunds</string>
+    <string name="terms_s5_body">Because an add-on is a digital product that works offline the moment it is activated, its price cannot be refunded once the activation code is issued. The only exception: a proven technical fault that made activation permanently impossible, reviewed case by case with the transfer receipt.</string>
+    <string name="terms_s6_title">6. No warranty</string>
+    <string name="terms_s6_body">The app is provided as is. We work to keep it stable and accurate, but we do not warrant that it is error-free or that it will keep working on every device, and we are not liable for any loss arising from its use or from decisions based on its answers.</string>
+    <string name="terms_s7_title">7. Your use is your responsibility</string>
+    <string name="terms_s7_body">You are responsible for how you use the app and for the content you give it. Using it for anything unlawful or harmful to others is prohibited. The app is intended for users over 13.</string>
+    <string name="terms_s8_title">8. Changes to these terms</string>
+    <string name="terms_s8_body">These terms may be updated as the app evolves, and the latest text always appears on this page. Continuing to use the app after an update means accepting the new text. These terms are governed by the laws of the Arab Republic of Egypt.</string>
+    <string name="terms_s9_title">9. Contact</string>
+    <string name="terms_s9_body">For any question or refund request: via the project page on GitHub (een-oss/Ara), or the contact channel the owner announces inside the app.</string>
 </resources>
