@@ -329,4 +329,19 @@ mod tests {
         assert!(parse_role_pack(&STUDY_PACK.replace("\"schema_version\": 1", "\"schema_version\": 9")).is_err());
         assert!(parse_role_pack("not json").is_err());
     }
+
+    #[test]
+    fn all_shipped_role_packs_parse() {
+        for (file, persona_id) in [
+            (include_str!("../../../../addons/packs/study-assistant.json"), "study_assistant"),
+            (include_str!("../../../../addons/packs/arabic-proofreader.json"), "arabic_proofreader"),
+            (include_str!("../../../../addons/packs/formal-writer.json"), "formal_writer"),
+            (include_str!("../../../../addons/packs/marketing-suite.json"), "marketing_suite"),
+        ] {
+            let ps = parse_role_pack(file).expect("shipped pack parses");
+            assert_eq!(ps.len(), 1);
+            assert_eq!(ps[0].id, persona_id);
+            assert!(!ps[0].instructions.is_empty());
+        }
+    }
 }
