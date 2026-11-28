@@ -412,4 +412,6 @@
     <string name="store_install_cd">Instalar el paquete %s</string>
     <string name="store_order_coming_soon">Los pedidos se abrirán pronto. Cuando lo hagan, el botón de pedido aparecerá aquí con el contacto oficial del propietario, a través del catálogo verificado, nunca con un enlace cualquiera.</string>
     <string name="models_cloud_section">Modelos en la nube (API Hub)</string>
+    <string name="model_picker_device">En este dispositivo</string>
+    <string name="model_picker_connect">Conectar API…</string>
 </resources>

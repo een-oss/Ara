@@ -395,16 +395,10 @@ private fun AraApp(
             tab = if (currentTab in Tab.secondary) Tab.More.ordinal else Tab.Chat.ordinal
         }
         var showHistory by remember { mutableStateOf(false) }
-        var showModelSheet by remember { mutableStateOf(false) }
         val wideNav = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600
         Scaffold(
             topBar = {
-                val session = ChatSession.get(ctx)
-                val loaded = session.loaded
                 AraTopBar(
-                    statusLabel = loaded?.removePrefix("cloud:") ?: stringResource(R.string.no_model_loaded),
-                    statusIsCloud = loaded?.startsWith("cloud:") == true,
-                    onStatusClick = { showModelSheet = true },
                     onHistory = { showHistory = true },
                     onSettings = { tab = Tab.Settings.ordinal },
                 )
@@ -489,6 +483,8 @@ private fun AraApp(
                         Tab.Chat -> ChatScreen(
                             bridge,
                             onNeedModel = { tab = Tab.Models.ordinal },
+                            onMoreModels = { tab = Tab.Models.ordinal },
+                            onConnectApi = { tab = Tab.Settings.ordinal },
                             prefillText = prefillText,
                             prefillNonce = prefillNonce,
                             onPrefillConsumed = onPrefillConsumed,
@@ -530,16 +526,6 @@ private fun AraApp(
                 },
             )
         }
-        if (showModelSheet) {
-            ModelStatusSheet(
-                bridge,
-                onDismiss = { showModelSheet = false },
-                onMoreModels = {
-                    showModelSheet = false
-                    tab = Tab.Models.ordinal
-                },
-            )
-        }
     }
 }
 
@@ -573,9 +559,6 @@ private fun BrandMark() {
  *  drawer). */
 @Composable
 private fun AraTopBar(
-    statusLabel: String,
-    statusIsCloud: Boolean,
-    onStatusClick: () -> Unit,
     onHistory: () -> Unit,
     onSettings: () -> Unit,
 ) {
@@ -600,30 +583,6 @@ private fun AraTopBar(
                 color = MaterialTheme.colorScheme.onBackground,
             )
             Spacer(Modifier.weight(1f))
-            Row(
-                Modifier
-                    .clip(RoundedCornerShape(50))
-                    .background(MaterialTheme.colorScheme.surfaceVariant)
-                    .clickable(onClick = onStatusClick)
-                    .padding(horizontal = 10.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(
-                    painterResource(if (statusIsCloud) R.drawable.ic_cloud else R.drawable.ic_smartphone),
-                    contentDescription = null,
-                    modifier = Modifier.size(16.dp),
-                    tint = if (statusIsCloud) MaterialTheme.colorScheme.tertiary
-                        else MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Spacer(Modifier.width(6.dp))
-                Text(
-                    statusLabel,
-                    style = MaterialTheme.typography.labelMedium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.widthIn(max = 140.dp),
-                )
-            }
             IconButton(onClick = onHistory) {
                 Icon(
                     painterResource(R.drawable.ic_history),

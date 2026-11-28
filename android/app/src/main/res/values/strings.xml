@@ -420,4 +420,6 @@
     <string name="store_install_cd">Install the %s pack</string>
     <string name="store_order_coming_soon">Ordering opens soon. When it does, the order button will appear here with the owner\'s official contact - delivered through the verified catalog, never a random link.</string>
     <string name="models_cloud_section">Cloud models (API Hub)</string>
+    <string name="model_picker_device">On this device</string>
+    <string name="model_picker_connect">Connect API…</string>
 </resources>

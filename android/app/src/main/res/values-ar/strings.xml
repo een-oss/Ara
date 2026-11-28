@@ -422,4 +422,6 @@
     <string name="store_install_cd">تثبيت حزمة %s</string>
     <string name="store_order_coming_soon">الطلب يفتح قريبًا. عندها سيظهر زر الطلب هنا بجهة التواصل الرسمية للمالك - عبر الكتالوج الموثّق، لا عبر رابط عشوائي.</string>
     <string name="models_cloud_section">نماذج سحابية (مركز API)</string>
+    <string name="model_picker_device">على الجهاز</string>
+    <string name="model_picker_connect">ربط API…</string>
 </resources>

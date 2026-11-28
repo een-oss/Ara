@@ -91,6 +91,8 @@ import org.json.JSONObject
 fun ChatScreen(
     bridge: CoreBridge,
     onNeedModel: () -> Unit,
+    onMoreModels: () -> Unit = {},
+    onConnectApi: () -> Unit = {},
     prefillText: String? = null,
     prefillNonce: Int = 0,
     onPrefillConsumed: () -> Unit = {},
@@ -496,6 +498,11 @@ fun ChatScreen(
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+        }
+        // Owner request (2026-11-28): pick the model right here - a
+        // compact chip on the input bar opening the local + API dropdown.
+        Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.sm)) {
+            ModelPickerMenu(bridge, onMoreModels, onConnectApi)
         }
         Row(
             Modifier.fillMaxWidth().padding(horizontal = Spacing.md, vertical = Spacing.sm),
