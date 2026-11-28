@@ -360,18 +360,38 @@ fun ChatScreen(
             }
         }
 
-        AnimatedVisibility(session.pending != null, enter = fadeIn(tween(motionMillis())), exit = fadeOut(tween(motionMillis()))) {
-            val p = session.pending
-            if (p != null) Card(
+        // Item 14: the confirmation card is visually DISTINCT (error
+        // container + warning icon, not a primary-tinted tertiary card),
+        // and after Approve it shows the action's result until dismissed.
+        AnimatedVisibility(session.pending != null || session.lastConfirmResult != null,
+            enter = fadeIn(tween(motionMillis())), exit = fadeOut(tween(motionMillis()))) {
+            Card(
                 Modifier.fillMaxWidth().padding(12.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.errorContainer,
+                    contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                ),
             ) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(stringResource(R.string.confirm_title), style = MaterialTheme.typography.titleSmall)
-                    Text(p.getString("summary"))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button({ session.confirm(bridge, true) }) { Text(stringResource(R.string.approve)) }
-                        OutlinedButton({ session.pending = null }) { Text(stringResource(R.string.decline)) }
+                    val p = session.pending
+                    if (p != null) {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(painterResource(R.drawable.ic_warning), contentDescription = null)
+                            Text(stringResource(R.string.confirm_title), style = MaterialTheme.typography.titleSmall)
+                        }
+                        Text(p.getString("summary"))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button({ session.confirm(bridge, true) }) { Text(stringResource(R.string.approve)) }
+                            OutlinedButton({ session.pending = null }) { Text(stringResource(R.string.decline)) }
+                        }
+                    } else {
+                        Text(session.lastConfirmResult.orEmpty())
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            TextButton({ session.lastConfirmResult = null }) { Text(stringResource(R.string.close)) }
+                        }
                     }
                 }
             }

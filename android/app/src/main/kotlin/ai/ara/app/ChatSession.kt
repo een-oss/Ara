@@ -36,6 +36,9 @@ class ChatSession private constructor(private val app: Context) {
     var cancel by mutableStateOf<CancelHandle?>(null)
     var input by mutableStateOf("")
     var pending by mutableStateOf<JSONObject?>(null)
+    /** The outcome of the last approved action, shown on the confirmation
+     *  card until dismissed (code-review item 14). */
+    var lastConfirmResult by mutableStateOf<String?>(null)
     var notice by mutableStateOf<String?>(null)
     var loaded by mutableStateOf<String?>(null)
     var persona by mutableStateOf("general")
@@ -171,15 +174,20 @@ class ChatSession private constructor(private val app: Context) {
         scope.launch {
             try {
                 val d = JSONObject(bridge.io { confirmAction(call, true) })
-                if (d.getString("outcome") == "run_on_host") {
-                    val c = d.getJSONObject("call")
-                    notice = HostActions.run(app, c.getString("tool"), c.getJSONObject("arguments"))
-                } else if (d.getString("outcome") == "denied") {
-                    notice = d.optString("reason")
+                // Item 14: the result stays visible on the card, not only
+                // in the transient notice line.
+                lastConfirmResult = when (d.getString("outcome")) {
+                    "run_on_host" -> {
+                        val c = d.getJSONObject("call")
+                        HostActions.run(app, c.getString("tool"), c.getJSONObject("arguments"))
+                            ?: app.getString(R.string.action_done)
+                    }
+                    "denied" -> d.optString("reason")
+                    else -> d.getString("outcome")
                 }
             } catch (e: Exception) {
                 e.rethrowIfCancellation()
-                notice = e.message
+                lastConfirmResult = e.message
             }
         }
     }

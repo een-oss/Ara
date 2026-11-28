@@ -340,4 +340,5 @@
     <string name="no_models_installed">لا توجد نماذج مثبتة بعد.</string>
     <string name="more_models">مزيد من النماذج</string>
     <string name="download_recommended">تنزيل النموذج الموصى به (%1$s)</string>
+    <string name="action_done">تم</string>
 </resources>
