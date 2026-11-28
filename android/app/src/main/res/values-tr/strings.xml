@@ -30,14 +30,14 @@
     <string name="use_model">Kullan</string>
     <string name="benchmark">Hızı ölç</string>
     <string name="delete">Sil</string>
-    <string name="models_note">Modeller, doğrulanmış SHA-256 sağlamaları ve açık lisanslarla resmi yayıncılarından gelir. Tahminler «Hızı ölç»e bastıktan sonra iyileşir. İndirmeler ARA\u2019nın tek ağ kullanımıdır.</string>
+    <string name="models_note">Modeller resmi yayıncılarından, doğrulanmış SHA-256 bütünlükleri ve açık lisanslarla gelir. Tahminler "Hızı ölç"e dokunduktan sonra iyileşir. Model indirmek bir ağ kullanımıdır; isteğe bağlı bulut sağlayıcılar, bağlı hesaplar, akıllı ev kurulumu ve eklenti mağazası da öyle - yalnızca kullandığınızda.</string>
     <string name="delete_model_title">Bu model silinsin mi?</string>
     <string name="delete_model_body">İndirilen dosya bu cihazdan kaldırılır. Daha sonra yeniden indirebilirsiniz.</string>
     <string name="running_locally">Yerel olarak çalışıyor · %1$s</string>
     <string name="no_model_loaded">Yüklü model yok</string>
     <string name="history">Geçmiş</string>
     <string name="new_chat">Yeni</string>
-    <string name="need_model">Sohbete başlamak için bir model seçip indirin. Her şey telefonunuzda çalışır.</string>
+    <string name="need_model">Sohbete başlamak için bir model seçip indirin. Sohbet telefonunuzda çalışır; indirme internet kullanır.</string>
     <string name="choose_model">Bir model seçin</string>
     <string name="confirm_title">ARA bunu yapmak istiyor — izin verilsin mi?</string>
     <string name="approve">İzin ver</string>
@@ -64,7 +64,7 @@
     <string name="delete_skill_title">İçe aktarılan bu beceri kaldırılsın mı?</string>
     <string name="delete_skill_body">Hemen, yeniden başlatma beklemeden önerilmeyi bırakır.</string>
     <string name="strict_offline_title">Sıkı Çevrimdışı Modu</string>
-    <string name="strict_offline_note">Her bulut modeli çağrısını bağlantı açılmadan engeller. Kendi başlattığınız model indirmeleri çalışmaya devam eder; bu yalnızca arka plan bulut çağrılarını etkiler.</string>
+    <string name="strict_offline_note">Her bulut çağrısını bağlantı açılmadan engeller: bulut sağlayıcılar, bağlı hesaplar ve eklenti mağazasının katalog yenilemesi. Kendiniz başlattığınız model indirmeleri çalışmaya devam eder ve kendi ağınızdaki yerel akıllı ev cihazları etkilenmez.</string>
     <string name="perm_smart_home">Akıllı ev cihazları</string>
     <string name="smarthome_title">Akıllı ev</string>
     <string name="smarthome_note">Cihazlarını görmek ve kontrol etmek için kendi Home Assistant\u2019ınızı bağlayın. Ara yalnızca merkezinizle konuşur, asla doğrudan bir cihazla değil.</string>
@@ -109,7 +109,7 @@
     <string name="context_size">Sohbet belleği (bağlam)</string>
     <string name="context_note">Küçük olan daha az RAM kullanır; büyük olan sohbetin daha fazlasını hatırlar. Bir sonraki model yüklemesinde geçerli olur.</string>
     <string name="privacy_title">Gizlilik</string>
-    <string name="privacy_body">Sohbetler, modeller ve ayarlar bu telefonda kalır ve bulut yedeğinin dışında tutulur. ARA interneti yalnızca seçtiğiniz modelleri indirmek için kullanır.</string>
+    <string name="privacy_body">Sohbetler, modeller ve ayarlar bu telefonda kalır ve bulut yedeklemesinin dışında tutulur. ARA interneti yalnızca gerektiğinde kullanır: seçtiğiniz modelleri indirmek ve kendiniz açtığınız özellikler için - bulut sağlayıcılar, bağlı hesaplar, akıllı ev kurulumu ve eklenti mağazası. Sıkı çevrimdışı mod açıkken bunların hiçbiri bağlanamaz.</string>
     <string name="reduce_motion_title">Hareketi azalt</string>
     <string name="reduce_motion_note">Ara\u2019nın geçiş ve solma animasyonlarını kapatır. Sistemin «Animasyonları kaldır» geliştirici ayarı da bunları otomatik kapatır.</string>
     <string name="tab_files">Dosyalarım</string>

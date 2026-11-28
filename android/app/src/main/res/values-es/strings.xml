@@ -30,14 +30,14 @@
     <string name="use_model">Usar</string>
     <string name="benchmark">Medir velocidad</string>
     <string name="delete">Eliminar</string>
-    <string name="models_note">Los modelos provienen de sus editores oficiales con sumas SHA-256 verificadas y licencias abiertas. Las estimaciones mejoran al pulsar «Medir velocidad». Las descargas son el único uso de red de ARA.</string>
+    <string name="models_note">Los modelos vienen de sus editores oficiales con sumas SHA-256 verificadas y licencias abiertas. Las estimaciones mejoran tras tocar "Medir velocidad". Descargar un modelo usa la red; también los proveedores en la nube opcionales, las cuentas conectadas, la configuración del hogar inteligente y la tienda de complementos, solo cuando los usas.</string>
     <string name="delete_model_title">¿Eliminar este modelo?</string>
     <string name="delete_model_body">El archivo descargado se borra de este dispositivo. Puedes descargarlo de nuevo más tarde.</string>
     <string name="running_locally">Ejecutándose localmente · %1$s</string>
     <string name="no_model_loaded">Ningún modelo cargado</string>
     <string name="history">Historial</string>
     <string name="new_chat">Nuevo</string>
-    <string name="need_model">Elige y descarga un modelo para empezar a chatear. Todo se ejecuta en tu teléfono.</string>
+    <string name="need_model">Elige y descarga un modelo para empezar a chatear. El chat funciona en tu teléfono; la descarga usa internet.</string>
     <string name="choose_model">Elige un modelo</string>
     <string name="confirm_title">ARA quiere hacer esto — ¿permitir?</string>
     <string name="approve">Permitir</string>
@@ -64,7 +64,7 @@
     <string name="delete_skill_title">¿Quitar esta habilidad importada?</string>
     <string name="delete_skill_body">Deja de ofrecerse de inmediato, no en el próximo reinicio.</string>
     <string name="strict_offline_title">Modo sin conexión estricto</string>
-    <string name="strict_offline_note">Bloquea toda llamada a modelos en la nube antes de abrir conexión. Las descargas de modelos que inicias tú siguen funcionando; esto solo afecta a llamadas en segundo plano.</string>
+    <string name="strict_offline_note">Bloquea toda llamada a la nube antes de abrir la conexión: proveedores en la nube, cuentas conectadas y la actualización del catálogo de la tienda. Las descargas de modelos que inicias tú siguen funcionando y los dispositivos locales del hogar inteligente no se ven afectados.</string>
     <string name="perm_smart_home">Dispositivos domésticos inteligentes</string>
     <string name="smarthome_title">Hogar inteligente</string>
     <string name="smarthome_note">Conecta tu propio Home Assistant para ver y controlar sus dispositivos. Ara habla solo con tu concentrador, nunca directamente con un dispositivo.</string>
@@ -109,7 +109,7 @@
     <string name="context_size">Memoria de conversación (contexto)</string>
     <string name="context_note">Más pequeña usa menos RAM; más grande recuerda más de la conversación. Se aplica en la próxima carga del modelo.</string>
     <string name="privacy_title">Privacidad</string>
-    <string name="privacy_body">Las conversaciones, los modelos y los ajustes permanecen en este teléfono y se excluyen de la copia de seguridad en la nube. ARA solo usa internet para descargar los modelos que elijas.</string>
+    <string name="privacy_body">Las conversaciones, los modelos y los ajustes permanecen en este teléfono y se excluyen de la copia de seguridad en la nube. ARA usa internet solo cuando es necesario: para descargar los modelos que eliges y para las funciones que activas tú mismo: proveedores en la nube, cuentas conectadas, configuración del hogar inteligente y la tienda de complementos. Con el modo estricto sin conexión, ninguna de ellas puede conectarse.</string>
     <string name="reduce_motion_title">Reducir movimiento</string>
     <string name="reduce_motion_note">Desactiva las animaciones de transición de Ara. El ajuste de desarrollador «Quitar animaciones» del sistema también las desactiva.</string>
     <string name="tab_files">Mis archivos</string>

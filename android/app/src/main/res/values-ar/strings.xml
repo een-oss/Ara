@@ -34,7 +34,7 @@
     <string name="use_model">استخدام</string>
     <string name="benchmark">قياس السرعة</string>
     <string name="delete">حذف</string>
-    <string name="models_note">النماذج من ناشريها الرسميين، بتراخيص مفتوحة وبصمة SHA-256 يتم التحقق منها. التقديرات تتحسن بعد «قياس السرعة». التنزيل هو الاستخدام الوحيد للإنترنت في آرا.</string>
+    <string name="models_note">النماذج من ناشريها الرسميين، بتراخيص مفتوحة وبصمة SHA-256 يتم التحقق منها. التقديرات تتحسن بعد «قياس السرعة». تنزيل النموذج استخدام للإنترنت، وكذلك مزوّدو السحابة والحسابات المرتبطة وإعداد المنزل الذكي ومتجر الإضافات الاختيارية - عند استخدامها فقط.</string>
     <string name="delete_model_title">حذف هذا النموذج؟</string>
     <string name="delete_model_body">هيتمسح الملف اللي نزّلته من على الجهاز. تقدر تنزّله تاني بعدين وقت ما تحتاجه.</string>
 
@@ -42,7 +42,7 @@
     <string name="no_model_loaded">لا يوجد نموذج محمّل</string>
     <string name="history">السجل</string>
     <string name="new_chat">جديد</string>
-    <string name="need_model">اختر نموذجًا ونزّله لتبدأ المحادثة. كل شيء يعمل على هاتفك.</string>
+    <string name="need_model">اختر نموذجًا ونزّله لتبدأ المحادثة. المحادثة نفسها تعمل على هاتفك؛ التنزيل يستخدم الإنترنت.</string>
     <string name="choose_model">اختيار نموذج</string>
     <string name="confirm_title">آرا عايز يعمل ده — توافق؟</string>
     <string name="approve">موافق</string>
@@ -70,7 +70,7 @@
     <string name="delete_skill_title">حذف المهارة المستوردة دي؟</string>
     <string name="delete_skill_body">هتتوقف عن العمل فورًا، مش محتاجة إعادة تشغيل.</string>
     <string name="strict_offline_title">وضع عدم الاتصال الصارم</string>
-    <string name="strict_offline_note">يمنع أي استدعاء لنموذج سحابي قبل ما يفتح اتصال أصلًا. تنزيل النماذج اللي تبدأه بنفسك بيفضل شغّال — ده بس بيأثر على استدعاءات السحابة.</string>
+    <string name="strict_offline_note">يمنع أي استدعاء سحابي قبل فتح الاتصال: مزوّدو السحابة، الحسابات المرتبطة وتحديث كتالوج متجر الإضافات. تنزيل النماذج الذي تبدأه بنفسك يظل يعمل، وأجهزة المنزل الذكي على شبكتك المحلية لا تتأثر.</string>
     <string name="perm_smart_home">أجهزة البيت الذكي</string>
     <string name="smarthome_title">البيت الذكي</string>
     <string name="smarthome_note">وصّل Home Assistant بتاعك عشان تشوف وتتحكم في أجهزته. آرا بيكلم الـhub بتاعك بس، مش أي جهاز مباشرة.</string>
@@ -116,7 +116,7 @@
     <string name="context_size">ذاكرة المحادثة (السياق)</string>
     <string name="context_note">الأصغر يستهلك ذاكرة أقل، والأكبر يتذكر أكثر من المحادثة. يطبّق عند تحميل النموذج التالي.</string>
     <string name="privacy_title">الخصوصية</string>
-    <string name="privacy_body">المحادثات والنماذج والإعدادات تبقى على هذا الهاتف ومستبعدة من النسخ الاحتياطي السحابي. آرا يستخدم الإنترنت فقط لتنزيل النماذج التي تختارها.</string>
+    <string name="privacy_body">المحادثات والنماذج والإعدادات تبقى على هذا الهاتف ومستبعدة من النسخ الاحتياطي السحابي. آرا يستخدم الإنترنت عند الحاجة فقط: لتنزيل النماذج التي تختارها، وللميزات التي تفعّلها بنفسك - مزوّدي السحابة، الحسابات المرتبطة، إعداد المنزل الذكي ومتجر الإضافات. مع وضع عدم الاتصال الصارم لا يمكن لأي منها الاتصال.</string>
     <string name="reduce_motion_title">تقليل الحركة</string>
     <string name="reduce_motion_note">يوقف الانتقالات والحركات في آرا. إعداد \"إزالة الرسوم المتحركة\" في خيارات المطورين بالنظام يوقفها تلقائيًا أيضًا.</string>
     <string name="tab_files">ملفاتي</string>

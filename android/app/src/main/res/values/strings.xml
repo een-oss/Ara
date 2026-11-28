@@ -32,7 +32,7 @@
     <string name="use_model">Use</string>
     <string name="benchmark">Measure speed</string>
     <string name="delete">Delete</string>
-    <string name="models_note">Models come from their official publishers with verified SHA-256 checksums and open licenses. Estimates improve after you tap “Measure speed”. Downloads are the only network use of ARA.</string>
+    <string name="models_note">Models come from their official publishers with verified SHA-256 checksums and open licenses. Estimates improve after you tap "Measure speed". Downloading a model is a network use; so are the optional cloud providers, connected accounts, smart-home setup and the add-on store - only when you use them.</string>
     <string name="delete_model_title">Delete this model?</string>
     <string name="delete_model_body">The downloaded file is removed from this device. You can download it again later.</string>
 
@@ -40,7 +40,7 @@
     <string name="no_model_loaded">No model loaded</string>
     <string name="history">History</string>
     <string name="new_chat">New</string>
-    <string name="need_model">Choose and download a model to start chatting. Everything runs on your phone.</string>
+    <string name="need_model">Choose and download a model to start chatting. The chat itself runs on your phone; downloading uses the internet.</string>
     <string name="choose_model">Choose a model</string>
     <string name="confirm_title">ARA wants to do this — allow?</string>
     <string name="approve">Allow</string>
@@ -68,7 +68,7 @@
     <string name="delete_skill_title">Remove this imported skill?</string>
     <string name="delete_skill_body">It stops being offered immediately — not at next restart.</string>
     <string name="strict_offline_title">Strict Offline Mode</string>
-    <string name="strict_offline_note">Blocks every cloud model call before it opens a connection. Model downloads you start yourself still work — this only affects background-style cloud calls.</string>
+    <string name="strict_offline_note">Blocks every cloud call before it opens a connection: cloud providers, connected accounts and the add-on store's catalog refresh. Model downloads you start yourself still work, and local smart-home devices on your own network are unaffected.</string>
     <string name="perm_smart_home">Smart home devices</string>
     <string name="smarthome_title">Smart home</string>
     <string name="smarthome_note">Connect your own Home Assistant to check and control its devices. Ara talks only to your hub, never to a device directly.</string>
@@ -114,7 +114,7 @@
     <string name="context_size">Conversation memory (context)</string>
     <string name="context_note">Smaller uses less RAM; larger remembers more of the conversation. Applies on next model load.</string>
     <string name="privacy_title">Privacy</string>
-    <string name="privacy_body">Conversations, models and settings stay on this phone and are excluded from cloud backup. ARA only uses the internet to download models you choose.</string>
+    <string name="privacy_body">Conversations, models and settings stay on this phone and are excluded from cloud backup. ARA uses the internet only when needed: to download models you choose, and for features you turn on yourself - cloud providers, connected accounts, smart-home setup and the add-on store. With strict offline mode on, none of those features can connect.</string>
     <string name="reduce_motion_title">Reduce motion</string>
     <string name="reduce_motion_note">Turns off Ara\'s transition and fade animations. The system\'s own \"Remove animations\" developer setting also turns them off automatically.</string>
     <string name="tab_files">My files</string>
