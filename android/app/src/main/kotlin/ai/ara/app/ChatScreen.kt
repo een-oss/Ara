@@ -246,6 +246,12 @@ fun ChatScreen(
     // chat buttons) is gone: the top bar carries those now (controls 2),
     // which also removes the duplicate "Ara" title (item 13).
     val imeVisible = WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) > 0
+    // Theme D18: in landscape the vertical budget is small, so the persona
+    // chips and welcome suggestions collapse too; the list keeps the rest
+    // (the old in-chat header already moved to the top bar, controls 2).
+    val landscape = androidx.compose.ui.platform.LocalConfiguration.current.orientation ==
+        android.content.res.Configuration.ORIENTATION_LANDSCAPE
+    val compactHeader = imeVisible || landscape
     val emptyChat = session.convId == null && bubbles.isEmpty() && session.streaming == null
 
     Column(Modifier.fillMaxSize().imePadding()) {
@@ -279,7 +285,7 @@ fun ChatScreen(
 
         // Controls 3: persona chips only in the empty state, and hidden
         // while the keyboard is open (controls 10).
-        if (emptyChat && session.personas.isNotEmpty() && !imeVisible) {
+        if (emptyChat && session.personas.isNotEmpty() && !compactHeader) {
             androidx.compose.foundation.lazy.LazyRow(
                 Modifier.fillMaxWidth().padding(horizontal = Spacing.sm),
                 horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
@@ -310,7 +316,7 @@ fun ChatScreen(
         // Theme spec C14: with a model loaded and no conversation yet, a
         // welcome line and three suggestions that FILL the input (the user
         // still reviews and sends - nothing sends itself).
-        if (emptyChat && session.loaded != null && !imeVisible) {
+        if (emptyChat && session.loaded != null && !compactHeader) {
             Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.lg, vertical = Spacing.sm),
                 verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                 Text(stringResource(R.string.welcome_prompt),
