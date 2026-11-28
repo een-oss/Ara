@@ -14,6 +14,12 @@ import android.content.ClipboardManager
 import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitLongPressOrCancellation
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,7 +32,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.rememberCoroutineScope
@@ -75,6 +88,7 @@ fun ChatScreen(
     onNeedModel: () -> Unit,
     prefillText: String? = null,
     speakReplies: Boolean = false,
+    enterSends: Boolean = false,
 ) {
     val ctx = LocalContext.current
     val session = ChatSession.get(ctx)
@@ -160,17 +174,23 @@ fun ChatScreen(
     val micPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) startListening() else session.notice = voiceNoPermissionMsg
     }
-    fun onMicTap() {
-        if (listening) {
-            voiceInput.stop()
-            whisperInput.stop()
-            listening = false
-        } else if (ctx.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+    fun startMic() {
+        if (listening) return
+        if (ctx.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
             startListening()
         } else {
             micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
         }
     }
+    fun stopMic() {
+        if (!listening) return
+        voiceInput.stop()
+        whisperInput.stop()
+        listening = false
+        hearingNow = false
+    }
+    fun toggleMic() = if (listening) stopMic() else startMic()
+    val haptics = LocalHapticFeedback.current
 
     LaunchedEffect(Unit) { session.ensurePersonas(bridge) }
     LaunchedEffect(Unit) { session.refreshLoaded(bridge) }
@@ -317,50 +337,101 @@ fun ChatScreen(
                 modifier = Modifier.padding(horizontal = 12.dp),
             )
         }
-        Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            OutlinedTextField(session.input, { session.input = it }, Modifier.weight(1f),
-                placeholder = { Text(stringResource(R.string.message_hint)) }, maxLines = 5)
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.padding(start = 4.dp),
-            ) {
-                TextButton(::onMicTap, enabled = session.cancel == null) {
-                    // 7g: while the engine is starting, say so instead of
-                    // claiming it is already listening.
-                    Text(
-                        when {
-                            !listening -> voiceInputLabel
-                            hearingNow -> voiceListeningLabel
-                            else -> stringResource(R.string.voice_starting)
-                        },
-                    )
-                }
-                // 7g: which engine will hear you - on-device or the device's
-                // (possibly networked) speech service.
+        // Status line (7g/7h): mic state, the engine that will hear you,
+        // and a stop control while a spoken reply plays.
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+            horizontalArrangement = Arrangement.End,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (listening) {
                 Text(
-                    when {
-                        whisperReady -> voiceOnDeviceLabel
-                        voiceInput.onDeviceAvailable() -> voiceOnDeviceLabel
-                        else -> voiceSystemLabel
-                    },
+                    if (hearingNow) voiceListeningLabel else stringResource(R.string.voice_starting),
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.primary,
                 )
+                Spacer(Modifier.width(8.dp))
             }
-            // 7h: a visible stop control while a spoken reply plays.
             if (session.speaking) {
                 TextButton({ session.voiceOutput.stop() }) {
                     Text(stringResource(R.string.stop_speaking))
                 }
             }
-            if (session.cancel != null) OutlinedButton({ session.cancel?.cancel() }, Modifier.padding(start = 8.dp)) {
-                Text(stringResource(R.string.stop))
-            } else Button(
-                { session.send(bridge, speakReplies, speechLanguageTag) },
-                Modifier.padding(start = 8.dp),
-                enabled = session.loaded != null && session.input.isNotBlank(),
+            Text(
+                when {
+                    whisperReady -> voiceOnDeviceLabel
+                    voiceInput.onDeviceAvailable() -> voiceOnDeviceLabel
+                    else -> voiceSystemLabel
+                },
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            OutlinedTextField(
+                session.input, { session.input = it }, Modifier.weight(1f),
+                placeholder = { Text(stringResource(R.string.message_hint)) }, maxLines = 5,
+                // Controls 1: "Enter sends" setting (default off).
+                keyboardOptions = KeyboardOptions(imeAction = if (enterSends) ImeAction.Send else ImeAction.Default),
+                keyboardActions = KeyboardActions(onSend = {
+                    if (session.loaded != null && session.input.isNotBlank()) {
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        session.send(bridge, speakReplies, speechLanguageTag)
+                    }
+                }),
+            )
+            // Controls 1 / item 12: ONE round button, same position in every
+            // state: Mic (blank input) / Send (text present) / Stop
+            // (generating). Tap the mic to toggle; long-press it for
+            // push-to-talk (release to finish).
+            val action = inputAction(session.input, session.cancel != null)
+            FilledIconButton(
+                onClick = when (action) {
+                    InputAction.Mic -> ({ /* handled by pushToTalkOrTap */ })
+                    InputAction.Send -> ({
+                        if (session.loaded != null && session.input.isNotBlank()) {
+                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                            session.send(bridge, speakReplies, speechLanguageTag)
+                        }
+                    })
+                    InputAction.Stop -> ({
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        session.cancel?.cancel()
+                    })
+                },
+                enabled = action != InputAction.Send || session.loaded != null,
+                modifier = Modifier
+                    .padding(start = 8.dp)
+                    .size(48.dp)
+                    .then(
+                        if (action == InputAction.Mic) Modifier.pushToTalkOrTap(
+                            onTap = {
+                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                toggleMic()
+                            },
+                            onHoldStart = {
+                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                startMic()
+                            },
+                            onHoldEnd = { stopMic() },
+                        ) else Modifier,
+                    ),
             ) {
-                Text(stringResource(R.string.send))
+                Icon(
+                    painterResource(when (action) {
+                        InputAction.Mic -> R.drawable.ic_mic
+                        InputAction.Send -> R.drawable.ic_send
+                        InputAction.Stop -> R.drawable.ic_stop
+                    }),
+                    contentDescription = when (action) {
+                        InputAction.Mic -> voiceInputLabel
+                        InputAction.Send -> stringResource(R.string.send)
+                        InputAction.Stop -> stringResource(R.string.stop)
+                    },
+                )
             }
         }
     }
@@ -370,6 +441,33 @@ fun ChatScreen(
         session.openConversation(bridge, id)
     }
 }
+
+/** Controls spec 1: the single input-bar button's state machine (pure so
+ *  JVM tests cover it). */
+enum class InputAction { Mic, Send, Stop }
+
+fun inputAction(input: String, generating: Boolean): InputAction = when {
+    generating -> InputAction.Stop
+    input.isBlank() -> InputAction.Mic
+    else -> InputAction.Send
+}
+
+/** Tap = toggle, long-press-and-hold = push-to-talk, release to finish
+ *  (controls spec 1). */
+fun Modifier.pushToTalkOrTap(onTap: () -> Unit, onHoldStart: () -> Unit, onHoldEnd: () -> Unit): Modifier =
+    pointerInput(Unit) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false)
+            val longPress = awaitLongPressOrCancellation(down.id)
+            if (longPress != null) {
+                onHoldStart()
+                waitForUpOrCancellation()
+                onHoldEnd()
+            } else {
+                onTap()
+            }
+        }
+    }
 
 /**
  * One chat bubble (code-review items 9+10, controls spec 4):

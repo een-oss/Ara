@@ -324,4 +324,6 @@
     <string name="speak">قراءة</string>
     <string name="scroll_to_bottom">النزول لآخر الرسائل</string>
     <string name="message_actions">إجراءات الرسالة</string>
+    <string name="enter_sends_title">Enter يرسل</string>
+    <string name="enter_sends_note">زر الإدخال يرسل الرسالة بدل إضافة سطر جديد.</string>
 </resources>

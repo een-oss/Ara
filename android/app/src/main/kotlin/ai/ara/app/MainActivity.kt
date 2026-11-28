@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -425,6 +426,7 @@ private fun AraApp(
     val ctx = LocalContext.current
     var reduceMotionPref by remember { mutableStateOf(readReduceMotionPref(ctx)) }
     var speakRepliesPref by remember { mutableStateOf(readSpeakRepliesPref(ctx)) }
+    var enterSendsPref by remember { mutableStateOf(readEnterSendsPref(ctx)) }
     val reduceMotion = reduceMotionPref || systemRemovesAnimations()
     val tabTransitionMillis = if (reduceMotion) 0 else 150
     val isDark = when (themeMode) {
@@ -479,7 +481,12 @@ private fun AraApp(
                 }
             },
         ) { pad ->
-            Box(Modifier.fillMaxSize().padding(pad)) {
+            // Item 11 (VERIFY, confirmed): padding(pad) alone does not
+            // CONSUME the insets, so a child's imePadding() added the full
+            // keyboard height on top of the bottom bar's padding - a gap
+            // the height of the bar above the keyboard. Consuming the
+            // insets here makes imePadding subtract what was already paid.
+            Box(Modifier.fillMaxSize().padding(pad).consumeWindowInsets(pad)) {
                 Column(Modifier.fillMaxSize()) {
                 // A crash from the PREVIOUS session is a dismissible banner
                 // (code-review item 6c), never a screen that blocks the app.
@@ -521,6 +528,7 @@ private fun AraApp(
                             onNeedModel = { tab = Tab.Models.ordinal },
                             prefillText = prefillText,
                             speakReplies = speakRepliesPref,
+                            enterSends = enterSendsPref,
                         )
                         Tab.Files -> FilesScreen(bridge)
                         Tab.Models -> ModelsScreen(bridge)
@@ -535,6 +543,8 @@ private fun AraApp(
                             onReduceMotionChange = { reduceMotionPref = it; writeReduceMotionPref(ctx, it) },
                             speakReplies = speakRepliesPref,
                             onSpeakRepliesChange = { speakRepliesPref = it; writeSpeakRepliesPref(ctx, it) },
+                            enterSends = enterSendsPref,
+                            onEnterSendsChange = { enterSendsPref = it; writeEnterSendsPref(ctx, it) },
                             themeMode = themeMode,
                             onThemeModeChange = onThemeModeChange,
                         )

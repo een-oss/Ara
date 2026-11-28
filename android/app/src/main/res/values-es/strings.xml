@@ -314,4 +314,6 @@
     <string name="speak">Leer en voz alta</string>
     <string name="scroll_to_bottom">Ir al final</string>
     <string name="message_actions">Acciones del mensaje</string>
+    <string name="enter_sends_title">Enter envía</string>
+    <string name="enter_sends_note">La tecla Enter envía el mensaje en lugar de agregar una línea nueva.</string>
 </resources>

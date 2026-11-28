@@ -220,6 +220,16 @@ class VoiceOutput(context: Context) {
 
 private const val VOICE_PREFS = "ara_ui_prefs"
 private const val KEY_SPEAK_REPLIES = "speak_replies"
+private const val KEY_ENTER_SENDS = "enter_sends"
+
+/** "Enter sends" (controls spec 1): default OFF - Enter adds a new line.
+ *  When on, the keyboard action becomes Send. */
+fun readEnterSendsPref(ctx: Context): Boolean =
+    ctx.getSharedPreferences(VOICE_PREFS, Context.MODE_PRIVATE).getBoolean(KEY_ENTER_SENDS, false)
+
+fun writeEnterSendsPref(ctx: Context, value: Boolean) {
+    ctx.getSharedPreferences(VOICE_PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_ENTER_SENDS, value).apply()
+}
 
 fun readSpeakRepliesPref(ctx: Context): Boolean =
     ctx.getSharedPreferences(VOICE_PREFS, Context.MODE_PRIVATE).getBoolean(KEY_SPEAK_REPLIES, false)

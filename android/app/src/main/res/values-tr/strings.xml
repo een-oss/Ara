@@ -314,4 +314,6 @@
     <string name="speak">Sesli oku</string>
     <string name="scroll_to_bottom">Aşağı kaydır</string>
     <string name="message_actions">Mesaj işlemleri</string>
+    <string name="enter_sends_title">Enter göndersin</string>
+    <string name="enter_sends_note">Enter tuşu yeni satır eklemek yerine mesajı gönderir.</string>
 </resources>

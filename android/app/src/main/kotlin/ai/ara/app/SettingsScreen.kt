@@ -45,6 +45,8 @@ fun SettingsScreen(
     onReduceMotionChange: (Boolean) -> Unit,
     speakReplies: Boolean,
     onSpeakRepliesChange: (Boolean) -> Unit,
+    enterSends: Boolean = false,
+    onEnterSendsChange: (Boolean) -> Unit = {},
     themeMode: ThemeMode = ThemeMode.System,
     onThemeModeChange: (ThemeMode) -> Unit = {},
 ) {
@@ -186,6 +188,21 @@ fun SettingsScreen(
                         Text(stringResource(R.string.speak_replies_note), style = MaterialTheme.typography.bodySmall)
                     }
                     Switch(speakReplies, onSpeakRepliesChange)
+                }
+            }
+        }
+        item {
+            // "Enter sends" (controls spec 1, default off).
+            Card(Modifier.fillMaxWidth()) {
+                Row(
+                    Modifier.fillMaxWidth().padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(R.string.enter_sends_title), style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(R.string.enter_sends_note), style = MaterialTheme.typography.bodySmall)
+                    }
+                    Switch(enterSends, onEnterSendsChange)
                 }
             }
         }

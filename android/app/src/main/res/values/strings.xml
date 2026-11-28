@@ -322,4 +322,6 @@
     <string name="speak">Speak</string>
     <string name="scroll_to_bottom">Scroll to bottom</string>
     <string name="message_actions">Message actions</string>
+    <string name="enter_sends_title">Enter sends</string>
+    <string name="enter_sends_note">Pressing Enter sends the message instead of adding a new line.</string>
 </resources>
