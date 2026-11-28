@@ -211,8 +211,8 @@ class VoiceOutput(context: Context) {
 
         /** Markdown markers and URLs read aloud are noise (7h). */
         fun stripForSpeech(text: String): String =
-            URL_RE.replace(text, " ")
-                .let { MD_RE.replace(it) { m -> m.groups[1]?.value ?: " " } }
+            MD_RE.replace(text) { m -> m.groups[1]?.value ?: " " }
+                .let { URL_RE.replace(it, " ") }
                 .replace(Regex("\\s+"), " ")
                 .trim()
     }
