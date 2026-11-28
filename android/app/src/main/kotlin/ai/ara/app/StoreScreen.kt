@@ -72,6 +72,18 @@ fun StoreScreen(bridge: CoreBridge) {
     var reload by remember { mutableIntStateOf(0) }
     val arabic = LocalLocale.current.language == "ar"
 
+    // Device fit: show only add-ons this device can actually run (RAM + free
+    // storage; CPU/device-class fields reserved in the manifest for later).
+    val ramGiB = remember {
+        val mi = android.app.ActivityManager.MemoryInfo()
+        ctx.getSystemService(android.app.ActivityManager::class.java).getMemoryInfo(mi)
+        mi.totalMem.toDouble() / (1024.0 * 1024.0 * 1024.0)
+    }
+    val freeMb = remember { android.os.StatFs(ctx.filesDir.absolutePath).availableBytes / (1024 * 1024) }
+    val shown = catalog.filter { a ->
+        ramGiB >= a.optDouble("min_ram_gb", 3.0) && freeMb >= a.optLong("min_free_mb", 0)
+    }
+
     LaunchedEffect(reload) {
         status = try {
             deviceId = bridge.io { deviceId() }
@@ -112,7 +124,7 @@ fun StoreScreen(bridge: CoreBridge) {
                 }
             }
         }
-        items(catalog) { a ->
+        items(shown) { a ->
             val id = a.getString("id")
             val isActivated = activated.any { it.getString("addon_id") == id }
             val comingSoon = a.getString("status") != "available"
@@ -147,6 +159,15 @@ fun StoreScreen(bridge: CoreBridge) {
                         )
                     }
                 }
+            }
+        }
+        if (catalog.size > shown.size) {
+            item {
+                Text(
+                    stringResource(R.string.store_hidden, catalog.size - shown.size),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
         if (catalog.isEmpty() && status == null) {
