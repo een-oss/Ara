@@ -275,4 +275,8 @@
     <string name="store_activate">Activate</string>
     <string name="egp">EGP</string>
     <string name="store_hidden">%1$d add-ons that need a stronger device or more storage are hidden</string>
+    <string name="about_title">About</string>
+    <string name="about_ceos">Co-CEOs</string>
+    <string name="about_ceo_ibrahim">Ibrahim Zein - @ZeroXJacks</string>
+    <string name="about_ceo_alaa">Alaa Mahmoud - @elmafia0x</string>
 </resources>

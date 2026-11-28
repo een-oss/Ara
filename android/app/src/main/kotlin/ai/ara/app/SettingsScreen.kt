@@ -184,6 +184,19 @@ fun SettingsScreen(
             }
         }
         item {
+            Card(Modifier.fillMaxWidth()) {
+                Column(
+                    Modifier.fillMaxWidth().padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text(stringResource(R.string.about_title), style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.about_ceos), style = MaterialTheme.typography.bodySmall)
+                    Text(stringResource(R.string.about_ceo_ibrahim), style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.about_ceo_alaa), style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+        }
+        item {
             var showTerms by remember { mutableStateOf(false) }
             androidx.compose.material3.TextButton(onClick = { showTerms = true }) {
                 Text(stringResource(R.string.terms_link), style = MaterialTheme.typography.bodySmall)

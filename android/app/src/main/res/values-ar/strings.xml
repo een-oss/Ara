@@ -277,4 +277,8 @@
     <string name="store_activate">تفعيل</string>
     <string name="egp">جنيه</string>
     <string name="store_hidden">أُخفيت %1$d إضافات تحتاج جهازًا أقوى أو مساحة أكبر</string>
+    <string name="about_title">حول</string>
+    <string name="about_ceos">المؤسسون المشاركون (Co-CEOs)</string>
+    <string name="about_ceo_ibrahim">ابراهيم زين — @ZeroXJacks</string>
+    <string name="about_ceo_alaa">علاء محمود — @elmafia0x</string>
 </resources>
