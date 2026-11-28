@@ -29,6 +29,8 @@ import androidx.compose.ui.unit.dp
 sealed interface MdBlock {
     data class Paragraph(val spans: List<MdSpan>) : MdBlock
     data class Code(val text: String) : MdBlock
+    /** # .. #### headings; level 1 renders largest. */
+    data class Heading(val level: Int, val spans: List<MdSpan>) : MdBlock
 }
 
 data class MdSpan(val text: String, val bold: Boolean = false, val code: Boolean = false)
@@ -66,6 +68,22 @@ fun parseMarkdown(text: String): List<MdBlock> {
             line.isBlank() -> {
                 flushPara()
                 i++
+            }
+            // ATX headings (# to ####). A heading is its own block so it
+            // never merges into the paragraph above it.
+            line.trimStart().startsWith("#") -> {
+                val t = line.trimStart()
+                val level = t.takeWhile { it == '#' }.length
+                val headingText = t.drop(level).trim()
+                if (level in 1..4 && headingText.isNotEmpty() && t.getOrNull(level) == ' ') {
+                    flushPara()
+                    blocks += MdBlock.Heading(level, parseInline(headingText))
+                    i++
+                } else {
+                    if (para.isNotEmpty()) para.append('\n')
+                    para.append(t)
+                    i++
+                }
             }
             else -> {
                 val t = line.trim()
@@ -127,6 +145,12 @@ fun MarkdownText(text: String, modifier: Modifier = Modifier) {
                     // C13: monospace, neutral container, horizontal scroll
                     // for long lines, and a copy button per block.
                     val ctx = androidx.compose.ui.platform.LocalContext.current
+                    // Code is ALWAYS LTR: inside an RTL bubble, an RTL
+                    // layout direction scrambles punctuation and indentation.
+                    androidx.compose.runtime.CompositionLocalProvider(
+                        androidx.compose.ui.platform.LocalLayoutDirection provides
+                            androidx.compose.ui.unit.LayoutDirection.Ltr,
+                    ) {
                     Column(
                         Modifier
                             .fillMaxWidth()
@@ -157,6 +181,25 @@ fun MarkdownText(text: String, modifier: Modifier = Modifier) {
                                 .padding(4.dp),
                         )
                     }
+                    }
+                }
+                is MdBlock.Heading -> {
+                    val annotated = buildAnnotatedString {
+                        block.spans.forEach { sp ->
+                            if (sp.bold) withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(sp.text) }
+                            else append(sp.text)
+                        }
+                    }
+                    Text(
+                        annotated,
+                        style = when (block.level) {
+                            1 -> MaterialTheme.typography.titleLarge
+                            2 -> MaterialTheme.typography.titleMedium
+                            else -> MaterialTheme.typography.titleSmall
+                        },
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(vertical = 2.dp),
+                    )
                 }
                 is MdBlock.Paragraph -> {
                     val codeBg = MaterialTheme.colorScheme.surface

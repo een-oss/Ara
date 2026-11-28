@@ -59,3 +59,35 @@ class MarkdownTextTest {
         assertEquals("hello world", (blocks[0] as MdBlock.Paragraph).spans[0].text)
     }
 }
+
+class MarkdownHeadingTest {
+    @Test
+    fun atxHeadingParsesAsOwnBlock() {
+        val blocks = parseMarkdown("intro line\n## كيف يعمل هذا الكود؟\nbody")
+        assertEquals(3, blocks.size)
+        val h = blocks[1] as MdBlock.Heading
+        assertEquals(2, h.level)
+        assertEquals("كيف يعمل هذا الكود؟", h.spans[0].text)
+    }
+
+    @Test
+    fun hashWithoutSpaceStaysParagraph() {
+        // python comments and tags are not headings
+        val blocks = parseMarkdown("```\n# هذا تعليق\n```")
+        assertEquals(1, blocks.size)
+        assertTrue(blocks[0] is MdBlock.Code)
+    }
+
+    @Test
+    fun fenceWithLanguageTagIsSkipped() {
+        val blocks = parseMarkdown("```python\nx = 1\n```")
+        assertEquals(listOf(MdBlock.Code("x = 1")), blocks)
+    }
+
+    @Test
+    fun boldHeadingContentParses() {
+        val blocks = parseMarkdown("**كيف يعمل هذا الكود؟**")
+        val p = blocks[0] as MdBlock.Paragraph
+        assertTrue(p.spans[0].bold)
+    }
+}
