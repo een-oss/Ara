@@ -388,4 +388,5 @@
     <string name="suggestion_1">Resume un texto para mí</string>
     <string name="suggestion_2">Ayúdame a escribir una carta oficial</string>
     <string name="suggestion_3">Explica un tema de forma sencilla</string>
+    <string name="accept">Aceptar</string>
 </resources>

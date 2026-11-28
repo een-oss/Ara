@@ -388,4 +388,5 @@
     <string name="suggestion_1">Benim için bir metni özetle</string>
     <string name="suggestion_2">Resmi bir mektup yazmama yardım et</string>
     <string name="suggestion_3">Bir konuyu basitçe açıkla</string>
+    <string name="accept">Kabul et</string>
 </resources>

@@ -348,6 +348,22 @@ private fun AraApp(
 ) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     val ctx = LocalContext.current
+    // Item 19: Terms + Privacy on first run with an explicit Accept; the
+    // dialog cannot be dismissed without choosing. Declining closes the
+    // app (no acceptance, no service) and the choice is asked again on
+    // the next launch.
+    var termsAccepted by remember { mutableStateOf(readTermsAcceptedPref(ctx)) }
+    if (!termsAccepted) {
+        TermsDialog(
+            onDismiss = { (ctx as? android.app.Activity)?.finish() },
+            requireAcceptance = true,
+            onAccept = {
+                writeTermsAcceptedPref(ctx, true)
+                termsAccepted = true
+            },
+        )
+        return
+    }
     var reduceMotionPref by remember { mutableStateOf(readReduceMotionPref(ctx)) }
     var speakRepliesPref by remember { mutableStateOf(readSpeakRepliesPref(ctx)) }
     var enterSendsPref by remember { mutableStateOf(readEnterSendsPref(ctx)) }
