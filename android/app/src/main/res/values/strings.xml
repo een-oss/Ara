@@ -68,7 +68,7 @@
     <string name="delete_skill_title">Remove this imported skill?</string>
     <string name="delete_skill_body">It stops being offered immediately — not at next restart.</string>
     <string name="strict_offline_title">Strict Offline Mode</string>
-    <string name="strict_offline_note">Blocks every cloud call before it opens a connection: cloud providers, connected accounts and the add-on store's catalog refresh. Model downloads you start yourself still work, and local smart-home devices on your own network are unaffected.</string>
+    <string name="strict_offline_note">Blocks every cloud call before it opens a connection: cloud providers, connected accounts and the add-on store\'s catalog refresh. Model downloads you start yourself still work, and local smart-home devices on your own network are unaffected.</string>
     <string name="perm_smart_home">Smart home devices</string>
     <string name="smarthome_title">Smart home</string>
     <string name="smarthome_note">Connect your own Home Assistant to check and control its devices. Ara talks only to your hub, never to a device directly.</string>
@@ -81,11 +81,11 @@
     <string name="process_text_label">Ask Ara</string>
     <string name="voice_offline_blocked">Strict offline mode is on: download a voice pack from the Models screen to use the mic without the internet.</string>
     <string name="voice_error_network">Voice recognition needs the internet on this phone and the network failed. Try again, or install the offline voice pack.</string>
-    <string name="voice_error_server">The phone's speech service failed. Try again, or install the offline voice pack.</string>
-    <string name="voice_error_language">This speech language is not available on the phone's recognizer.</string>
+    <string name="voice_error_server">The phone\'s speech service failed. Try again, or install the offline voice pack.</string>
+    <string name="voice_error_language">This speech language is not available on the phone\'s recognizer.</string>
     <string name="voice_engine_ondevice">on-device</string>
     <string name="voice_engine_system">system service</string>
-    <string name="voice_tts_language_missing">This language's voice data is missing on the phone, so replies cannot be spoken.</string>
+    <string name="voice_tts_language_missing">This language\'s voice data is missing on the phone, so replies cannot be spoken.</string>
     <string name="voice_input_label">Voice input</string>
     <string name="voice_listening">Listening…</string>
     <string name="voice_not_available">No speech recognition service found on this device.</string>
@@ -404,7 +404,7 @@
     <string name="store_renew">Renew</string>
     <string name="store_price_tier_note">Price for your region</string>
     <string name="store_refreshing">Refreshing catalog…</string>
-    <string name="store_refresh_failed">Couldn't refresh - showing the last saved catalog.</string>
+    <string name="store_refresh_failed">Couldn\'t refresh - showing the last saved catalog.</string>
     <string name="store_updated_now">Updated just now</string>
     <string name="store_updated_minutes">Updated %d min ago</string>
     <string name="store_updated_hours">Updated %d h ago</string>
@@ -418,5 +418,5 @@
     <string name="store_price_cd">Price: %s</string>
     <string name="store_buy_cd">Buy %s</string>
     <string name="store_install_cd">Install the %s pack</string>
-    <string name="store_order_coming_soon">Ordering opens soon. When it does, the order button will appear here with the owner's official contact - delivered through the verified catalog, never a random link.</string>
+    <string name="store_order_coming_soon">Ordering opens soon. When it does, the order button will appear here with the owner\'s official contact - delivered through the verified catalog, never a random link.</string>
 </resources>
