@@ -50,8 +50,11 @@ import androidx.compose.material3.IconButton
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -392,6 +395,7 @@ private fun AraApp(
         }
         var showHistory by remember { mutableStateOf(false) }
         var showModelSheet by remember { mutableStateOf(false) }
+        val wideNav = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600
         Scaffold(
             topBar = {
                 val session = ChatSession.get(ctx)
@@ -404,8 +408,12 @@ private fun AraApp(
                     onSettings = { tab = Tab.Settings.ordinal },
                 )
             },
+            // Theme D16: bottom bar on phones, NavigationRail once the
+            // width crosses the Material "medium" breakpoint (600dp).
+            // screenWidthDp is used instead of the window-size-class
+            // artifact to avoid a new dependency for one breakpoint.
             bottomBar = {
-                NavigationBar {
+                if (!wideNav) NavigationBar {
                     val current = Tab.entries[tab]
                     Tab.primary.forEach { t ->
                         NavigationBarItem(
@@ -427,7 +435,21 @@ private fun AraApp(
             // the height of the bar above the keyboard. Consuming the
             // insets here makes imePadding subtract what was already paid.
             Box(Modifier.fillMaxSize().padding(pad).consumeWindowInsets(pad)) {
-                Column(Modifier.fillMaxSize()) {
+                Row(Modifier.fillMaxSize()) {
+                if (wideNav) {
+                    NavigationRail {
+                        val current = Tab.entries[tab]
+                        Tab.primary.forEach { t ->
+                            NavigationRailItem(
+                                selected = current == t || (t == Tab.More && current in Tab.secondary),
+                                onClick = { tab = t.ordinal },
+                                icon = { Icon(painterResource(t.icon), contentDescription = null) },
+                                label = { Text(stringResource(t.label)) },
+                            )
+                        }
+                    }
+                }
+                Column(Modifier.weight(1f).fillMaxHeight()) {
                 // A crash from the PREVIOUS session is a dismissible banner
                 // (code-review item 6c), never a screen that blocks the app.
                 var crashBanner by remember { mutableStateOf(crashReport) }
@@ -495,6 +517,7 @@ private fun AraApp(
                             onThemeModeChange = onThemeModeChange,
                         )
                     }
+                }
                 }
                 }
             }
