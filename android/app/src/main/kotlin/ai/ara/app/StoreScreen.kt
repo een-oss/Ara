@@ -55,13 +55,6 @@ import org.json.JSONObject
 import java.util.TimeZone
 
 /** Raw manifest URL (public repo, https). Refreshed on screen open. */
-/** B14: a locked persona chip in Chat drops the target add-on id here and
- *  switches to the Store tab; the store scrolls to that card and outlines
- *  it briefly. A plain object is enough - tabs are one activity. */
-object StoreFocus {
-    var pendingAddonId: String? = null
-}
-
 /** A7/B15: the device-fit rule as a pure, unit-tested function. totalMem
  *  under-reports (a "4 GB" phone reads ~3.7 GiB), hence the 0.9 tolerance. */
 fun fitsDevice(ramGiB: Double, freeMb: Long, a: Addon): Boolean =
@@ -261,21 +254,6 @@ fun StoreScreen(bridge: CoreBridge) {
         refreshing = false
     }
 
-    // B14: honor a focus request from Chat's locked-persona chips.
-    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
-    val focusRequester = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
-    var focusedId by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(catalog) {
-        val target = StoreFocus.pendingAddonId ?: return@LaunchedEffect
-        if (catalog.none { it.id == target }) return@LaunchedEffect
-        StoreFocus.pendingAddonId = null
-        focusedId = target
-        kotlinx.coroutines.delay(300) // let the list lay out first
-        focusRequester.bringIntoView()
-        kotlinx.coroutines.delay(2200)
-        focusedId = null
-    }
-
     // Theme spec D17: cap content width on tablets/foldables.
     LazyColumn(
         state = listState,
@@ -433,14 +411,7 @@ fun StoreScreen(bridge: CoreBridge) {
             val id = a.id
             val isActivated = activated.any { it.getString("addon_id") == id }
             val comingSoon = !a.available
-            val cardMod = if (id == focusedId) {
-                Modifier.fillMaxWidth()
-                    .bringIntoViewRequester(focusRequester)
-                    .border(2.dp, MaterialTheme.colorScheme.primary, CardDefaults.shape)
-            } else {
-                Modifier.fillMaxWidth()
-            }
-            Card(cardMod) {
+            Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         // A6: icons come from a bundled, code-mapped set.

@@ -322,7 +322,6 @@ class MainActivity : ComponentActivity() {
  *  screens live behind [More] (a real menu with labelled rows) instead. */
 enum class Tab(val label: Int, val icon: Int) {
     Chat(R.string.tab_chat, R.drawable.ic_tab_chat),
-    Files(R.string.tab_files, R.drawable.ic_tab_files),
     Models(R.string.tab_models, R.drawable.ic_tab_models),
     Missions(R.string.tab_missions, R.drawable.ic_tab_missions),
     More(R.string.tab_more, R.drawable.ic_tab_more),
@@ -333,7 +332,9 @@ enum class Tab(val label: Int, val icon: Int) {
 
     companion object {
         /** Bottom-bar destinations, in display order. */
-        val primary = listOf(Chat, Files, Models, Missions, More)
+        // Owner order (2026-11-28): the Files screen is removed; documents
+        // keep feeding the local index from knowledge packs in the core.
+        val primary = listOf(Chat, Models, Missions, More)
         /** Destinations reachable from the More menu. */
         val secondary = listOf(Store, Skills, Security, Settings)
     }
@@ -493,12 +494,7 @@ private fun AraApp(
                             onPrefillConsumed = onPrefillConsumed,
                             speakReplies = speakRepliesPref,
                             enterSends = enterSendsPref,
-                            onOpenStore = { id ->
-                                StoreFocus.pendingAddonId = id
-                                tab = Tab.Store.ordinal
-                            },
                         )
-                        Tab.Files -> FilesScreen(bridge)
                         Tab.Models -> ModelsScreen(bridge)
                         Tab.Missions -> MissionsScreen(bridge)
                         Tab.More -> MoreScreen(onOpen = { tab = it.ordinal })

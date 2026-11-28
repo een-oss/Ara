@@ -96,7 +96,6 @@ fun ChatScreen(
     onPrefillConsumed: () -> Unit = {},
     speakReplies: Boolean = false,
     enterSends: Boolean = false,
-    onOpenStore: (addonId: String?) -> Unit = {},
 ) {
     val ctx = LocalContext.current
     val session = ChatSession.get(ctx)
@@ -199,19 +198,9 @@ fun ChatScreen(
     fun toggleMic() = if (listening) stopMic() else startMic()
     val haptics = LocalHapticFeedback.current
 
-    LaunchedEffect(Unit) { session.ensurePersonas(bridge) }
-    // B14: role add-ons in the cached catalog that are not activated yet
-    // surface as locked chips next to the personas and open their store
-    // card. Cached catalog only - Chat never fetches.
-    var lockedRoles by remember { mutableStateOf(emptyList<Addon>()) }
-    LaunchedEffect(Unit) {
-        lockedRoles = runCatching {
-            val activated = org.json.JSONArray(bridge.io { activatedAddons() })
-                .let { arr -> (0 until arr.length()).map { arr.getJSONObject(it).getString("addon_id") }.toSet() }
-            AddonParser.parseAddons(bridge.io { addonsCatalog() }).addons
-                .filter { it.kind == "roles" && it.available && it.id !in activated }
-        }.getOrDefault(emptyList())
-    }
+    // Owner order (2026-11-28): no persona/role chips on the chat screen
+    // ("they're just appearance"). The persona system itself stays in the
+    // core (default "general"); the store is reachable from More.
     LaunchedEffect(Unit) { session.refreshLoaded(bridge) }
     // An "Ask Ara" text-selection prefills the input for review (never
     // sent). Item 13: the nonce re-applies an identical repeated
@@ -278,36 +267,6 @@ fun ChatScreen(
                         ),
                         style = MaterialTheme.typography.labelSmall,
                         modifier = Modifier.padding(start = Spacing.sm),
-                    )
-                }
-            }
-        }
-
-        // Controls 3: persona chips only in the empty state, and hidden
-        // while the keyboard is open (controls 10).
-        if (emptyChat && session.personas.isNotEmpty() && !compactHeader) {
-            androidx.compose.foundation.lazy.LazyRow(
-                Modifier.fillMaxWidth().padding(horizontal = Spacing.sm),
-                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-            ) {
-                items(session.personas) { p ->
-                    androidx.compose.material3.FilterChip(
-                        selected = session.persona == p.getString("id"),
-                        onClick = { session.persona = p.getString("id") },
-                        label = { Text(p.getString(if (arabic) "name_ar" else "name_en")) },
-                    )
-                }
-                items(lockedRoles, key = { "locked:" + it.id }) { a ->
-                    androidx.compose.material3.AssistChip(
-                        onClick = { onOpenStore(a.id) },
-                        leadingIcon = {
-                            Icon(
-                                painterResource(R.drawable.ic_lock),
-                                contentDescription = stringResource(R.string.store_locked_addon),
-                                modifier = Modifier.size(16.dp),
-                            )
-                        },
-                        label = { Text(a.name(arabic)) },
                     )
                 }
             }
