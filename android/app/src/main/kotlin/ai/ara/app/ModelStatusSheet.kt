@@ -24,6 +24,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
+import org.json.JSONArray
 import org.json.JSONObject
 
 /**
@@ -40,6 +41,12 @@ fun ModelStatusSheet(bridge: CoreBridge, onDismiss: () -> Unit, onMoreModels: ()
     var models by remember { mutableStateOf<List<JSONObject>?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf<String?>(null) }
+    // Owner request (2026-11-28): the chat-screen picker also offers the
+    // configured API Hub providers, so switching local <-> cloud never
+    // needs the trip through Settings.
+    var providers by remember { mutableStateOf(emptyList<JSONObject>()) }
+    var strictOff by remember { mutableStateOf(false) }
+    val vault = remember { KeyVault(ctx) }
 
     LaunchedEffect(Unit) {
         runCatching { bridge.models("automatic", currentLanguageTag(), "general") }
@@ -48,6 +55,10 @@ fun ModelStatusSheet(bridge: CoreBridge, onDismiss: () -> Unit, onMoreModels: ()
                     .filter { it.getJSONObject("install").getString("state") == "installed" }
             }
             .onFailure { error = it.message ?: it.toString() }
+        providers = runCatching {
+            JSONArray(bridge.io { providers() }).objects()
+        }.getOrDefault(emptyList())
+        strictOff = runCatching { bridge.io { strictOffline() } }.getOrDefault(false)
     }
 
     ModalBottomSheet(onDismissRequest = onDismiss) {
@@ -84,6 +95,53 @@ fun ModelStatusSheet(bridge: CoreBridge, onDismiss: () -> Unit, onMoreModels: ()
                             }) { Text(stringResource(R.string.use_model)) }
                         }
                     }
+                }
+            }
+            if (providers.isNotEmpty()) {
+                Text(
+                    stringResource(R.string.models_cloud_section),
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.padding(top = 14.dp, bottom = 4.dp),
+                )
+                providers.forEach { p ->
+                    val id = p.getString("id")
+                    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(p.getString("name"))
+                            Text(
+                                p.getString("model") + " · " + stringResource(
+                                    if (p.optBoolean("shield", true)) R.string.shield_on else R.string.shield_off,
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        TextButton(
+                            // A4: strict offline blocks every cloud call.
+                            enabled = busy == null && !strictOff,
+                            onClick = {
+                                busy = "cloud:$id"
+                                scope.launch {
+                                    runCatching {
+                                        val k = vault.get("apihub_$id")
+                                            ?: error(ctx.getString(R.string.key_missing))
+                                        bridge.io { useCloudModel(id, k) }
+                                    }
+                                    session.refreshLoaded(bridge)
+                                    busy = null
+                                    onDismiss()
+                                }
+                            },
+                        ) { Text(stringResource(R.string.use_model)) }
+                    }
+                }
+                if (strictOff) {
+                    Text(
+                        stringResource(R.string.store_offline_note),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             }
             Button(onMoreModels, Modifier.fillMaxWidth().padding(top = 12.dp)) {
