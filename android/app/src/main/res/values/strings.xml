@@ -430,4 +430,7 @@
     <string name="store_pack_too_large">The file is larger than the 64 MB pack limit.</string>
     <string name="store_pack_wrong_file">That file is not a valid ARA pack - check you picked the right file.</string>
     <string name="store_locked_addon">Locked add-on - opens its store card</string>
+    <string name="store_price_cd">Price: %s</string>
+    <string name="store_buy_cd">Buy %s</string>
+    <string name="store_install_cd">Install the %s pack</string>
 </resources>

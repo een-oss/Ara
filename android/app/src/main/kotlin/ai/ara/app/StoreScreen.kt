@@ -44,6 +44,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -59,6 +61,11 @@ import java.util.TimeZone
 object StoreFocus {
     var pendingAddonId: String? = null
 }
+
+/** A7/B15: the device-fit rule as a pure, unit-tested function. totalMem
+ *  under-reports (a "4 GB" phone reads ~3.7 GiB), hence the 0.9 tolerance. */
+fun fitsDevice(ramGiB: Double, freeMb: Long, a: Addon): Boolean =
+    ramGiB >= a.minRamGb * 0.9 && freeMb >= a.minFreeMb
 
 /** A5: packs are single sealed files; 64 MB is far above any real pack. */
 private const val MAX_PACK_BYTES = 64L * 1024 * 1024
@@ -187,7 +194,7 @@ fun StoreScreen(bridge: CoreBridge) {
     LaunchedEffect(reload) {
         freeMb = android.os.StatFs(ctx.filesDir.absolutePath).availableBytes / (1024 * 1024)
     }
-    fun fits(a: Addon) = ramGiB >= a.minRamGb * 0.9 && freeMb >= a.minFreeMb
+    fun fits(a: Addon) = fitsDevice(ramGiB, freeMb, a)
     val shown = catalog.filter { fits(it) }
         .filter {
             query.isBlank() || it.nameEn.contains(query, true) || it.nameAr.contains(query, true) ||
@@ -453,6 +460,11 @@ fun StoreScreen(bridge: CoreBridge) {
                                 regionalPrice(ctx, a),
                                 style = MaterialTheme.typography.titleSmall,
                                 color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.semantics {
+                                    contentDescription = ctx.getString(
+                                        R.string.store_price_cd, regionalPrice(ctx, a),
+                                    )
+                                },
                             )
                             Text(
                                 stringResource(R.string.store_price_tier_note),
@@ -467,11 +479,21 @@ fun StoreScreen(bridge: CoreBridge) {
                                 Button(
                                     enabled = allowed && !busy,
                                     onClick = { installingId = id; packLauncher.launch("*/*") },
+                                    modifier = Modifier.semantics {
+                                        contentDescription = ctx.getString(
+                                            R.string.store_install_cd, a.name(arabic),
+                                        )
+                                    },
                                 ) { Text(stringResource(R.string.store_install_pack)) }
                             comingSoon -> Text(stringResource(R.string.store_coming_soon), style = MaterialTheme.typography.bodySmall)
                             else -> Button(
                                 enabled = allowed && !busy && !strictOffline,
                                 onClick = { buying = a; code = "" },
+                                modifier = Modifier.semantics {
+                                    contentDescription = ctx.getString(
+                                        R.string.store_buy_cd, a.name(arabic),
+                                    )
+                                },
                             ) { Text(stringResource(R.string.store_buy)) }
                         }
                     }

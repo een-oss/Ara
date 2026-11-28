@@ -422,4 +422,7 @@
     <string name="store_pack_too_large">Dosya 64 MB paket sınırını aşıyor.</string>
     <string name="store_pack_wrong_file">Bu dosya geçerli bir ARA paketi değil - doğru dosyayı seçtiğinizden emin olun.</string>
     <string name="store_locked_addon">Kilitli eklenti - mağaza kartını açar</string>
+    <string name="store_price_cd">Fiyat: %s</string>
+    <string name="store_buy_cd">%s satın al</string>
+    <string name="store_install_cd">%s paketini kur</string>
 </resources>

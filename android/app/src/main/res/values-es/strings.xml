@@ -422,4 +422,7 @@
     <string name="store_pack_too_large">El archivo supera el límite de 64 MB por paquete.</string>
     <string name="store_pack_wrong_file">Ese archivo no es un paquete ARA válido: comprueba que elegiste el correcto.</string>
     <string name="store_locked_addon">Complemento bloqueado: abre su ficha en la tienda</string>
+    <string name="store_price_cd">Precio: %s</string>
+    <string name="store_buy_cd">Comprar %s</string>
+    <string name="store_install_cd">Instalar el paquete %s</string>
 </resources>
