@@ -272,7 +272,7 @@
     <string name="store_hidden">Daha güçlü cihaz veya daha fazla depolama gerektiren %1$d eklenti gizlendi</string>
     <string name="about_title">Hakkında</string>
     <string name="about_ceos">Eş CEO\u2019lar</string>
-    <string name="about_ceo_ibrahim">Ibrahim Zein - @0XJacks \u00b7 GitHub @Zeroxjacks</string>
+    <string name="about_ceo_ibrahim">Ibrahim Zein</string>
     <string name="about_ceo_alaa">Alaa Mahmoud</string>
     <string name="voice_section_title">Ses (çevrimdışı)</string>
     <string name="voice_section_note">Konuşmanızı tamamen çevrimdışı tanımak için ses paketini bir kez indirin. Gösterilen boyut indirilecek miktardır.</string>

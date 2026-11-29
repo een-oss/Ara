@@ -277,6 +277,29 @@ fun ChatScreen(
             }
         }
 
+        // One-time announcement for the Facebook page. The X (or the back
+        // button) closes it for good.
+        val fbPrefs = remember { ctx.getSharedPreferences("ara_ui", android.content.Context.MODE_PRIVATE) }
+        var fbCardOpen by remember { mutableStateOf(!fbPrefs.getBoolean("fb_card_seen", false)) }
+        if (fbCardOpen) {
+            val closeFb = { fbCardOpen = false; fbPrefs.edit().putBoolean("fb_card_seen", true).apply() }
+            androidx.activity.compose.BackHandler(onBack = closeFb)
+            val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
+            androidx.compose.material3.Card(
+                Modifier.fillMaxWidth().padding(horizontal = Spacing.lg, vertical = Spacing.sm),
+            ) {
+                Row(Modifier.padding(Spacing.md), verticalAlignment = Alignment.CenterVertically) {
+                    androidx.compose.material3.TextButton(
+                        onClick = { uriHandler.openUri("https://www.facebook.com/profile.php?id=61596644535428") },
+                        modifier = Modifier.weight(1f),
+                    ) { Text(stringResource(R.string.fb_card_title)) }
+                    androidx.compose.material3.IconButton(onClick = closeFb) {
+                        Text("\u2715", style = MaterialTheme.typography.titleMedium)
+                    }
+                }
+            }
+        }
+
         // Theme spec C14: with a model loaded and no conversation yet, a
         // welcome line and three suggestions that FILL the input (the user
         // still reviews and sends - nothing sends itself).

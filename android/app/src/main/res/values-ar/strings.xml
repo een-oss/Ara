@@ -282,7 +282,7 @@
     <string name="store_hidden">أُخفيت %1$d إضافات تحتاج جهازًا أقوى أو مساحة أكبر</string>
     <string name="about_title">حول</string>
     <string name="about_ceos">المؤسسون المشاركون (Co-CEOs)</string>
-    <string name="about_ceo_ibrahim">إبراهيم زين - @0XJacks \u00b7 GitHub @Zeroxjacks</string>
+    <string name="about_ceo_ibrahim">إبراهيم زين</string>
     <string name="about_ceo_alaa">علاء محمود</string>
     <string name="voice_section_title">الصوت (بدون إنترنت)</string>
     <string name="voice_section_note">نزّل حزمة الصوت مرة واحدة ليتعرف التطبيق على كلامك بدون إنترنت نهائيًا. الحجم المعروض هو ما سيتم تنزيله.</string>

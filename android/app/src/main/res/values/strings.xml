@@ -280,7 +280,7 @@
     <string name="store_hidden">%1$d add-ons that need a stronger device or more storage are hidden</string>
     <string name="about_title">About</string>
     <string name="about_ceos">Co-CEOs</string>
-    <string name="about_ceo_ibrahim">Ibrahim Zein - @0XJacks \u00b7 GitHub @Zeroxjacks</string>
+    <string name="about_ceo_ibrahim">Ibrahim Zein</string>
     <string name="about_ceo_alaa">Alaa Mahmoud</string>
     <string name="voice_section_title">Voice (offline)</string>
     <string name="voice_section_note">Download a voice pack once to recognize your speech with no internet at all. Shown size is what you will download.</string>

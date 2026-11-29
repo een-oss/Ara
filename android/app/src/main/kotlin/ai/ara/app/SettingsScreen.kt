@@ -165,7 +165,6 @@ fun SettingsScreen(
                 }
             }
         }
-        item { ConnectedAccountsSection(bridge, strictOffline) }
         item { ApiHubSection(bridge, strictOffline) }
         item { OnlineSection(bridge, strictOffline) }
         item { SmartHomeSection(bridge) }
