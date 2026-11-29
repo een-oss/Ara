@@ -86,3 +86,19 @@ fun OnlineSection(bridge: CoreBridge, strictOffline: Boolean) {
         }
     }
 }
+
+/** Friendly, translated text for an ARA Cloud error (`ara_cloud:<code>`);
+ *  any other message is returned unchanged. */
+fun onlineErrorMessage(ctx: Context, raw: String): String {
+    val i = raw.indexOf("ara_cloud:")
+    if (i < 0) return raw
+    val res = when (raw.substring(i + "ara_cloud:".length).takeWhile { it.isLetter() || it == '_' }) {
+        "user_quota" -> R.string.online_quota_used
+        "slow_down", "ip_limit", "registration_closed", "busy" -> R.string.online_slow_down
+        "global_cap" -> R.string.online_global_cap
+        "disabled" -> R.string.online_disabled
+        "too_long" -> R.string.online_too_long
+        else -> R.string.online_failed
+    }
+    return ctx.getString(res)
+}
