@@ -586,11 +586,7 @@ fun StoreScreen(bridge: CoreBridge) {
                 // real bot handle exists (it will arrive inside the SIGNED
                 // manifest, A2), the order step is an honest coming-soon
                 // state. orderPayload() stays tested and ready.
-                Text(
-                    stringResource(R.string.store_order_coming_soon),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                OrderSection(bridge, a, onApproved = { code = it })
 
                 var showCode by remember { mutableStateOf(false) }
                 OutlinedTextField(
