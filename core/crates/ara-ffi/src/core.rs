@@ -28,7 +28,7 @@ use ara_coordinator::{Coordinator, IndexServices};
 use ara_core_api::{AraError, AraResult, CancellationToken};
 use ara_device_profiler::HostHints;
 use ara_inference::llama::LlamaEngine;
-use ara_inference::{GenerationParams, InferenceEngine, LoadParams, LoadedModel};
+use ara_inference::{ChatMessage, GenerationParams, InferenceEngine, LoadParams, LoadedModel, Role};
 use ara_model_manager::{InstallState, ModelStore, StoragePolicy};
 use ara_model_registry::{Capability, ModelRegistry};
 use ara_model_selector::{Benchmark, ModelSelector, SelectionMode, SelectionRequest};
@@ -229,6 +229,43 @@ fn now_ms() -> u64 {
 
 fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
     m.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// Re-summarize only when at least this many more messages scrolled out.
+const NOTES_MIN_NEW: usize = 2;
+/// Hard cap on stored notes, so they stay a few lines in the prompt.
+const NOTES_MAX_CHARS: usize = 700;
+const NOTES_PROMPT: &str = "Write short notes (at most 100 words) of this conversation for yourself. \
+Keep names, numbers, decisions and what the user wants. Same language as the conversation. \
+Do not add anything that was not said.";
+
+/// Text handed to the summarizer: previous notes plus the messages that just
+/// scrolled out (tool messages skipped, each message and the total capped).
+fn notes_source(prev: &str, msgs: &[ChatMessage]) -> String {
+    let mut src = String::new();
+    if !prev.is_empty() {
+        src.push_str("Previous notes:\n");
+        src.push_str(prev);
+        src.push_str("\n\n");
+    }
+    src.push_str("New messages:\n");
+    for m in msgs {
+        if m.content.starts_with("<tool_response>") {
+            continue;
+        }
+        let who = match m.role {
+            Role::User => "User",
+            Role::Assistant => "Assistant",
+            _ => continue,
+        };
+        let body: String = m.content.chars().take(500).collect();
+        src.push_str(&format!("{who}: {body}\n"));
+    }
+    let n = src.chars().count();
+    if n > 2500 {
+        src = src.chars().skip(n - 2500).collect();
+    }
+    src
 }
 
 fn read_json<T: serde::de::DeserializeOwned + Default>(p: &PathBuf) -> T {
@@ -520,6 +557,33 @@ impl AraCore {
         *lock(&self.model) = None;
     }
 
+    fn notes_path(&self, conversation_id: &str) -> PathBuf {
+        let safe: String = conversation_id
+            .chars()
+            .filter(|c| c.is_ascii_alphanumeric() || *c == '-' || *c == '_')
+            .collect();
+        self.home.join("summaries").join(format!("{safe}.txt"))
+    }
+
+    /// (messages covered, notes). Empty when none yet.
+    fn read_notes(&self, conversation_id: &str) -> (usize, String) {
+        let Ok(raw) = std::fs::read_to_string(self.notes_path(conversation_id)) else {
+            return (0, String::new());
+        };
+        let mut it = raw.splitn(2, '\n');
+        let n = it.next().and_then(|x| x.trim().parse::<usize>().ok()).unwrap_or(0);
+        (n, it.next().unwrap_or("").trim().to_string())
+    }
+
+    fn write_notes(&self, conversation_id: &str, covered: usize, notes: &str) {
+        let p = self.notes_path(conversation_id);
+        if let Some(dir) = p.parent() {
+            let _ = std::fs::create_dir_all(dir);
+        }
+        let capped: String = notes.chars().take(NOTES_MAX_CHARS).collect();
+        let _ = std::fs::write(p, format!("{covered}\n{capped}"));
+    }
+
     pub fn loaded_model(&self) -> Option<String> {
         lock(&self.model).as_ref().map(|l| l.id.clone())
     }
@@ -701,7 +765,15 @@ impl AraCore {
             .unwrap_or_else(|_| ara_tools::personas::find("general").expect("built-in"));
         let is_cloud = l.id.starts_with("cloud:");
         let saving = is_cloud && lock(&self.settings).token_saving;
-        let memory = lock(&self.index).memory_prompt(if saving { 400 } else { 1200 })?;
+        let mut memory = lock(&self.index).memory_prompt(if saving { 400 } else { 1200 })?;
+        // Rolling notes: what scrolled out of the context window earlier in
+        // this chat (written by this same local model, see below).
+        let (notes_covered, notes) = self.read_notes(&conversation_id);
+        if !notes.is_empty() {
+            memory.push_str(&format!(
+                "\nEarlier in this conversation (short notes written by you, may be incomplete):\n{notes}\n"
+            ));
+        }
         let services = CoreServices { index: IndexServices(&self.index), smarthome: &self.smarthome };
         let skills = self.all_skills();
         let c = Coordinator {
@@ -735,6 +807,29 @@ impl AraCore {
             &cancel.0,
             &mut |t| listener.on_text(t.to_string()),
         )?;
+        // Rolling summary: when older messages no longer fit the context,
+        // fold them into short notes so the start of a long chat is not
+        // silently forgotten. Local models only (nothing leaves the phone),
+        // best-effort: any failure just skips it.
+        if !is_cloud && r.dropped_history > 0 && !cancel.0.is_cancelled() {
+            let start = conv.messages.len() - history.len();
+            let covered_now = start + r.dropped_history;
+            if covered_now >= notes_covered + NOTES_MIN_NEW {
+                let src = notes_source(&notes, &conv.messages[notes_covered.min(covered_now)..covered_now]);
+                let msgs = [
+                    ChatMessage::new(Role::System, NOTES_PROMPT),
+                    ChatMessage::new(Role::User, src),
+                ];
+                let mut out = String::new();
+                let p = GenerationParams { max_tokens: 160, ..Default::default() };
+                if l.model.generate_chat(&msgs, &p, &cancel.0, &mut |t| out.push_str(t)).is_ok() {
+                    let out = out.trim();
+                    if !out.is_empty() {
+                        self.write_notes(&conversation_id, covered_now, out);
+                    }
+                }
+            }
+        }
         if is_cloud {
             let provider = l.id.trim_start_matches("cloud:").split('/').next().unwrap_or("?").to_string();
             let mut u = lock(&self.cloud_usage);
@@ -2604,6 +2699,27 @@ mod tests {
             .is_err());
     }
 
+
+    #[test]
+    fn rolling_notes_roundtrip_and_source_is_capped() {
+        let d = tempfile::tempdir().unwrap();
+        let core = AraCore::new(d.path().to_string_lossy().into(), None).unwrap();
+        assert_eq!(core.read_notes("c-1"), (0, String::new()));
+        core.write_notes("c-1", 6, "user wants a trip plan");
+        assert_eq!(core.read_notes("c-1"), (6, "user wants a trip plan".to_string()));
+        // Path characters in an id cannot escape the summaries folder.
+        core.write_notes("../x", 1, "n");
+        assert!(core.notes_path("../x").starts_with(d.path().join("summaries")));
+        let msgs = vec![
+            ChatMessage::new(Role::User, "a".repeat(5000)),
+            ChatMessage::new(Role::User, "<tool_response>secret</tool_response>"),
+            ChatMessage::new(Role::Assistant, "ok"),
+        ];
+        let src = notes_source("old", &msgs);
+        assert!(src.chars().count() <= 2500);
+        assert!(!src.contains("secret"));
+        assert!(src.contains("Assistant: ok"));
+    }
 
     #[test]
     fn token_saving_mode_persists_and_usage_starts_empty() {
