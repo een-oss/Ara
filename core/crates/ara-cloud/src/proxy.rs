@@ -228,7 +228,7 @@ fn register_once(base: &str, install_id: &str, cancel: &CancellationToken) -> Ar
     }
 }
 
-fn proxy_agent() -> ureq::Agent {
+pub(crate) fn proxy_agent() -> ureq::Agent {
     ureq::Agent::config_builder()
         .timeout_connect(Some(std::time::Duration::from_secs(20)))
         .timeout_recv_response(Some(std::time::Duration::from_secs(60)))

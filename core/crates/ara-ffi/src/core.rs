@@ -1645,6 +1645,47 @@ When the goal is fully achieved, start your reply with DONE: followed by the res
         Ok(id)
     }
 
+    /// Store order: tells the server a manual payment was made (payment
+    /// method, where it was sent from, optional contact/note) for this
+    /// device and add-on. Returns the server JSON (`order_id`, `status`).
+    /// Needs the network (refused under Strict Offline) and does proof of
+    /// work first, so call it off the main thread.
+    pub fn submit_order(
+        &self,
+        addon_id: String,
+        plan: String,
+        payment_method: String,
+        sent_from: String,
+        contact: String,
+        note: String,
+    ) -> Result<String, FfiError> {
+        let input = ara_cloud::orders::OrderInput {
+            device_id: self.device_id()?,
+            addon_id,
+            plan,
+            payment_method,
+            sent_from,
+            contact,
+            note,
+        };
+        Ok(ara_cloud::orders::submit_order(
+            ARA_CLOUD_URL,
+            &input,
+            self.network_policy(),
+            &ara_core_api::CancellationToken::new(),
+        )?)
+    }
+
+    /// State of a store order: `{"status":"pending"|"rejected"|"approved","code":..}`.
+    pub fn order_status(&self, order_id: String) -> Result<String, FfiError> {
+        Ok(ara_cloud::orders::order_status(
+            ARA_CLOUD_URL,
+            &self.device_id()?,
+            &order_id,
+            self.network_policy(),
+        )?)
+    }
+
     /// Verifies a license code for this device + add-on and records it.
     /// The code itself is NOT stored here (it is the pack key material):
     /// the app keeps it in the Keystore-backed vault, like provider keys.
