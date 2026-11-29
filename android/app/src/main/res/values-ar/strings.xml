@@ -463,4 +463,5 @@
     <string name="online_disabled">ARA Cloud متوقف حاليًا. استخدم نموذجًا على هاتفك.</string>
     <string name="online_too_long">الرسالة طويلة جدًا على ARA Cloud. اختصرها وجرّب تاني.</string>
     <string name="online_failed">ARA Cloud ما قدرش يرد دلوقتي. جرّب كمان شوية.</string>
+    <string name="perm_terminal">الطرفية (أوامر قراءة فقط)</string>
 </resources>

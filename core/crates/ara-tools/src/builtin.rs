@@ -120,6 +120,17 @@ pub fn service_manifests() -> Vec<ToolManifest> {
             Runtime::Service,
         ),
         manifest(
+            "terminal",
+            "Run ONE read-only command in ARA's own workspace folder (not a shell). Allowed: ls, cat, head, tail, wc, grep, find, echo, pwd. No pipes, redirects or chaining. The user approves each command.",
+            vec![(
+                "command",
+                ParamSpec::string(400, true, "one command, e.g. ls notes or grep -i word file.txt"),
+            )],
+            vec![Permission::Terminal],
+            SideEffect::None,
+            Runtime::Service,
+        ),
+        manifest(
             "smarthome_list_devices",
             "List the user's smart-home devices and current state, via their connected Home Assistant.",
             vec![],
@@ -486,6 +497,7 @@ pub fn summarize(m: &ToolManifest, args: &Value) -> String {
         "maps_search" => format!("Maps: {}", short(s("query"))),
         "copy_to_clipboard" => format!("Copy: {}", short(s("text"))),
         "remember" => format!("🧠 {}", short(s("fact"))),
+        "terminal" => format!("⌨ {}", short(s("command"))),
         "smarthome_control_device" => format!("🏠 {} → {}.{}", s("entity_id"), s("domain"), s("service")),
         "generate_image" => format!(
             "🖼 generate (cloud, your provider/key) → {}",

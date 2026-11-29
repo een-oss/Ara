@@ -230,5 +230,6 @@ private fun permissionLabel(p: String): String = stringResource(when (p) {
     "open_web" -> R.string.perm_web
     "memory" -> R.string.perm_memory
     "smart_home" -> R.string.perm_smart_home
+    "terminal" -> R.string.perm_terminal
     else -> R.string.perm_files
 })

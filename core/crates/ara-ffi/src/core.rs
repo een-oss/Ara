@@ -166,11 +166,21 @@ struct Loaded {
 struct CoreServices<'a> {
     index: IndexServices<'a>,
     smarthome: &'a Mutex<Option<SmartHomeSession>>,
+    /// Folder the confined terminal may read (app-private, never outside).
+    workspace: PathBuf,
 }
 
 impl Services for CoreServices<'_> {
     fn run(&self, call: &ToolCall) -> AraResult<serde_json::Value> {
         match call.tool.as_str() {
+            "terminal" => {
+                let cmd = call.arguments.get("command").and_then(|v| v.as_str()).unwrap_or("");
+                let t = ara_tools::sandbox_shell::Terminal::new(
+                    &self.workspace,
+                    ara_tools::sandbox_shell::Limits::default(),
+                )?;
+                Ok(serde_json::json!({ "output": t.run(cmd)? }))
+            }
             "smarthome_list_devices" => {
                 let session = lock(self.smarthome);
                 let s = session.as_ref().ok_or_else(|| {
@@ -791,7 +801,7 @@ impl AraCore {
                 "\nEarlier in this conversation (short notes written by you, may be incomplete):\n{notes}\n"
             ));
         }
-        let services = CoreServices { index: IndexServices(&self.index), smarthome: &self.smarthome };
+        let services = CoreServices { index: IndexServices(&self.index), smarthome: &self.smarthome, workspace: self.home.join("workspace") };
         let skills = if is_online { Vec::new() } else { self.all_skills() };
         let c = Coordinator {
             tools: &self.tools,
@@ -904,7 +914,7 @@ impl AraCore {
         let outcome = match self.tools.dispatch(&call, &grants, true) {
             // Service tools (e.g. remember) run right here once approved.
             Dispatch::RunService { call } => {
-                let output = CoreServices { index: IndexServices(&self.index), smarthome: &self.smarthome }.run(&call)?;
+                let output = CoreServices { index: IndexServices(&self.index), smarthome: &self.smarthome, workspace: self.home.join("workspace") }.run(&call)?;
                 Dispatch::Done {
                     tool: call.tool,
                     output,
@@ -1091,7 +1101,7 @@ impl AraCore {
         let persona = self.find_persona(&m0.persona)?;
         let grants = lock(&self.grants).clone();
         let memory = lock(&self.index).memory_prompt(1200)?;
-        let services = CoreServices { index: ara_coordinator::IndexServices(&self.index), smarthome: &self.smarthome };
+        let services = CoreServices { index: ara_coordinator::IndexServices(&self.index), smarthome: &self.smarthome, workspace: self.home.join("workspace") };
         let mut slot = lock(&self.model);
         let loaded = slot
             .as_mut()

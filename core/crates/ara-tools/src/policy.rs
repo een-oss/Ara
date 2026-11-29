@@ -53,6 +53,7 @@ impl PermissionStore {
             Memory,
             SmartHome,
             MediaGeneration,
+            Terminal,
         ] {
             s.set(p, Grant::Always);
         }
