@@ -424,4 +424,6 @@
     <string name="models_cloud_section">نماذج سحابية (مركز API)</string>
     <string name="model_picker_device">على الجهاز</string>
     <string name="model_picker_connect">ربط API…</string>
+    <string name="route_badge">أجاب %1$s</string>
+    <string name="route_on_device">على هذا الهاتف</string>
 </resources>
