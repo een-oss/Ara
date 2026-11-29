@@ -354,22 +354,9 @@ private fun AraApp(
 ) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     val ctx = LocalContext.current
-    // Item 19: Terms + Privacy on first run with an explicit Accept; the
-    // dialog cannot be dismissed without choosing. Declining closes the
-    // app (no acceptance, no service) and the choice is asked again on
-    // the next launch.
-    var termsAccepted by remember { mutableStateOf(readTermsAcceptedPref(ctx)) }
-    if (!termsAccepted) {
-        TermsDialog(
-            onDismiss = { findActivity(ctx)?.finishAffinity() },
-            requireAcceptance = true,
-            onAccept = {
-                writeTermsAcceptedPref(ctx, true)
-                termsAccepted = true
-            },
-        )
-        return
-    }
+    // The Terms & Conditions page opens ONLY when the user taps the terms
+    // link in Settings. Nothing blocks or covers the app at launch (user
+    // instruction, 2026-11-28 5:09 PM, repeated 2026-11-29).
     var reduceMotionPref by remember { mutableStateOf(readReduceMotionPref(ctx)) }
     var speakRepliesPref by remember { mutableStateOf(readSpeakRepliesPref(ctx)) }
     var enterSendsPref by remember { mutableStateOf(readEnterSendsPref(ctx)) }
