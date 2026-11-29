@@ -27,6 +27,7 @@ import android.text.format.Formatter
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -467,9 +468,9 @@ fun SettingsScreen(
             onDismissRequest = { languageDialog = false },
             title = { Text(stringResource(R.string.language_title)) },
             text = {
-                Column {
+                Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState())) {
                     val current = readAppLocalePref(ctx)
-                    listOf("system", "ar", "en", "tr", "es", "fr", "de", "ru", "fa", "ur", "id", "pt", "it", "hi", "zh").forEach { tag ->
+                    listOf("system", "ar", "en", "tr", "es", "fr", "de", "ru", "fa", "ur", "id", "pt", "it", "hi", "zh", "ko", "ja", "nl", "pl", "uk", "bn", "vi", "ms", "sw", "el").forEach { tag ->
                         val label = when (tag) {
                             "system" -> stringResource(R.string.language_system)
                             else -> localeDisplayName(tag)
@@ -690,4 +691,14 @@ private val AUTO_TRANSLATED_TAG = mapOf(
     "it" to "traduzione automatica",
     "hi" to "स्वचालित अनुवाद",
     "zh" to "机器翻译",
+    "ko" to "자동 번역",
+    "ja" to "機械翻訳",
+    "nl" to "automatisch vertaald",
+    "pl" to "tłumaczenie automatyczne",
+    "uk" to "автопереклад",
+    "bn" to "স্বয়ংক্রিয় অনুবাদ",
+    "vi" to "dịch tự động",
+    "ms" to "terjemahan automatik",
+    "sw" to "tafsiri ya kiotomatiki",
+    "el" to "αυτόματη μετάφραση",
 )
