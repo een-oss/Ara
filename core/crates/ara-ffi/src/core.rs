@@ -1831,7 +1831,6 @@ When the goal is fully achieved, start your reply with DONE: followed by the res
 }
 
 impl AraCore {
-<<<<<<< HEAD
     fn notes_path(&self, conversation_id: &str) -> PathBuf {
         let safe: String = conversation_id
             .chars()
@@ -1859,7 +1858,9 @@ impl AraCore {
         let _ = std::fs::write(p, format!("{covered}\n{capped}"));
     }
 
-=======
+}
+
+impl AraCore {
     fn build_cloud(&self, provider_id: &str, api_key: &str) -> Result<Loaded, FfiError> {
         let p = lock(&self.providers)
             .iter()
@@ -1905,7 +1906,6 @@ fn route_to_cloud(text: &str, history_len: usize) -> bool {
 }
 
 impl AraCore {
->>>>>>> origin/feature/auto-router
     /// Personas from installed role packs (paid add-ons like the Study
     /// Assistant). A pack file only exists after a verified license
     /// activation (`install_addon_pack` refuses otherwise), so presence on
