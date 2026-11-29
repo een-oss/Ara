@@ -272,8 +272,8 @@
     <string name="store_hidden">Daha güçlü cihaz veya daha fazla depolama gerektiren %1$d eklenti gizlendi</string>
     <string name="about_title">Hakkında</string>
     <string name="about_ceos">Eş CEO\u2019lar</string>
-    <string name="about_ceo_ibrahim">Ibrahim Zein - @ZeroXJacks</string>
-    <string name="about_ceo_alaa">Alaa Mahmoud - @elmafia0x</string>
+    <string name="about_ceo_ibrahim">Ibrahim Zein - @0XJacks \u00b7 GitHub @Zeroxjacks</string>
+    <string name="about_ceo_alaa">Alaa Mahmoud</string>
     <string name="voice_section_title">Ses (çevrimdışı)</string>
     <string name="voice_section_note">Konuşmanızı tamamen çevrimdışı tanımak için ses paketini bir kez indirin. Gösterilen boyut indirilecek miktardır.</string>
     <string name="voice_recommended">(önerilen)</string>
@@ -416,4 +416,10 @@
     <string name="model_picker_connect">API bağla…</string>
     <string name="route_badge">%1$s yanıtladı</string>
     <string name="route_on_device">Bu telefonda</string>
+    <string name="fb_card_title">Facebook\'ta ARA</string>
+    <string name="about_facebook">Facebook\'ta ARA</string>
+    <string name="about_facebook_ibrahim">Facebook\'ta Ibrahim</string>
+    <string name="about_facebook_alaa">Facebook\'ta Alaa</string>
+    <string name="account_telegram_chat_id">Telegram sohbet kimliği</string>
+    <string name="account_telegram_chat_hint">Yalnızca rakamlar. Telegram\'da @userinfobot\'a /start gönderin, size kimliğinizi yanıtlar.</string>
 </resources>

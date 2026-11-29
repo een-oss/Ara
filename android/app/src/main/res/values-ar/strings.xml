@@ -282,8 +282,8 @@
     <string name="store_hidden">أُخفيت %1$d إضافات تحتاج جهازًا أقوى أو مساحة أكبر</string>
     <string name="about_title">حول</string>
     <string name="about_ceos">المؤسسون المشاركون (Co-CEOs)</string>
-    <string name="about_ceo_ibrahim">ابراهيم زين — @ZeroXJacks</string>
-    <string name="about_ceo_alaa">علاء محمود — @elmafia0x</string>
+    <string name="about_ceo_ibrahim">إبراهيم زين - @0XJacks \u00b7 GitHub @Zeroxjacks</string>
+    <string name="about_ceo_alaa">علاء محمود</string>
     <string name="voice_section_title">الصوت (بدون إنترنت)</string>
     <string name="voice_section_note">نزّل حزمة الصوت مرة واحدة ليتعرف التطبيق على كلامك بدون إنترنت نهائيًا. الحجم المعروض هو ما سيتم تنزيله.</string>
     <string name="voice_recommended">(موصى بها)</string>
@@ -426,4 +426,10 @@
     <string name="model_picker_connect">ربط API…</string>
     <string name="route_badge">أجاب %1$s</string>
     <string name="route_on_device">على هذا الهاتف</string>
+    <string name="fb_card_title">آرا على فيسبوك</string>
+    <string name="about_facebook">آرا على فيسبوك</string>
+    <string name="about_facebook_ibrahim">إبراهيم على فيسبوك</string>
+    <string name="about_facebook_alaa">علاء على فيسبوك</string>
+    <string name="account_telegram_chat_id">معرّف محادثة تيليجرام</string>
+    <string name="account_telegram_chat_hint">أرقام فقط. أرسل /start إلى @userinfobot في تيليجرام ليرد عليك بمعرّفك.</string>
 </resources>
