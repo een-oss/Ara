@@ -407,8 +407,29 @@ fun SettingsScreen(
                         )
                     }
                     Text(stringResource(R.string.about_ceos), style = MaterialTheme.typography.bodySmall)
-                    Text(stringResource(R.string.about_ceo_ibrahim), style = MaterialTheme.typography.bodyMedium)
-                    Text(stringResource(R.string.about_ceo_alaa), style = MaterialTheme.typography.bodyMedium)
+                    val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
+                    @Composable
+                    fun FbButton(url: String, descRes: Int) {
+                        androidx.compose.material3.IconButton(onClick = { runCatching { uriHandler.openUri(url) } }) {
+                            androidx.compose.material3.Icon(
+                                androidx.compose.ui.res.painterResource(R.drawable.ic_facebook),
+                                contentDescription = stringResource(descRes),
+                                tint = androidx.compose.ui.graphics.Color.Unspecified,
+                            )
+                        }
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(R.string.about_ceo_ibrahim), style = MaterialTheme.typography.bodyMedium)
+                        FbButton("https://www.facebook.com/0XJacks", R.string.about_facebook_ibrahim)
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(R.string.about_ceo_alaa), style = MaterialTheme.typography.bodyMedium)
+                        FbButton("https://www.facebook.com/profile.php?id=61596153127103", R.string.about_facebook_alaa)
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(R.string.fb_card_title), style = MaterialTheme.typography.bodyMedium)
+                        FbButton("https://www.facebook.com/profile.php?id=61596644535428", R.string.about_facebook)
+                    }
                     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.lg)) {
                         TextButton(onClick = { showLicenses = true }) {
                             Text(stringResource(R.string.licenses_title))

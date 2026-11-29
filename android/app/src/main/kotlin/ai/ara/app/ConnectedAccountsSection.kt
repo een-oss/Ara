@@ -55,6 +55,7 @@ fun ConnectedAccountsSection(bridge: CoreBridge, strictOffline: Boolean) {
     val scope = rememberCoroutineScope()
     var accounts by remember { mutableStateOf(emptyList<JSONObject>()) }
     var tokens by remember { mutableStateOf(mapOf<String, String>()) }
+    var chatIds by remember { mutableStateOf(mapOf<String, String>()) }
     var status by remember { mutableStateOf<Pair<String, String>?>(null) } // service -> error
     var busy by remember { mutableStateOf<String?>(null) }
     var reload by remember { mutableIntStateOf(0) }
@@ -95,6 +96,7 @@ fun ConnectedAccountsSection(bridge: CoreBridge, strictOffline: Boolean) {
                                     status = try {
                                         bridge.io { disconnectAccount(service) }
                                         vault.remove("account_$service")
+                                        vault.remove("account_${service}_chat_id")
                                         reload++
                                         null
                                     } catch (e: Exception) {
@@ -114,6 +116,18 @@ fun ConnectedAccountsSection(bridge: CoreBridge, strictOffline: Boolean) {
                             singleLine = true,
                             visualTransformation = PasswordVisualTransformation(),
                         )
+                        if (service == "telegram") {
+                            OutlinedTextField(
+                                chatIds[service].orEmpty(),
+                                { v -> chatIds = chatIds + (service to v.filter { it.isDigit() || it == '-' }) },
+                                Modifier.fillMaxWidth(),
+                                label = { Text(stringResource(R.string.account_telegram_chat_id)) },
+                                supportingText = { Text(stringResource(R.string.account_telegram_chat_hint)) },
+                                singleLine = true,
+                                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                                    keyboardType = androidx.compose.ui.text.input.KeyboardType.Number),
+                            )
+                        }
                         Button(enabled = busy == null && !tokens[service].isNullOrBlank(), onClick = {
                             val token = tokens[service].orEmpty().trim()
                             scope.launch {
@@ -123,6 +137,8 @@ fun ConnectedAccountsSection(bridge: CoreBridge, strictOffline: Boolean) {
                                     // The core validated it; only now does
                                     // the token earn a place in the vault.
                                     vault.put("account_$service", token)
+                                    chatIds[service]?.takeIf { it.isNotBlank() }
+                                        ?.let { vault.put("account_${service}_chat_id", it) }
                                     tokens = tokens - service
                                     reload++
                                     null

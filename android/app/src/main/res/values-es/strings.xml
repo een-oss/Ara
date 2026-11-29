@@ -272,8 +272,8 @@
     <string name="store_hidden">Se ocultan %1$d complementos que necesitan un dispositivo más potente o más almacenamiento</string>
     <string name="about_title">Acerca de</string>
     <string name="about_ceos">Co-CEOs</string>
-    <string name="about_ceo_ibrahim">Ibrahim Zein - @ZeroXJacks</string>
-    <string name="about_ceo_alaa">Alaa Mahmoud - @elmafia0x</string>
+    <string name="about_ceo_ibrahim">Ibrahim Zein - @0XJacks \u00b7 GitHub @Zeroxjacks</string>
+    <string name="about_ceo_alaa">Alaa Mahmoud</string>
     <string name="voice_section_title">Voz (sin conexión)</string>
     <string name="voice_section_note">Descarga el paquete de voz una vez para reconocer tu voz totalmente sin conexión. El tamaño mostrado es lo que se descargará.</string>
     <string name="voice_recommended">(recomendado)</string>
@@ -414,4 +414,10 @@
     <string name="models_cloud_section">Modelos en la nube (API Hub)</string>
     <string name="model_picker_device">En este dispositivo</string>
     <string name="model_picker_connect">Conectar API…</string>
+    <string name="fb_card_title">ARA en Facebook</string>
+    <string name="about_facebook">ARA en Facebook</string>
+    <string name="about_facebook_ibrahim">Ibrahim en Facebook</string>
+    <string name="about_facebook_alaa">Alaa en Facebook</string>
+    <string name="account_telegram_chat_id">ID del chat de Telegram</string>
+    <string name="account_telegram_chat_hint">Solo números. Envía /start a @userinfobot en Telegram y te responde con tu ID.</string>
 </resources>
