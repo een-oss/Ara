@@ -414,4 +414,6 @@
     <string name="models_cloud_section">Modelos en la nube (API Hub)</string>
     <string name="model_picker_device">En este dispositivo</string>
     <string name="model_picker_connect">Conectar API…</string>
+    <string name="tab_linking">Vinculación</string>
+    <string name="more_linking_subtitle">GitHub, Telegram y otras cuentas</string>
 </resources>

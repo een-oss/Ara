@@ -3,7 +3,7 @@
     <string name="app_name" translatable="false">Ara</string>
     <string name="tab_chat">Chat</string>
     <string name="tab_models">Models</string>
-    <string name="tab_missions">Missions</string>
+    <string name="tab_missions">Tasks</string>
     <string name="tab_skills">Skills</string>
     <string name="tab_security">Security</string>
     <string name="tab_settings">Settings</string>
@@ -422,4 +422,6 @@
     <string name="models_cloud_section">Cloud models (API Hub)</string>
     <string name="model_picker_device">On this device</string>
     <string name="model_picker_connect">Connect API…</string>
+    <string name="tab_linking">Linking</string>
+    <string name="more_linking_subtitle">GitHub, Telegram and other accounts</string>
 </resources>

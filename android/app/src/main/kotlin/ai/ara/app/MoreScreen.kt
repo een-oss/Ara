@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -29,7 +30,7 @@ private data class MoreRow(
 )
 
 private val moreRows = listOf(
-    MoreRow(Tab.Store, R.string.tab_store, R.string.more_store_subtitle),
+    MoreRow(Tab.Linking, R.string.tab_linking, R.string.more_linking_subtitle),
     MoreRow(Tab.Skills, R.string.tab_skills, R.string.more_skills_subtitle),
     MoreRow(Tab.Security, R.string.tab_security, R.string.more_security_subtitle),
     MoreRow(Tab.Settings, R.string.tab_settings, R.string.more_settings_subtitle),
@@ -84,5 +85,23 @@ fun MoreScreen(onOpen: (Tab) -> Unit) {
             }
         }
         item { Text("", Modifier.padding(bottom = 24.dp)) }
+    }
+}
+
+/** "Linking": the connected accounts (GitHub, Telegram, ...) on their own screen. */
+@Composable
+fun LinkingScreen(bridge: CoreBridge) {
+    var strictOffline by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(Unit) { strictOffline = bridge.io { strictOffline() } }
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp)
+            .verticalScroll(androidx.compose.foundation.rememberScrollState()),
+    ) {
+        Text(
+            stringResource(R.string.tab_linking),
+            style = MaterialTheme.typography.headlineSmall,
+            modifier = Modifier.padding(top = 16.dp, bottom = 8.dp),
+        )
+        ConnectedAccountsSection(bridge, strictOffline)
     }
 }
