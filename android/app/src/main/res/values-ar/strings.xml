@@ -478,4 +478,5 @@
     <string name="stretch_title">هذا النموذج ثقيل على هاتفك</string>
     <string name="stretch_body">هذا النموذج أكبر قليلا مما يتحمله هاتفك جيدا (حجم التنزيل %1$s). قد يعمل ببطء، وقد يُغلق التطبيق إذا نفدت الذاكرة. هل تريد المتابعة؟</string>
     <string name="stretch_confirm">متابعة</string>
+    <string name="store_paymob_test">الدفع الأونلاين التلقائي (Paymob) · تجريبي · قريباً</string>
 </resources>

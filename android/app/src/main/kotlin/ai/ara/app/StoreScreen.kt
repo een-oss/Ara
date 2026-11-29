@@ -557,6 +557,12 @@ fun StoreScreen(bridge: CoreBridge) {
                     style = MaterialTheme.typography.bodySmall,
                 )
 
+                // Automatic online payment (Paymob): test placeholder only.
+                // Disabled; no network call, no keys, no payment flow.
+                OutlinedButton(onClick = {}, enabled = false, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.store_paymob_test))
+                }
+
                 Text(stringResource(R.string.store_your_device_id), style = MaterialTheme.typography.titleSmall)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     SelectionContainer(Modifier.weight(1f)) {
