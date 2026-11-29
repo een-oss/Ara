@@ -62,8 +62,27 @@ class ChatSession private constructor(private val app: Context) {
         voiceOutput.speakingChanged = { isSpeaking -> speaking = isSpeaking }
     }
 
+    private val modelPrefs = app.getSharedPreferences("chat_session", Context.MODE_PRIVATE)
+
+    /** Refreshes the loaded-model state. The core keeps the loaded model
+     *  only in memory, so after every app start nothing was loaded and the
+     *  first-run "download a model" card and a "no model loaded" error
+     *  showed even though the model file was on disk. Now the last model
+     *  that was loaded is remembered and reloaded here when nothing is
+     *  loaded (local models only; failure falls back to the old state). */
     fun refreshLoaded(bridge: CoreBridge) {
-        scope.launch { loaded = bridge.io { loadedModel() } }
+        scope.launch {
+            var id = bridge.io { loadedModel() }
+            if (id == null) {
+                val last = modelPrefs.getString("last_model", null)
+                if (last != null && !last.startsWith("cloud:")) {
+                    runCatching { bridge.io { loadModel(last) } }
+                    id = bridge.io { loadedModel() }
+                }
+            }
+            if (id != null && !id.startsWith("cloud:")) modelPrefs.edit().putString("last_model", id).apply()
+            loaded = id
+        }
     }
 
     fun ensurePersonas(bridge: CoreBridge) {
