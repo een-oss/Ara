@@ -111,7 +111,8 @@ fun ModelPickerMenu(bridge: CoreBridge, onMoreModels: () -> Unit, onConnectApi: 
                 else MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Text(
-                loaded?.removePrefix("cloud:")
+                if (loaded == "cloud:ara-online/proxy") "ARA Cloud"
+                else loaded?.removePrefix("cloud:")
                     ?: if (showCloud) "ARA Cloud" else stringResource(R.string.no_model_loaded),
                 style = MaterialTheme.typography.labelMedium,
                 maxLines = 1,
