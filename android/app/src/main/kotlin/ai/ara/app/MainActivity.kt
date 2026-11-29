@@ -329,15 +329,16 @@ enum class Tab(val label: Int, val icon: Int) {
     Skills(R.string.tab_skills, R.drawable.ic_tab_skills),
     Security(R.string.tab_security, R.drawable.ic_tab_security),
     Settings(R.string.tab_settings, R.drawable.ic_tab_settings),
-    Store(R.string.tab_store, R.drawable.ic_tab_store);
+    Store(R.string.tab_store, R.drawable.ic_tab_store),
+    Linking(R.string.tab_linking, R.drawable.ic_tab_settings);
 
     companion object {
         /** Bottom-bar destinations, in display order. */
         // Owner order (2026-11-28): the Files screen is removed; documents
         // keep feeding the local index from knowledge packs in the core.
-        val primary = listOf(Chat, Models, Missions, More)
+        val primary = listOf(Chat, Models, Missions, Store, More)
         /** Destinations reachable from the More menu. */
-        val secondary = listOf(Store, Skills, Security, Settings)
+        val secondary = listOf(Linking, Skills, Security, Settings)
     }
 }
 
@@ -498,6 +499,7 @@ private fun AraApp(
                         Tab.Skills -> SkillsScreen(bridge)
                         Tab.Security -> SecurityScreen(bridge)
                         Tab.Store -> StoreScreen(bridge)
+                        Tab.Linking -> LinkingScreen(bridge)
                         Tab.Settings -> SettingsScreen(
                             bridge,
                             reduceMotion = reduceMotionPref,

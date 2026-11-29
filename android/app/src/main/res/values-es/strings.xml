@@ -427,4 +427,6 @@
     <string name="terms_s10_title">10. Contenido prohibido</string>
     <string name="terms_s11_body">La búsqueda en internet está desactivada por defecto y solo funciona con tu consentimiento cada vez. Al activarla, tus términos de búsqueda se envían al proveedor de búsqueda que elijas, y las direcciones de las páginas abiertas se envían a esos sitios, como hace cualquier navegador. El contenido de las páginas se procesa y se resume en tu dispositivo y no se envía a ningún servidor salvo que elijas un modelo en la nube. Eres responsable de respetar las condiciones de los sitios que abras; los resultados pueden ser erróneos, incompletos o estar desactualizados, así que verifica la fuente original antes de cualquier decisión importante.</string>
     <string name="terms_s11_title">11. Búsqueda en internet (opcional)</string>
+    <string name="tab_linking">Vinculación</string>
+    <string name="more_linking_subtitle">GitHub, Telegram y otras cuentas</string>
 </resources>

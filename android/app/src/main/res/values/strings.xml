@@ -3,7 +3,7 @@
     <string name="app_name" translatable="false">Ara</string>
     <string name="tab_chat">Chat</string>
     <string name="tab_models">Models</string>
-    <string name="tab_missions">Missions</string>
+    <string name="tab_missions">Tasks</string>
     <string name="tab_skills">Skills</string>
     <string name="tab_security">Security</string>
     <string name="tab_settings">Settings</string>
@@ -435,4 +435,6 @@
     <string name="terms_s10_title">10. Prohibited content</string>
     <string name="terms_s11_body">Web research is off by default and runs only with your consent each time. When you enable it, your search terms are sent to the search provider you chose, and the addresses of the pages opened are sent to those sites, as any browser does. Page content is processed and summarized on your device and is not sent to any server unless you chose a cloud model. You are responsible for respecting the terms of the sites you open; results may be wrong, incomplete or out of date, so check the original source before any important decision.</string>
     <string name="terms_s11_title">11. Web research (optional)</string>
+    <string name="tab_linking">Linking</string>
+    <string name="more_linking_subtitle">GitHub, Telegram and other accounts</string>
 </resources>

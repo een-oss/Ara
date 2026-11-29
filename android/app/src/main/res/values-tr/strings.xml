@@ -427,4 +427,6 @@
     <string name="terms_s10_title">10. Yasaklı içerik</string>
     <string name="terms_s11_body">İnternette araştırma varsayılan olarak kapalıdır ve her seferinde onayınla çalışır. Etkinleştirdiğinde arama terimlerin seçtiğin arama sağlayıcısına gönderilir ve açılan sayfaların adresleri, her tarayıcının yaptığı gibi o sitelere gönderilir. Sayfa içeriği cihazında işlenir ve özetlenir; bulut modeli seçmediğin sürece hiçbir sunucuya gönderilmez. Açtığın sitelerin kullanım koşullarına uymak senin sorumluluğundadır; sonuçlar yanlış, eksik veya güncel olmayabilir, bu yüzden önemli bir karardan önce asıl kaynağı doğrula.</string>
     <string name="terms_s11_title">11. İnternette araştırma (isteğe bağlı)</string>
+    <string name="tab_linking">Bağlantılar</string>
+    <string name="more_linking_subtitle">GitHub, Telegram ve diğer hesaplar</string>
 </resources>
