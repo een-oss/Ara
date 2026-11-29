@@ -320,7 +320,7 @@ fn parse_n(args: &[String]) -> AraResult<(usize, &String)> {
 
 /// Splits on spaces; a double-quoted run is one word. No escapes, no
 /// expansion. Shell syntax characters and control characters are refused.
-fn tokenize(line: &str, max_line: usize) -> AraResult<Vec<String>> {
+pub(crate) fn tokenize(line: &str, max_line: usize) -> AraResult<Vec<String>> {
     if line.chars().count() > max_line {
         return Err(invalid("command line too long"));
     }
