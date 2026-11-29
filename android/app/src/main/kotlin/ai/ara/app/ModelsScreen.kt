@@ -383,7 +383,7 @@ private fun ModelCard(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(m.getString("display_name"), style = MaterialTheme.typography.titleMedium)
-                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                         if (m.optBoolean("recommended")) {
                             Text(stringResource(R.string.recommended),
                                 style = MaterialTheme.typography.bodySmall,
@@ -606,7 +606,7 @@ private fun VoicePacksCard(
                                 progress = { if (dl.second > 0) dl.first.toFloat() / dl.second else 0f },
                                 modifier = Modifier.fillMaxWidth(),
                             )
-                            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                                 Text("${bytes(dl.first)} / ${bytes(dl.second)}",
                                     style = MaterialTheme.typography.bodySmall)
                                 TextButton({ voiceCancel[p.id] = true }) {
@@ -615,7 +615,7 @@ private fun VoicePacksCard(
                             }
                         }
                         s.installed -> {
-                            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                                 Text(
                                     if (s.verified) stringResource(R.string.voice_downloaded_verified)
                                     else stringResource(R.string.voice_installed),
@@ -634,7 +634,7 @@ private fun VoicePacksCard(
                                 Text(packError, style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.error)
                             }
-                            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                                 OutlinedButton({
                                     voiceCancel[p.id] = false
                                     voiceErrors.remove(p.id)

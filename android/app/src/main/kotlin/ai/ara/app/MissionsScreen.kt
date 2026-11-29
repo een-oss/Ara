@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package ai.ara.app
 
 import android.Manifest
@@ -14,6 +16,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -260,7 +263,7 @@ private fun MissionCard(
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(a.getString("summary"), style = MaterialTheme.typography.bodyMedium)
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button({ onDecide(a.getInt("id"), true) }) { Text(stringResource(R.string.approve)) }
                             OutlinedButton({ onDecide(a.getInt("id"), false) }) { Text(stringResource(R.string.decline)) }
                         }
@@ -284,7 +287,7 @@ private fun MissionCard(
             m.optString("result").takeIf { it.isNotBlank() }?.let {
                 Text(stringResource(R.string.mission_result, it), style = MaterialTheme.typography.bodyMedium)
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 when (status) {
                     "running" -> TextButton(onPause) { Text(stringResource(R.string.pause)) }
                     "paused" -> TextButton(onResume) { Text(stringResource(R.string.resume_mission)) }
@@ -341,7 +344,7 @@ private fun CreateMissionDialog(
                 OutlinedTextField(goal, { goal = it }, placeholder = { Text(stringResource(R.string.mission_goal_hint)) })
                 if (personas.isNotEmpty()) {
                     Text(stringResource(R.string.mission_persona), style = MaterialTheme.typography.labelLarge)
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         personas.forEach { p ->
                             FilterChip(
                                 selected = persona == p.getString("id"),
@@ -352,13 +355,13 @@ private fun CreateMissionDialog(
                     }
                 }
                 Text(stringResource(R.string.mission_max_steps), style = MaterialTheme.typography.labelLarge)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     STEP_PRESETS.forEach { v ->
                         FilterChip(selected = steps == v, onClick = { steps = v }, label = { Text("$v") })
                     }
                 }
                 Text(stringResource(R.string.mission_max_time), style = MaterialTheme.typography.labelLarge)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     MINUTE_PRESETS.forEach { v ->
                         FilterChip(
                             selected = minutes == v,
@@ -376,7 +379,7 @@ private fun CreateMissionDialog(
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text(stringResource(R.string.mission_schedule_delay), style = MaterialTheme.typography.labelLarge)
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             DELAY_PRESETS.forEach { v ->
                                 FilterChip(
                                     selected = delay == v,
