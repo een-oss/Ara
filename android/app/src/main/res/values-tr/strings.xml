@@ -414,4 +414,7 @@
     <string name="models_cloud_section">Bulut modelleri (API Hub)</string>
     <string name="model_picker_device">Bu cihazda</string>
     <string name="model_picker_connect">API bağla…</string>
+    <string name="auto_router_title">Akıllı yönlendirme (otomatik)</string>
+    <string name="auto_router_note">Kısa sorular telefonda kalır; uzun, kod içeren veya zor istekler bağlı bulut modeline gider. Yüklü yerel model ve onay verilmiş sağlayıcı gerekir.</string>
+    <string name="auto_router_no_provider">Henüz hazır bulut sağlayıcısı yok. Bir tane bağlayın ve izin verin.</string>
 </resources>

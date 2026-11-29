@@ -422,4 +422,7 @@
     <string name="models_cloud_section">Cloud models (API Hub)</string>
     <string name="model_picker_device">On this device</string>
     <string name="model_picker_connect">Connect API…</string>
+    <string name="auto_router_title">Smart routing (auto)</string>
+    <string name="auto_router_note">Short questions stay on this phone; long, code or demanding requests go to your connected cloud model. Needs a local model loaded and a provider with consent.</string>
+    <string name="auto_router_no_provider">No cloud provider ready yet. Connect one and allow it.</string>
 </resources>

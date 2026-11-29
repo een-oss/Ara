@@ -424,4 +424,7 @@
     <string name="models_cloud_section">نماذج سحابية (مركز API)</string>
     <string name="model_picker_device">على الجهاز</string>
     <string name="model_picker_connect">ربط API…</string>
+    <string name="auto_router_title">التوجيه الذكي (تلقائي)</string>
+    <string name="auto_router_note">الأسئلة القصيرة تبقى على الهاتف، والطلبات الطويلة أو البرمجة أو الصعبة تذهب إلى نموذج السحابة المتصل. يحتاج نموذجًا محليًا محمّلًا ومزوّدًا وافقت عليه.</string>
+    <string name="auto_router_no_provider">لا يوجد مزوّد سحابي جاهز بعد. اربط واحدًا ووافق عليه.</string>
 </resources>

@@ -124,6 +124,11 @@ struct Settings {
     /// "tokens" are free). Default off.
     #[serde(default)]
     token_saving: bool,
+    /// Auto router: with a local model loaded AND a cloud provider
+    /// prepared for routing, long or complex requests go to the cloud
+    /// model and short ones stay on the phone. Default off.
+    #[serde(default)]
+    auto_router: bool,
     /// Home Assistant base URL only (ADR-020) — never the access token,
     /// which lives only in memory for the session (`AraCore::smarthome`),
     /// the same pattern as API Hub's `CloudModel` api_key.
@@ -198,6 +203,9 @@ pub struct AraCore {
     grants: Mutex<PermissionStore>,
     settings: Mutex<Settings>,
     model: Mutex<Option<Loaded>>,
+    /// Second slot for the auto router: a prepared cloud model that is
+    /// used only for requests the router sends to the cloud.
+    router_cloud: Mutex<Option<Loaded>>,
     index: Mutex<SearchIndex>,
     providers: Mutex<Vec<Provider>>,
     accounts: Mutex<Vec<ara_accounts::AccountInfo>>,
@@ -366,6 +374,7 @@ impl AraCore {
             grants: Mutex::new(read_json(&home.join("permissions.json"))),
             settings: Mutex::new(read_json(&home.join("settings.json"))),
             model: Mutex::new(None),
+            router_cloud: Mutex::new(None),
             index: Mutex::new(SearchIndex::open(&home.join("index.db"))?),
             providers: Mutex::new(read_json(&home.join("providers.json"))),
             accounts: Mutex::new(read_json(&home.join("accounts.json"))),
@@ -693,8 +702,12 @@ impl AraCore {
         let conv = self.conversations.get(&conversation_id)?;
         let grants = lock(&self.grants).clone();
         let mut slot = lock(&self.model);
-        let l = slot
-            .as_mut()
+        let mut router_slot = lock(&self.router_cloud);
+        let go_cloud = slot.is_some()
+            && router_slot.is_some()
+            && lock(&self.settings).auto_router
+            && route_to_cloud(&text, conv.messages.len());
+        let l = if go_cloud { router_slot.as_mut() } else { slot.as_mut() }
             .ok_or_else(|| AraError::NotFound("no model loaded".into()))?;
         let persona = self
             .find_persona(&conv.persona)
@@ -1395,6 +1408,35 @@ When the goal is fully achieved, start your reply with DONE: followed by the res
         lock(&self.settings).token_saving
     }
 
+    /// Auto router switch (see `Settings::auto_router`).
+    pub fn set_auto_router(&self, enabled: bool) -> Result<(), FfiError> {
+        let mut s = lock(&self.settings);
+        s.auto_router = enabled;
+        write_json(&self.home.join("settings.json"), &*s)?;
+        if !enabled {
+            *lock(&self.router_cloud) = None;
+        }
+        Ok(())
+    }
+
+    pub fn auto_router(&self) -> bool {
+        lock(&self.settings).auto_router
+    }
+
+    /// Prepares the cloud model the router sends hard requests to. Same
+    /// consent and strict-offline rules as `use_cloud_model`; the key stays
+    /// in memory only.
+    pub fn set_router_cloud(&self, provider_id: String, api_key: String) -> Result<(), FfiError> {
+        let loaded = self.build_cloud(&provider_id, &api_key)?;
+        *lock(&self.router_cloud) = Some(loaded);
+        Ok(())
+    }
+
+    /// Id of the prepared router cloud model, if any.
+    pub fn router_cloud_model(&self) -> Option<String> {
+        lock(&self.router_cloud).as_ref().map(|l| l.id.clone())
+    }
+
     /// Per-provider cloud usage counters (chars; ~4 chars ≈ 1 token).
     pub fn cloud_usage(&self) -> Result<String, FfiError> {
         to_json(&*lock(&self.cloud_usage))
@@ -1717,6 +1759,51 @@ When the goal is fully achieved, start your reply with DONE: followed by the res
         gs.set(p, g);
         write_json(&self.home.join("permissions.json"), &*gs)
     }
+}
+
+impl AraCore {
+    fn build_cloud(&self, provider_id: &str, api_key: &str) -> Result<Loaded, FfiError> {
+        let p = lock(&self.providers)
+            .iter()
+            .find(|p| p.id == provider_id)
+            .cloned()
+            .ok_or_else(|| AraError::NotFound("provider".into()))?;
+        if !p.consent {
+            return Err(AraError::InvalidInput(
+                "consent required before sending data to this provider".into(),
+            )
+            .into());
+        }
+        let m = ara_cloud::CloudModel::new(
+            &p.base_url,
+            api_key,
+            &p.model,
+            32_768,
+            p.shield,
+            self.network_policy(),
+        )?;
+        Ok(Loaded {
+            id: format!("cloud:{}/{}", p.id, p.model),
+            model: Box::new(m),
+        })
+    }
+}
+
+/// Auto router rule: send to the cloud model when the request looks
+/// long or demanding; otherwise stay on the phone. Deliberately simple
+/// and predictable (length, code, long conversations, a few keywords in
+/// English and Arabic).
+fn route_to_cloud(text: &str, history_len: usize) -> bool {
+    let t = text.trim();
+    if t.chars().count() > 280 || t.lines().count() > 6 || t.contains("```") || history_len > 24 {
+        return true;
+    }
+    let l = t.to_lowercase();
+    const HARD: [&str; 14] = [
+        "in detail", "step by step", "essay", "analyze", "analyse", "write code", "program",
+        "translate this document", "اشرح بالتفصيل", "مقال", "حلل", "تحليل", "برمجة", "اكتب كود",
+    ];
+    HARD.iter().any(|k| l.contains(k))
 }
 
 impl AraCore {
@@ -2618,4 +2705,23 @@ mod tests {
         core2.reset_cloud_usage().unwrap();
     }
 
+}
+
+#[cfg(test)]
+mod router_tests {
+    use super::route_to_cloud;
+
+    #[test]
+    fn short_questions_stay_local() {
+        assert!(!route_to_cloud("what time is it in Cairo", 2));
+        assert!(!route_to_cloud("مرحبا", 0));
+    }
+
+    #[test]
+    fn long_code_or_demanding_requests_go_to_the_cloud() {
+        assert!(route_to_cloud(&"a".repeat(300), 0));
+        assert!(route_to_cloud("fix this ```rust fn main(){}```", 0));
+        assert!(route_to_cloud("اشرح بالتفصيل كيف تعمل الشبكات", 0));
+        assert!(route_to_cloud("hello", 30));
+    }
 }
