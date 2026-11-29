@@ -130,4 +130,11 @@
     <string name="order_err_too_long">Одно из полей слишком длинное.</string>
     <string name="order_err_retry">Не удалось пройти проверку безопасности. Повторите.</string>
     <string name="order_err_generic">Не удалось отправить заказ. Проверьте данные и повторите.</string>
+    <string name="store_free">Бесплатно</string>
+    <string name="store_free_get">Добавить бесплатно</string>
+    <string name="store_free_voice_note">Бесплатно. Скачайте голосовой пакет в разделе «Модели», секция «Голос».</string>
+    <string name="store_price_monthly_note">В месяц · цена для вашего региона</string>
+    <string name="store_duration_month">Ежемесячная подписка. Продлевайте каждый месяц, чтобы получать обновления.</string>
+    <string name="store_expired">Срок истёк. Продлите, чтобы получать обновления.</string>
+    <string name="voice_device_lang">Язык устройства: %1$s. Голосовой ввод сам определяет язык. Лучше всего работает для арабского, английского, турецкого и испанского; другие языки могут распознаваться хуже.</string>
 </resources>

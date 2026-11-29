@@ -175,6 +175,25 @@ fun StoreScreen(bridge: CoreBridge) {
     }
     val arabic = isArabicLocale()
 
+    // Free add-ons: the pack ships in the APK as plain JSON, no code and no
+    // license; the core only accepts ids on its free list.
+    fun installFree(id: String) {
+        scope.launch {
+            busy = true
+            status = try {
+                val bytes = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    ctx.assets.open("packs/$id.json").use { it.readBytes() }
+                }
+                bridge.io { installFreePack(id, bytes) }
+                reload++
+                null
+            } catch (e: Exception) {
+                e.rethrowIfCancellation().message
+            }
+            busy = false
+        }
+    }
+
     // Device fit: show only add-ons this device can actually run (RAM + free
     // storage; CPU/device-class fields reserved in the manifest for later).
     val ramGiB = remember {
@@ -226,10 +245,10 @@ fun StoreScreen(bridge: CoreBridge) {
             }
             catalogAgeSec = bridge.io { addonsCatalogAgeSeconds() }
             activated = JSONArray(bridge.io { activatedAddons() }).objects()
-            packsInstalled = activated.mapNotNull { a ->
-                val aid = a.getString("addon_id")
-                if (bridge.io { addonPackInstalled(aid) }) aid else null
-            }.toSet()
+            packsInstalled = (activated.map { it.getString("addon_id") } + FREE_ADDON_IDS)
+                .distinct()
+                .mapNotNull { aid -> if (bridge.io { addonPackInstalled(aid) }) aid else null }
+                .toSet()
             null
         } catch (e: Exception) {
             e.rethrowIfCancellation().message
@@ -353,7 +372,11 @@ fun StoreScreen(bridge: CoreBridge) {
                                     } else {
                                         val daysLeft = ((exp - System.currentTimeMillis() / 1000) / 86400)
                                             .coerceAtLeast(0)
-                                        stringResource(R.string.store_expires_in, daysLeft)
+                                        if (exp <= System.currentTimeMillis() / 1000) {
+                                            stringResource(R.string.store_expired)
+                                        } else {
+                                            stringResource(R.string.store_expires_in, daysLeft)
+                                        }
                                     },
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -431,7 +454,13 @@ fun StoreScreen(bridge: CoreBridge) {
                     Text(a.desc(arabic), style = MaterialTheme.typography.bodySmall)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text(
+                            if (a.free) {
+                                Text(
+                                    stringResource(R.string.store_free),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                            } else Text(
                                 regionalPrice(ctx, a),
                                 style = MaterialTheme.typography.titleSmall,
                                 color = MaterialTheme.colorScheme.primary,
@@ -441,13 +470,27 @@ fun StoreScreen(bridge: CoreBridge) {
                                     )
                                 },
                             )
-                            Text(
-                                stringResource(R.string.store_price_tier_note),
+                            if (!a.free) Text(
+                                stringResource(
+                                    if (a.isMonthly) R.string.store_price_monthly_note
+                                    else R.string.store_price_tier_note,
+                                ),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                         when {
+                            a.free && a.kind == "voice" ->
+                                Text(stringResource(R.string.store_free_voice_note),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    modifier = Modifier.weight(1.2f, fill = false))
+                            a.free && packsInstalled.contains(id) ->
+                                Text(stringResource(R.string.store_pack_installed), color = MaterialTheme.colorScheme.primary)
+                            a.free ->
+                                Button(
+                                    enabled = !busy,
+                                    onClick = { installFree(id) },
+                                ) { Text(stringResource(R.string.store_free_get)) }
                             isActivated && packsInstalled.contains(id) ->
                                 Text(stringResource(R.string.store_pack_installed), color = MaterialTheme.colorScheme.primary)
                             isActivated ->
@@ -472,9 +515,9 @@ fun StoreScreen(bridge: CoreBridge) {
                             ) { Text(stringResource(R.string.store_buy)) }
                         }
                     }
-                    a.durationDays?.let {
+                    (if (a.free) null else a.billingDays)?.let {
                         Text(
-                            stringResource(R.string.store_duration_year),
+                            stringResource(if (a.isMonthly) R.string.store_duration_month else R.string.store_duration_year),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )

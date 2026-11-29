@@ -130,4 +130,11 @@
     <string name="order_err_too_long">Salah satu medan terlalu panjang.</string>
     <string name="order_err_retry">Semakan keselamatan gagal. Cuba lagi.</string>
     <string name="order_err_generic">Pesanan tidak dapat dihantar. Semak butiran dan cuba lagi.</string>
+    <string name="store_free">Percuma</string>
+    <string name="store_free_get">Tambah percuma</string>
+    <string name="store_free_voice_note">Percuma. Muat turun pek suara di Model, bahagian Suara.</string>
+    <string name="store_price_monthly_note">Sebulan · harga untuk rantau anda</string>
+    <string name="store_duration_month">Langganan bulanan. Perbaharui setiap bulan untuk terus mendapat kemas kini.</string>
+    <string name="store_expired">Tamat tempoh. Perbaharui untuk terus mendapat kemas kini.</string>
+    <string name="voice_device_lang">Bahasa peranti anda: %1$s. Menaip suara mengesan bahasa sendiri. Paling baik untuk Arab, Inggeris, Turki dan Sepanyol; bahasa lain mungkin kurang tepat.</string>
 </resources>

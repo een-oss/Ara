@@ -505,4 +505,11 @@
     <string name="order_err_too_long">One of the fields is too long.</string>
     <string name="order_err_retry">Could not complete the security check. Try again.</string>
     <string name="order_err_generic">Could not send the order. Check the details and try again.</string>
+    <string name="store_free">Free</string>
+    <string name="store_free_get">Add for free</string>
+    <string name="store_free_voice_note">Free. Download a voice pack from Models, in the Voice section.</string>
+    <string name="store_price_monthly_note">Per month · price for your region</string>
+    <string name="store_duration_month">Monthly subscription. Renew each month to keep getting updates.</string>
+    <string name="store_expired">Expired. Renew to keep getting updates.</string>
+    <string name="voice_device_lang">Your device language: %1$s. Voice typing detects the language by itself. It works best for Arabic, English, Turkish and Spanish; other languages may be less accurate.</string>
 </resources>

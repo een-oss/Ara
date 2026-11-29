@@ -130,4 +130,11 @@
     <string name="order_err_too_long">有一个字段过长。</string>
     <string name="order_err_retry">安全检查未完成。请重试。</string>
     <string name="order_err_generic">无法发送订单。请检查信息后重试。</string>
+    <string name="store_free">免费</string>
+    <string name="store_free_get">免费添加</string>
+    <string name="store_free_voice_note">免费。请在“模型”的语音部分下载语音包。</string>
+    <string name="store_price_monthly_note">每月 · 你所在地区的价格</string>
+    <string name="store_duration_month">按月订阅。每月续订即可持续获得更新。</string>
+    <string name="store_expired">已过期。续订即可持续获得更新。</string>
+    <string name="voice_device_lang">设备语言：%1$s。语音输入会自动识别语言。对阿拉伯语、英语、土耳其语和西班牙语效果最好，其他语言的准确度可能较低。</string>
 </resources>

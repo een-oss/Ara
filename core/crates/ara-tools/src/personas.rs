@@ -286,6 +286,15 @@ pub fn find(id: &str) -> AraResult<Persona> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn bundled_free_proofreader_pack_parses() {
+        let json = include_str!("../../../../addons/packs/arabic-proofreader.json");
+        let ps = parse_role_pack(json).unwrap();
+        assert!(!ps.is_empty());
+        let v: serde_json::Value = serde_json::from_str(json).unwrap();
+        assert_eq!(v["id"], "arabic-proofreader");
+    }
     use crate::skills::builtin_skills;
 
     #[test]

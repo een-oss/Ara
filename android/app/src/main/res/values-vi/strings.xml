@@ -130,4 +130,11 @@
     <string name="order_err_too_long">Một trong các trường quá dài.</string>
     <string name="order_err_retry">Không hoàn tất được kiểm tra bảo mật. Hãy thử lại.</string>
     <string name="order_err_generic">Không gửi được đơn hàng. Kiểm tra thông tin và thử lại.</string>
+    <string name="store_free">Miễn phí</string>
+    <string name="store_free_get">Thêm miễn phí</string>
+    <string name="store_free_voice_note">Miễn phí. Tải gói giọng nói trong Mô hình, mục Giọng nói.</string>
+    <string name="store_price_monthly_note">Mỗi tháng · giá cho khu vực của bạn</string>
+    <string name="store_duration_month">Gói theo tháng. Gia hạn mỗi tháng để tiếp tục nhận cập nhật.</string>
+    <string name="store_expired">Đã hết hạn. Gia hạn để tiếp tục nhận cập nhật.</string>
+    <string name="voice_device_lang">Ngôn ngữ thiết bị: %1$s. Nhập bằng giọng nói tự nhận diện ngôn ngữ. Hoạt động tốt nhất với tiếng Ả Rập, Anh, Thổ Nhĩ Kỳ và Tây Ban Nha; ngôn ngữ khác có thể kém chính xác hơn.</string>
 </resources>

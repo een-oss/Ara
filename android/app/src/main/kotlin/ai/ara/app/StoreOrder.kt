@@ -162,7 +162,7 @@ fun OrderSection(bridge: CoreBridge, a: Addon, onApproved: (String) -> Unit) {
                         state = "sending"
                         error = null
                         try {
-                            val plan = a.durationDays?.let { "${it}d" } ?: "lifetime"
+                            val plan = a.billingDays?.let { "${it}d" } ?: "lifetime"
                             val j = JSONObject(bridge.io { submitOrder(a.id, plan, method, sentFrom.trim(), contact.trim(), note.trim()) })
                             val id = j.getString("order_id")
                             prefs.edit().putString("order_${a.id}", id).apply()

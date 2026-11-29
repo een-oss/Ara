@@ -130,4 +130,11 @@
     <string name="order_err_too_long">Jedno z pól jest za długie.</string>
     <string name="order_err_retry">Nie udało się ukończyć kontroli bezpieczeństwa. Spróbuj ponownie.</string>
     <string name="order_err_generic">Nie udało się wysłać zamówienia. Sprawdź dane i spróbuj ponownie.</string>
+    <string name="store_free">Za darmo</string>
+    <string name="store_free_get">Dodaj za darmo</string>
+    <string name="store_free_voice_note">Za darmo. Pobierz pakiet głosowy w Modele, w sekcji Głos.</string>
+    <string name="store_price_monthly_note">Miesięcznie · cena dla Twojego regionu</string>
+    <string name="store_duration_month">Subskrypcja miesięczna. Odnawiaj co miesiąc, aby dalej dostawać aktualizacje.</string>
+    <string name="store_expired">Wygasło. Odnów, aby dalej dostawać aktualizacje.</string>
+    <string name="voice_device_lang">Język urządzenia: %1$s. Pisanie głosem samo wykrywa język. Najlepiej działa dla arabskiego, angielskiego, tureckiego i hiszpańskiego; inne języki mogą być mniej dokładne.</string>
 </resources>

@@ -130,4 +130,11 @@
     <string name="order_err_too_long">L\'un des champs est trop long.</string>
     <string name="order_err_retry">La vérification de sécurité a échoué. Réessayez.</string>
     <string name="order_err_generic">Impossible d\'envoyer la commande. Vérifiez les détails et réessayez.</string>
+    <string name="store_free">Gratuit</string>
+    <string name="store_free_get">Ajouter gratuitement</string>
+    <string name="store_free_voice_note">Gratuit. Téléchargez un pack vocal dans Modèles, section Voix.</string>
+    <string name="store_price_monthly_note">Par mois · prix pour votre région</string>
+    <string name="store_duration_month">Abonnement mensuel. Renouvelez chaque mois pour recevoir les mises à jour.</string>
+    <string name="store_expired">Expiré. Renouvelez pour continuer à recevoir les mises à jour.</string>
+    <string name="voice_device_lang">Langue de votre appareil : %1$s. La saisie vocale détecte la langue seule. Elle fonctionne le mieux pour l\'arabe, l\'anglais, le turc et l\'espagnol ; d\'autres langues peuvent être moins précises.</string>
 </resources>

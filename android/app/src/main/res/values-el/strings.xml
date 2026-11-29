@@ -130,4 +130,11 @@
     <string name="order_err_too_long">Ένα από τα πεδία είναι πολύ μεγάλο.</string>
     <string name="order_err_retry">Ο έλεγχος ασφαλείας δεν ολοκληρώθηκε. Δοκιμάστε ξανά.</string>
     <string name="order_err_generic">Δεν ήταν δυνατή η αποστολή της παραγγελίας. Ελέγξτε τα στοιχεία και δοκιμάστε ξανά.</string>
+    <string name="store_free">Δωρεάν</string>
+    <string name="store_free_get">Προσθήκη δωρεάν</string>
+    <string name="store_free_voice_note">Δωρεάν. Κατεβάστε ένα πακέτο φωνής από τα Μοντέλα, στην ενότητα Φωνή.</string>
+    <string name="store_price_monthly_note">Ανά μήνα · τιμή για την περιοχή σας</string>
+    <string name="store_duration_month">Μηνιαία συνδρομή. Ανανεώνετε κάθε μήνα για να λαμβάνετε ενημερώσεις.</string>
+    <string name="store_expired">Έληξε. Ανανεώστε για να συνεχίσετε να λαμβάνετε ενημερώσεις.</string>
+    <string name="voice_device_lang">Γλώσσα συσκευής: %1$s. Η φωνητική πληκτρολόγηση εντοπίζει μόνη της τη γλώσσα. Λειτουργεί καλύτερα για αραβικά, αγγλικά, τουρκικά και ισπανικά· άλλες γλώσσες μπορεί να είναι λιγότερο ακριβείς.</string>
 </resources>

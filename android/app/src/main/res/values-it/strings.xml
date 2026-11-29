@@ -130,4 +130,11 @@
     <string name="order_err_too_long">Uno dei campi è troppo lungo.</string>
     <string name="order_err_retry">Controllo di sicurezza non completato. Riprova.</string>
     <string name="order_err_generic">Impossibile inviare l\'ordine. Controlla i dati e riprova.</string>
+    <string name="store_free">Gratis</string>
+    <string name="store_free_get">Aggiungi gratis</string>
+    <string name="store_free_voice_note">Gratis. Scarica un pacchetto vocale da Modelli, nella sezione Voce.</string>
+    <string name="store_price_monthly_note">Al mese · prezzo per la tua regione</string>
+    <string name="store_duration_month">Abbonamento mensile. Rinnova ogni mese per continuare a ricevere aggiornamenti.</string>
+    <string name="store_expired">Scaduto. Rinnova per continuare a ricevere aggiornamenti.</string>
+    <string name="voice_device_lang">Lingua del dispositivo: %1$s. La dettatura rileva la lingua da sola. Funziona meglio con arabo, inglese, turco e spagnolo; altre lingue possono essere meno precise.</string>
 </resources>

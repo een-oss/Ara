@@ -72,6 +72,9 @@ impl CancelHandle {
 /// Public half of the add-on licensing keypair (docs/ADDON_STORE_DESIGN.md).
 /// The real public key of the owner's Admin app (received from the owner
 /// 2026-11-28); the private half never leaves the owner's device.
+/// Add-ons whose role pack is free and installs without a license.
+const FREE_ADDON_PACKS: [&str; 1] = ["arabic-proofreader"];
+
 const LICENSE_PUBLIC_KEY: [u8; 32] = [209, 16, 47, 28, 189, 35, 166, 147, 161, 51, 72, 172, 53, 247, 23, 225, 148, 51, 215, 1, 36, 237, 117, 204, 6, 245, 137, 136, 242, 123, 31, 241];
 
 
@@ -1735,6 +1738,29 @@ When the goal is fully achieved, start your reply with DONE: followed by the res
     ) -> Result<u64, FfiError> {
         let bytes = std::fs::read(&path).map_err(|e| AraError::Io(e.kind().to_string()))?;
         self.install_addon_pack(addon_id, code, bytes)
+    }
+
+    /// Installs a FREE add-on pack: plain role pack JSON bundled in the APK,
+    /// no license and no code (there is no key to derive, so it is not sealed).
+    /// Only ids on the free list are accepted, and the pack must parse as a
+    /// role pack whose own id matches; paid packs still need activation.
+    pub fn install_free_pack(&self, addon_id: String, bytes: Vec<u8>) -> Result<u64, FfiError> {
+        if !FREE_ADDON_PACKS.contains(&addon_id.as_str()) {
+            return Err(AraError::InvalidInput("this add-on is not free".into()).into());
+        }
+        let text = String::from_utf8(bytes)
+            .map_err(|_| AraError::InvalidInput("pack is not text".into()))?;
+        let v: serde_json::Value = serde_json::from_str(&text)
+            .map_err(|_| AraError::InvalidInput("pack is not valid json".into()))?;
+        if v.get("id").and_then(|x| x.as_str()) != Some(addon_id.as_str()) {
+            return Err(AraError::InvalidInput("pack id does not match".into()).into());
+        }
+        ara_tools::personas::parse_role_pack(&text)?;
+        let dir = self.home.join("addons");
+        std::fs::create_dir_all(&dir).map_err(|e| AraError::Io(e.kind().to_string()))?;
+        std::fs::write(dir.join(format!("{addon_id}.json")), text.as_bytes())
+            .map_err(|e| AraError::Io(e.kind().to_string()))?;
+        Ok(text.len() as u64)
     }
 
     /// Decrypts an add-on pack with the (already verified) code and stores

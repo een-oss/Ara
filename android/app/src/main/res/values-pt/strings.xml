@@ -130,4 +130,11 @@
     <string name="order_err_too_long">Um dos campos está longo demais.</string>
     <string name="order_err_retry">Não foi possível concluir a verificação de segurança. Tente novamente.</string>
     <string name="order_err_generic">Não foi possível enviar o pedido. Verifique os dados e tente novamente.</string>
+    <string name="store_free">Grátis</string>
+    <string name="store_free_get">Adicionar grátis</string>
+    <string name="store_free_voice_note">Grátis. Baixe um pacote de voz em Modelos, na seção Voz.</string>
+    <string name="store_price_monthly_note">Por mês · preço para sua região</string>
+    <string name="store_duration_month">Assinatura mensal. Renove todo mês para continuar recebendo atualizações.</string>
+    <string name="store_expired">Expirado. Renove para continuar recebendo atualizações.</string>
+    <string name="voice_device_lang">Idioma do dispositivo: %1$s. O ditado detecta o idioma sozinho. Funciona melhor com árabe, inglês, turco e espanhol; outros idiomas podem ser menos precisos.</string>
 </resources>

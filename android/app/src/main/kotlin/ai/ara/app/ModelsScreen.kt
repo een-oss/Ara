@@ -596,6 +596,10 @@ private fun VoicePacksCard(
         Column(Modifier.padding(Spacing.lg), verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
             Text(stringResource(R.string.voice_section_title), style = MaterialTheme.typography.titleMedium)
             Text(stringResource(R.string.voice_section_note), style = MaterialTheme.typography.bodySmall)
+            Text(
+                stringResource(R.string.voice_device_lang, java.util.Locale.getDefault().displayLanguage),
+                style = MaterialTheme.typography.bodySmall,
+            )
             voiceStates.forEach { s ->
                 val p = s.pack
                 val dl = voiceDl[p.id]

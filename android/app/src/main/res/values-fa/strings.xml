@@ -130,4 +130,11 @@
     <string name="order_err_too_long">یکی از فیلدها خیلی طولانی است.</string>
     <string name="order_err_retry">بررسی امنیتی کامل نشد. دوباره تلاش کنید.</string>
     <string name="order_err_generic">سفارش ارسال نشد. جزئیات را بررسی کنید و دوباره تلاش کنید.</string>
+    <string name="store_free">رایگان</string>
+    <string name="store_free_get">افزودن رایگان</string>
+    <string name="store_free_voice_note">رایگان. یک بسته صوتی را از بخش «مدل‌ها»، قسمت صدا دانلود کنید.</string>
+    <string name="store_price_monthly_note">ماهانه · قیمت برای منطقه شما</string>
+    <string name="store_duration_month">اشتراک ماهانه. برای دریافت به‌روزرسانی‌ها هر ماه تمدید کنید.</string>
+    <string name="store_expired">منقضی شد. برای ادامه دریافت به‌روزرسانی‌ها تمدید کنید.</string>
+    <string name="voice_device_lang">زبان دستگاه شما: %1$s. تایپ صوتی زبان را خودش تشخیص می‌دهد. برای عربی، انگلیسی، ترکی و اسپانیایی بهتر کار می‌کند؛ زبان‌های دیگر ممکن است دقت کمتری داشته باشند.</string>
 </resources>

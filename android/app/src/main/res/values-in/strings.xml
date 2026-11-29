@@ -130,4 +130,11 @@
     <string name="order_err_too_long">Salah satu kolom terlalu panjang.</string>
     <string name="order_err_retry">Pemeriksaan keamanan gagal. Coba lagi.</string>
     <string name="order_err_generic">Pesanan tidak dapat dikirim. Periksa detail dan coba lagi.</string>
+    <string name="store_free">Gratis</string>
+    <string name="store_free_get">Tambah gratis</string>
+    <string name="store_free_voice_note">Gratis. Unduh paket suara di Model, bagian Suara.</string>
+    <string name="store_price_monthly_note">Per bulan · harga untuk wilayah Anda</string>
+    <string name="store_duration_month">Langganan bulanan. Perpanjang tiap bulan agar terus mendapat pembaruan.</string>
+    <string name="store_expired">Kedaluwarsa. Perpanjang agar terus mendapat pembaruan.</string>
+    <string name="voice_device_lang">Bahasa perangkat Anda: %1$s. Ketik suara mendeteksi bahasa sendiri. Paling baik untuk Arab, Inggris, Turki, dan Spanyol; bahasa lain mungkin kurang akurat.</string>
 </resources>

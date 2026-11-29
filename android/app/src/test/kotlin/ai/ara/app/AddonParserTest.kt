@@ -42,4 +42,18 @@ class AddonParserTest {
         assertEquals(99, c.addons[0].order)
         assertEquals(3.0, c.addons[0].minRamGb, 0.001)
     }
+
+    @Test fun freeAddonsAndMonthlyBilling() {
+        val c = AddonParser.parse("""{"version":3,"addons":[
+            {"id":"arabic-proofreader","name_en":"P"},
+            {"id":"x","name_en":"X","free":true},
+            {"id":"study-assistant","name_en":"S"},
+            {"id":"y","name_en":"Y","duration_days":30}
+        ]}""")
+        assertTrue(c.addons[0].free)          // free by id even without the flag
+        assertTrue(c.addons[1].free)
+        assertEquals(null, c.addons[0].billingDays)
+        assertEquals(30, c.addons[2].billingDays) // paid default: monthly
+        assertTrue(c.addons[3].isMonthly)
+    }
 }

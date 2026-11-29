@@ -130,4 +130,11 @@
     <string name="order_err_too_long">長すぎる項目があります。</string>
     <string name="order_err_retry">セキュリティチェックを完了できませんでした。再試行してください。</string>
     <string name="order_err_generic">注文を送信できませんでした。内容を確認して再試行してください。</string>
+    <string name="store_free">無料</string>
+    <string name="store_free_get">無料で追加</string>
+    <string name="store_free_voice_note">無料です。「モデル」の音声セクションから音声パックをダウンロードしてください。</string>
+    <string name="store_price_monthly_note">月額 · お住まいの地域の価格</string>
+    <string name="store_duration_month">月額サブスクリプション。更新を受け取るには毎月更新してください。</string>
+    <string name="store_expired">期限切れです。更新を受け取るには更新してください。</string>
+    <string name="voice_device_lang">端末の言語: %1$s。音声入力は言語を自動で判別します。アラビア語、英語、トルコ語、スペイン語で最も精度が高く、他の言語では精度が下がることがあります。</string>
 </resources>

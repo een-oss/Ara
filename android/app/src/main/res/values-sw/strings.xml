@@ -130,4 +130,11 @@
     <string name="order_err_too_long">Sehemu moja ni ndefu mno.</string>
     <string name="order_err_retry">Ukaguzi wa usalama haujakamilika. Jaribu tena.</string>
     <string name="order_err_generic">Oda haikuweza kutumwa. Kagua maelezo na ujaribu tena.</string>
+    <string name="store_free">Bure</string>
+    <string name="store_free_get">Ongeza bure</string>
+    <string name="store_free_voice_note">Bure. Pakua kifurushi cha sauti kwenye Miundo, sehemu ya Sauti.</string>
+    <string name="store_price_monthly_note">Kwa mwezi · bei ya eneo lako</string>
+    <string name="store_duration_month">Usajili wa kila mwezi. Sasisha kila mwezi ili uendelee kupata masasisho.</string>
+    <string name="store_expired">Imeisha muda. Sasisha ili uendelee kupata masasisho.</string>
+    <string name="voice_device_lang">Lugha ya kifaa chako: %1$s. Kuandika kwa sauti hutambua lugha yenyewe. Hufanya kazi vizuri zaidi kwa Kiarabu, Kiingereza, Kituruki na Kihispania; lugha nyingine zinaweza kuwa na usahihi mdogo.</string>
 </resources>

@@ -130,4 +130,11 @@
     <string name="order_err_too_long">एक फ़ील्ड बहुत लंबा है।</string>
     <string name="order_err_retry">सुरक्षा जाँच पूरी नहीं हो सकी। फिर कोशिश करें।</string>
     <string name="order_err_generic">ऑर्डर नहीं भेजा जा सका। जानकारी जाँचकर फिर कोशिश करें।</string>
+    <string name="store_free">मुफ़्त</string>
+    <string name="store_free_get">मुफ़्त में जोड़ें</string>
+    <string name="store_free_voice_note">मुफ़्त। मॉडल में आवाज़ अनुभाग से आवाज़ पैक डाउनलोड करें।</string>
+    <string name="store_price_monthly_note">प्रति माह · आपके क्षेत्र की कीमत</string>
+    <string name="store_duration_month">मासिक सदस्यता। अपडेट पाते रहने के लिए हर महीने नवीनीकरण करें।</string>
+    <string name="store_expired">समाप्त। अपडेट पाते रहने के लिए नवीनीकरण करें।</string>
+    <string name="voice_device_lang">आपके डिवाइस की भाषा: %1$s। वॉइस टाइपिंग भाषा अपने आप पहचानती है। अरबी, अंग्रेज़ी, तुर्की और स्पेनिश में सबसे अच्छा काम करती है; अन्य भाषाओं में सटीकता कम हो सकती है।</string>
 </resources>

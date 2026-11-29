@@ -130,4 +130,11 @@
     <string name="order_err_too_long">Одне з полів задовге.</string>
     <string name="order_err_retry">Не вдалося пройти перевірку безпеки. Повторіть.</string>
     <string name="order_err_generic">Не вдалося надіслати замовлення. Перевірте дані й повторіть.</string>
+    <string name="store_free">Безкоштовно</string>
+    <string name="store_free_get">Додати безкоштовно</string>
+    <string name="store_free_voice_note">Безкоштовно. Завантажте голосовий пакет у розділі «Моделі», секція «Голос».</string>
+    <string name="store_price_monthly_note">На місяць · ціна для вашого регіону</string>
+    <string name="store_duration_month">Щомісячна підписка. Продовжуйте щомісяця, щоб отримувати оновлення.</string>
+    <string name="store_expired">Термін минув. Продовжте, щоб отримувати оновлення.</string>
+    <string name="voice_device_lang">Мова пристрою: %1$s. Голосовий ввід сам визначає мову. Найкраще працює для арабської, англійської, турецької та іспанської; інші мови можуть розпізнаватися гірше.</string>
 </resources>

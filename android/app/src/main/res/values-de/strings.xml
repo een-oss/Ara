@@ -130,4 +130,11 @@
     <string name="order_err_too_long">Eines der Felder ist zu lang.</string>
     <string name="order_err_retry">Die Sicherheitsprüfung ist fehlgeschlagen. Versuche es erneut.</string>
     <string name="order_err_generic">Die Bestellung konnte nicht gesendet werden. Prüfe die Angaben und versuche es erneut.</string>
+    <string name="store_free">Kostenlos</string>
+    <string name="store_free_get">Kostenlos hinzufügen</string>
+    <string name="store_free_voice_note">Kostenlos. Lade ein Sprachpaket unter Modelle im Bereich Sprache herunter.</string>
+    <string name="store_price_monthly_note">Pro Monat · Preis für deine Region</string>
+    <string name="store_duration_month">Monatsabo. Verlängere jeden Monat, um Updates zu erhalten.</string>
+    <string name="store_expired">Abgelaufen. Verlängere, um weiter Updates zu erhalten.</string>
+    <string name="voice_device_lang">Sprache deines Geräts: %1$s. Die Spracheingabe erkennt die Sprache selbst. Am besten funktioniert sie für Arabisch, Englisch, Türkisch und Spanisch; andere Sprachen sind evtl. weniger genau.</string>
 </resources>

@@ -481,4 +481,11 @@
     <string name="order_err_too_long">Uno de los campos es demasiado largo.</string>
     <string name="order_err_retry">No se pudo completar la comprobación de seguridad. Inténtalo de nuevo.</string>
     <string name="order_err_generic">No se pudo enviar el pedido. Revisa los datos e inténtalo de nuevo.</string>
+    <string name="store_free">Gratis</string>
+    <string name="store_free_get">Añadir gratis</string>
+    <string name="store_free_voice_note">Gratis. Descarga un paquete de voz en Modelos, en la sección Voz.</string>
+    <string name="store_price_monthly_note">Al mes · precio para tu región</string>
+    <string name="store_duration_month">Suscripción mensual. Renueva cada mes para seguir recibiendo actualizaciones.</string>
+    <string name="store_expired">Caducado. Renueva para seguir recibiendo actualizaciones.</string>
+    <string name="voice_device_lang">Idioma de tu dispositivo: %1$s. El dictado detecta el idioma solo. Funciona mejor con árabe, inglés, turco y español; otros idiomas pueden ser menos precisos.</string>
 </resources>

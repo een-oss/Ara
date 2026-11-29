@@ -130,4 +130,11 @@
     <string name="order_err_too_long">ایک خانہ بہت لمبا ہے۔</string>
     <string name="order_err_retry">سیکیورٹی چیک مکمل نہ ہو سکا۔ دوبارہ کوشش کریں۔</string>
     <string name="order_err_generic">آرڈر نہیں بھیجا جا سکا۔ تفصیل چیک کر کے دوبارہ کوشش کریں۔</string>
+    <string name="store_free">مفت</string>
+    <string name="store_free_get">مفت میں شامل کریں</string>
+    <string name="store_free_voice_note">مفت۔ «ماڈلز» میں آواز کے حصے سے آواز کا پیک ڈاؤن لوڈ کریں۔</string>
+    <string name="store_price_monthly_note">ماہانہ · آپ کے علاقے کی قیمت</string>
+    <string name="store_duration_month">ماہانہ سبسکرپشن۔ اپ ڈیٹس ملتے رہنے کے لیے ہر ماہ تجدید کریں۔</string>
+    <string name="store_expired">میعاد ختم۔ اپ ڈیٹس ملتے رہنے کے لیے تجدید کریں۔</string>
+    <string name="voice_device_lang">آپ کے آلے کی زبان: %1$s۔ صوتی ٹائپنگ زبان خود پہچان لیتی ہے۔ عربی، انگریزی، ترکی اور ہسپانوی میں بہتر کام کرتی ہے؛ دوسری زبانوں میں درستی کم ہو سکتی ہے۔</string>
 </resources>

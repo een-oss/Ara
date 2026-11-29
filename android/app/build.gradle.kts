@@ -109,7 +109,15 @@ val bundleAddonsManifest = tasks.register<Copy>("bundleAddonsManifest") {
     from(manifest) { rename("manifest.json", "addons_manifest.json") }
     into(layout.buildDirectory.dir("bundledAssets"))
 }
-tasks.named("preBuild") { dependsOn(bundleAddonsManifest) }
+// Free add-on packs (plain role packs, no license) ship inside the APK.
+val bundleFreePacks = tasks.register<Copy>("bundleFreePacks") {
+    val pack = rootProject.file("../addons/packs/arabic-proofreader.json")
+    inputs.file(pack)
+    outputs.dir(layout.buildDirectory.dir("bundledAssets/packs"))
+    from(pack)
+    into(layout.buildDirectory.dir("bundledAssets/packs"))
+}
+tasks.named("preBuild") { dependsOn(bundleAddonsManifest, bundleFreePacks) }
 
 // Pre-flight check: lists every missing piece of the Rust toolchain in
 // ONE clear message, instead of the user chasing them one by one through

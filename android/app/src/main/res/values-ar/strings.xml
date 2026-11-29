@@ -507,4 +507,11 @@
     <string name="order_err_too_long">أحد الحقول طويل جدا.</string>
     <string name="order_err_retry">تعذر إكمال الفحص الأمني. حاول مرة أخرى.</string>
     <string name="order_err_generic">تعذر إرسال الطلب. راجع البيانات وحاول مرة أخرى.</string>
+    <string name="store_free">مجاني</string>
+    <string name="store_free_get">أضِف مجانًا</string>
+    <string name="store_free_voice_note">مجاني. نزّل حزمة صوت من «النماذج» في قسم الصوت.</string>
+    <string name="store_price_monthly_note">شهريًا · سعر منطقتك</string>
+    <string name="store_duration_month">اشتراك شهري. جدّد كل شهر لتستمر التحديثات.</string>
+    <string name="store_expired">انتهى الاشتراك. جدّد لتستمر التحديثات.</string>
+    <string name="voice_device_lang">لغة جهازك: %1$s. الكتابة الصوتية تتعرّف على اللغة تلقائيًا. تعمل أفضل مع العربية والإنجليزية والتركية والإسبانية، وقد تقلّ الدقة في لغات أخرى.</string>
 </resources>

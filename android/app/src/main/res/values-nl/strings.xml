@@ -130,4 +130,11 @@
     <string name="order_err_too_long">Een van de velden is te lang.</string>
     <string name="order_err_retry">De beveiligingscontrole is mislukt. Probeer opnieuw.</string>
     <string name="order_err_generic">De bestelling kon niet worden verstuurd. Controleer de gegevens en probeer opnieuw.</string>
+    <string name="store_free">Gratis</string>
+    <string name="store_free_get">Gratis toevoegen</string>
+    <string name="store_free_voice_note">Gratis. Download een spraakpakket via Modellen, in het gedeelte Spraak.</string>
+    <string name="store_price_monthly_note">Per maand · prijs voor jouw regio</string>
+    <string name="store_duration_month">Maandabonnement. Verleng elke maand om updates te blijven krijgen.</string>
+    <string name="store_expired">Verlopen. Verleng om updates te blijven krijgen.</string>
+    <string name="voice_device_lang">Taal van je apparaat: %1$s. Spraakinvoer herkent de taal zelf. Het werkt het best voor Arabisch, Engels, Turks en Spaans; andere talen zijn mogelijk minder nauwkeurig.</string>
 </resources>

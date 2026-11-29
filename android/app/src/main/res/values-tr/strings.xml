@@ -481,4 +481,11 @@
     <string name="order_err_too_long">Alanlardan biri çok uzun.</string>
     <string name="order_err_retry">Güvenlik kontrolü tamamlanamadı. Tekrar deneyin.</string>
     <string name="order_err_generic">Sipariş gönderilemedi. Bilgileri kontrol edip tekrar deneyin.</string>
+    <string name="store_free">Ücretsiz</string>
+    <string name="store_free_get">Ücretsiz ekle</string>
+    <string name="store_free_voice_note">Ücretsiz. Modeller içindeki Ses bölümünden bir ses paketi indirin.</string>
+    <string name="store_price_monthly_note">Aylık · bölgeniz için fiyat</string>
+    <string name="store_duration_month">Aylık abonelik. Güncellemeleri almak için her ay yenileyin.</string>
+    <string name="store_expired">Süresi doldu. Güncellemeleri almaya devam etmek için yenileyin.</string>
+    <string name="voice_device_lang">Cihaz dili: %1$s. Sesli yazma dili kendisi algılar. Arapça, İngilizce, Türkçe ve İspanyolcada en iyi çalışır; diğer dillerde doğruluk daha düşük olabilir.</string>
 </resources>
