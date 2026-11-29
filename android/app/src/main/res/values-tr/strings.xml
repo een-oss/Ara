@@ -454,4 +454,5 @@
     <string name="online_too_long">Mesaj ARA Cloud için çok uzun. Kısaltıp tekrar deneyin.</string>
     <string name="online_failed">ARA Cloud şu an yanıt veremedi. Biraz sonra tekrar deneyin.</string>
     <string name="perm_terminal">Çalışma alanı terminali (salt okunur)</string>
+    <string name="language_unreviewed_note">Otomatik çeviri olarak işaretli diller makineyle yazıldı ve ana dili konuşan biri tarafından gözden geçirilmedi. İfadeler yanlış olabilir. Eksik metin İngilizce görünür.</string>
 </resources>

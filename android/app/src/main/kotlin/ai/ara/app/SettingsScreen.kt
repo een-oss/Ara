@@ -27,6 +27,7 @@ import android.text.format.Formatter
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -467,13 +468,14 @@ fun SettingsScreen(
             onDismissRequest = { languageDialog = false },
             title = { Text(stringResource(R.string.language_title)) },
             text = {
-                Column {
+                Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState())) {
                     val current = readAppLocalePref(ctx)
-                    listOf("system", "ar", "en", "tr", "es").forEach { tag ->
+                    listOf("system", "ar", "en", "tr", "es", "fr", "de", "ru", "fa", "ur", "id", "pt", "it", "hi", "zh", "ko", "ja", "nl", "pl", "uk", "bn", "vi", "ms", "sw", "el").forEach { tag ->
                         val label = when (tag) {
                             "system" -> stringResource(R.string.language_system)
                             else -> localeDisplayName(tag)
                         }
+                        val autoTag = AUTO_TRANSLATED_TAG[tag]
                         Row(
                             Modifier.fillMaxWidth().toggleable(
                                 value = current == tag,
@@ -490,9 +492,17 @@ fun SettingsScreen(
                                 selected = current == tag,
                                 onClick = null,
                             )
-                            Text(label, Modifier.padding(start = Spacing.md))
+                            Text(
+                                if (autoTag != null) "$label  ($autoTag)" else label,
+                                Modifier.padding(start = Spacing.md),
+                            )
                         }
                     }
+                    Text(
+                        stringResource(R.string.language_unreviewed_note),
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(top = Spacing.md),
+                    )
                 }
             },
             confirmButton = {
@@ -667,3 +677,28 @@ private fun languageDisplayName(): String {
 private fun localeDisplayName(tag: String): String =
     Locale.forLanguageTag(tag).getDisplayName(Locale.forLanguageTag(tag))
         .replaceFirstChar { if (it.isLowerCase()) it.titlecase(Locale.forLanguageTag(tag)) else it.toString() }
+
+/** Languages that are machine-translated and not reviewed by a native
+ *  speaker, each with the "auto-translated" mark written in that language. */
+private val AUTO_TRANSLATED_TAG = mapOf(
+    "fr" to "traduit automatiquement",
+    "de" to "automatisch übersetzt",
+    "ru" to "автоперевод",
+    "fa" to "ترجمه خودکار",
+    "ur" to "خودکار ترجمہ",
+    "id" to "terjemahan otomatis",
+    "pt" to "tradução automática",
+    "it" to "traduzione automatica",
+    "hi" to "स्वचालित अनुवाद",
+    "zh" to "机器翻译",
+    "ko" to "자동 번역",
+    "ja" to "機械翻訳",
+    "nl" to "automatisch vertaald",
+    "pl" to "tłumaczenie automatyczne",
+    "uk" to "автопереклад",
+    "bn" to "স্বয়ংক্রিয় অনুবাদ",
+    "vi" to "dịch tự động",
+    "ms" to "terjemahan automatik",
+    "sw" to "tafsiri ya kiotomatiki",
+    "el" to "αυτόματη μετάφραση",
+)
