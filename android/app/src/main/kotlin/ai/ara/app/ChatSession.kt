@@ -151,6 +151,7 @@ class ChatSession private constructor(private val app: Context) {
                 e.rethrowIfCancellation()
                 input = text
                 notice = e.message?.takeIf { it.isNotBlank() }
+                    ?.let { onlineErrorMessage(app, it) }
                     ?: app.getString(R.string.chat_send_failed)
             } finally {
                 streaming = null

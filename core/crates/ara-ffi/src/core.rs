@@ -129,6 +129,10 @@ struct Settings {
     /// model and short ones stay on the phone. Default off.
     #[serde(default)]
     auto_router: bool,
+    /// ARA Cloud online mode (proxy). Off by default; the app asks for
+    /// consent before turning it on.
+    #[serde(default)]
+    online_mode: bool,
     /// Home Assistant base URL only (ADR-020) — never the access token,
     /// which lives only in memory for the session (`AraCore::smarthome`),
     /// the same pattern as API Hub's `CloudModel` api_key.
@@ -143,6 +147,9 @@ struct SmartHomeSession {
     base_url: String,
     token: String,
 }
+
+/// ARA Cloud proxy endpoint (https). Chat text only; see ara_cloud::proxy.
+const ARA_CLOUD_URL: &str = "https://ara-proxy.zeroxjacks.workers.dev";
 
 struct Loaded {
     id: String,
@@ -206,6 +213,9 @@ pub struct AraCore {
     /// Second slot for the auto router: a prepared cloud model that is
     /// used only for requests the router sends to the cloud.
     router_cloud: Mutex<Option<Loaded>>,
+    /// ARA Cloud proxy model, present only while online mode is on.
+    online: Mutex<Option<Loaded>>,
+    online_info: Arc<Mutex<ara_cloud::proxy::ProxyInfo>>,
     index: Mutex<SearchIndex>,
     providers: Mutex<Vec<Provider>>,
     accounts: Mutex<Vec<ara_accounts::AccountInfo>>,
@@ -413,6 +423,8 @@ impl AraCore {
             settings: Mutex::new(read_json(&home.join("settings.json"))),
             model: Mutex::new(None),
             router_cloud: Mutex::new(None),
+            online: Mutex::new(None),
+            online_info: Arc::new(Mutex::new(ara_cloud::proxy::ProxyInfo::default())),
             index: Mutex::new(SearchIndex::open(&home.join("index.db"))?),
             providers: Mutex::new(read_json(&home.join("providers.json"))),
             accounts: Mutex::new(read_json(&home.join("accounts.json"))),
@@ -741,33 +753,51 @@ impl AraCore {
         let grants = lock(&self.grants).clone();
         let mut slot = lock(&self.model);
         let mut router_slot = lock(&self.router_cloud);
-        let go_cloud = slot.is_some()
+        let mut online_slot = lock(&self.online);
+        let hard = route_to_cloud(&text, conv.messages.len());
+        let go_router = slot.is_some()
             && router_slot.is_some()
             && lock(&self.settings).auto_router
-            && route_to_cloud(&text, conv.messages.len());
-        let l = if go_cloud { router_slot.as_mut() } else { slot.as_mut() }
-            .ok_or_else(|| AraError::NotFound("no model loaded".into()))?;
+            && hard;
+        // ARA Cloud: used when no local model is loaded, or for hard
+        // requests when no own-key provider took them.
+        let go_online = !go_router && online_slot.is_some() && (slot.is_none() || hard);
+        let l = if go_router {
+            router_slot.as_mut()
+        } else if go_online {
+            online_slot.as_mut()
+        } else {
+            slot.as_mut()
+        }
+        .ok_or_else(|| AraError::NotFound("no model loaded".into()))?;
+        let is_online = go_online;
         let persona = self
             .find_persona(&conv.persona)
             .unwrap_or_else(|_| ara_tools::personas::find("general").expect("built-in"));
         let is_cloud = l.id.starts_with("cloud:");
         let saving = is_cloud && lock(&self.settings).token_saving;
-        let mut memory = lock(&self.index).memory_prompt(if saving { 400 } else { 1200 })?;
+        // Online (ARA Cloud) turns carry no memories, documents, notes or
+        // tool output: only the conversation text leaves the phone.
+        let mut memory = if is_online {
+            String::new()
+        } else {
+            lock(&self.index).memory_prompt(if saving { 400 } else { 1200 })?
+        };
         // Rolling notes: what scrolled out of the context window earlier in
         // this chat (written by this same local model, see below).
         let (notes_covered, notes) = self.read_notes(&conversation_id);
-        if !notes.is_empty() {
+        if !notes.is_empty() && !is_online {
             memory.push_str(&format!(
                 "\nEarlier in this conversation (short notes written by you, may be incomplete):\n{notes}\n"
             ));
         }
         let services = CoreServices { index: IndexServices(&self.index), smarthome: &self.smarthome };
-        let skills = self.all_skills();
+        let skills = if is_online { Vec::new() } else { self.all_skills() };
         let c = Coordinator {
             tools: &self.tools,
             skills: &skills,
             grants: &grants,
-            services: Some(&services),
+            services: if is_online { None } else { Some(&services) },
             extra_system: &memory,
             persona: Some(&persona),
         };
@@ -777,8 +807,8 @@ impl AraCore {
         };
         // Token-saving mode: cloud calls carry only the recent history
         // window instead of the whole conversation.
-        let history: &[ara_inference::ChatMessage] = if saving {
-            let keep = 4;
+        let history: &[ara_inference::ChatMessage] = if saving || is_online {
+            let keep = if is_online { 6 } else { 4 };
             &conv.messages[conv.messages.len().saturating_sub(keep)..]
         } else {
             &conv.messages
@@ -849,6 +879,14 @@ impl AraCore {
         }
         let mut v = serde_json::to_value(&r).map_err(|e| AraError::Internal(e.to_string()))?;
         v["model_id"] = serde_json::Value::String(l.id.clone());
+        if is_online {
+            let info = lock(&self.online_info).clone();
+            let provider = info.provider.unwrap_or_else(|| "online".into());
+            v["model_id"] = serde_json::Value::String(format!("cloud:ara-online/{provider}"));
+            if let Some(r) = info.remaining {
+                v["online_remaining"] = serde_json::json!(r);
+            }
+        }
         to_json(&v)
     }
 
@@ -1278,6 +1316,10 @@ When the goal is fully achieved, start your reply with DONE: followed by the res
     /// download is an explicit user action already, not a background
     /// network call (same distinction `ara-model-manager` already draws).
     pub fn set_strict_offline(&self, enabled: bool) -> Result<(), FfiError> {
+        if enabled {
+            // ARA Cloud must not stay armed with a stale network policy.
+            *lock(&self.online) = None;
+        }
         let mut s = lock(&self.settings);
         s.strict_offline = enabled;
         write_json(&self.home.join("settings.json"), &*s)
@@ -1475,6 +1517,54 @@ When the goal is fully achieved, start your reply with DONE: followed by the res
 
     pub fn token_saving(&self) -> bool {
         lock(&self.settings).token_saving
+    }
+
+    /// ARA Cloud online mode. Off by default. Turning it on needs the app's
+    /// consent screen first (the app enforces that); it is refused under
+    /// strict offline. `install_id` is the app's stable random id.
+    pub fn set_online_mode(&self, enabled: bool, install_id: String) -> Result<(), FfiError> {
+        if enabled {
+            if lock(&self.settings).strict_offline {
+                return Err(AraError::Unsupported(
+                    "strict offline mode is on: ARA Cloud is unavailable".into(),
+                )
+                .into());
+            }
+            let m = ara_cloud::proxy::ProxyModel::new(
+                ARA_CLOUD_URL,
+                &install_id,
+                self.network_policy(),
+                self.online_info.clone(),
+            )?;
+            // Register this install once (proof of work). Best effort: if
+            // the proxy is not asking for it yet, or is busy, the first chat
+            // registers on demand and retries once.
+            let marker = self.home.join("online_registered");
+            if std::fs::read_to_string(&marker).map(|v| v.trim() != install_id.trim()).unwrap_or(true)
+                && m.register(&ara_core_api::CancellationToken::new()).is_ok()
+            {
+                let _ = std::fs::write(&marker, install_id.trim());
+            }
+            *lock(&self.online) = Some(Loaded {
+                id: "cloud:ara-online/proxy".into(),
+                model: Box::new(m),
+            });
+        } else {
+            *lock(&self.online) = None;
+        }
+        let mut s = lock(&self.settings);
+        s.online_mode = enabled;
+        write_json(&self.home.join("settings.json"), &*s)
+    }
+
+    /// The saved online-mode choice (the app re-arms it at start).
+    pub fn online_mode(&self) -> bool {
+        lock(&self.settings).online_mode
+    }
+
+    /// True when the ARA Cloud model is ready this session.
+    pub fn online_ready(&self) -> bool {
+        lock(&self.online).is_some()
     }
 
     /// Auto router switch (see `Settings::auto_router`).
@@ -2549,6 +2639,22 @@ mod tests {
         let mut got = reopened.skill_blocklist();
         got.sort();
         assert_eq!(got, vec!["bad-one".to_string(), "bad-two".to_string()]);
+    }
+
+    #[test]
+    fn online_mode_is_off_by_default_and_refused_under_strict_offline() {
+        let d = tempfile::tempdir().unwrap();
+        let core = AraCore::new(d.path().to_string_lossy().into(), None).unwrap();
+        assert!(!core.online_mode());
+        assert!(!core.online_ready());
+        core.set_online_mode(true, "0123456789abcdef0123".into()).unwrap();
+        assert!(core.online_ready() && core.online_mode());
+        core.set_strict_offline(true).unwrap();
+        assert!(!core.online_ready());
+        assert!(core.set_online_mode(true, "0123456789abcdef0123".into()).is_err());
+        core.set_strict_offline(false).unwrap();
+        core.set_online_mode(false, String::new()).unwrap();
+        assert!(!core.online_mode());
     }
 
     // T1.7 (ADR-015): Strict Offline Mode, now wired to a real setting.

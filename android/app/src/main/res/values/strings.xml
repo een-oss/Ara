@@ -448,4 +448,17 @@
     <string name="auto_router_title">Smart routing (auto)</string>
     <string name="auto_router_note">Short questions stay on this phone; long, code or demanding requests go to your connected cloud model. Needs a local model loaded and a provider with consent.</string>
     <string name="auto_router_no_provider">No cloud provider ready yet. Connect one and allow it.</string>
+    <string name="online_title">ARA Cloud (online mode)</string>
+    <string name="online_note">Optional. Off by default. Lets ARA use online AI for hard questions, or when no model is loaded on the phone.</string>
+    <string name="online_strict_note">Strict offline is on, so ARA Cloud is unavailable.</string>
+    <string name="online_consent_title">Turn on ARA Cloud?</string>
+    <string name="online_consent_body">When ARA Cloud is on, your chat messages leave this phone over the internet. They go through the ARA proxy to third-party AI providers.\n\nOnly the conversation text is sent: no memories, documents, files, contacts or device data. Emails and phone numbers are masked before sending where possible.\n\nSome providers may use prompts for their own purposes, including training. ARA cannot promise they do not. Do not send secrets or sensitive information.\n\nThere is a small daily limit per install. You can turn this off at any time, and Strict offline blocks it.</string>
+    <string name="online_consent_accept">I understand, turn on</string>
+    <string name="online_consent_cancel">Cancel</string>
+    <string name="online_quota_used">You used today\'s online answers. Try again tomorrow, or use a model on your phone.</string>
+    <string name="online_slow_down">Too many requests. Wait a minute and try again.</string>
+    <string name="online_global_cap">Today\'s online capacity is used up. Try again tomorrow or use a model on your phone.</string>
+    <string name="online_disabled">ARA Cloud is switched off for now. Use a model on your phone.</string>
+    <string name="online_too_long">That message is too long for ARA Cloud. Shorten it and try again.</string>
+    <string name="online_failed">ARA Cloud could not answer right now. Try again in a moment.</string>
 </resources>

@@ -10,4 +10,5 @@ ara-core-api.workspace = true
 ara-inference = { path = "../ara-inference", default-features = false }
 serde.workspace = true
 serde_json.workspace = true
+sha2 = "=0.11.1"
 ureq = { version = "=3.5.1", default-features = false, features = ["rustls"] }
