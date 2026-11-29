@@ -422,4 +422,12 @@
     <string name="models_cloud_section">Cloud models (API Hub)</string>
     <string name="model_picker_device">On this device</string>
     <string name="model_picker_connect">Connect API…</string>
+    <string name="voice_diag_title">Voice check</string>
+    <string name="voice_diag_mic">Microphone permission: %1$s</string>
+    <string name="voice_diag_pack">Voice pack installed: %1$s</string>
+    <string name="voice_diag_lib">Offline voice engine loaded: %1$s</string>
+    <string name="voice_diag_system">Phone speech service: %1$s</string>
+    <string name="yes">Yes</string>
+    <string name="no">No</string>
+    <string name="voice_diag_none">none</string>
 </resources>

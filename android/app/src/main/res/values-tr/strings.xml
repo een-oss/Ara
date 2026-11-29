@@ -414,4 +414,12 @@
     <string name="models_cloud_section">Bulut modelleri (API Hub)</string>
     <string name="model_picker_device">Bu cihazda</string>
     <string name="model_picker_connect">API bağla…</string>
+    <string name="voice_diag_title">Ses kontrolü</string>
+    <string name="voice_diag_mic">Mikrofon izni: %1$s</string>
+    <string name="voice_diag_pack">Yüklü ses paketi: %1$s</string>
+    <string name="voice_diag_lib">Çevrimdışı ses motoru yüklü: %1$s</string>
+    <string name="voice_diag_system">Telefon konuşma hizmeti: %1$s</string>
+    <string name="yes">Evet</string>
+    <string name="no">Hayır</string>
+    <string name="voice_diag_none">yok</string>
 </resources>

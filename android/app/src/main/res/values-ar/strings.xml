@@ -424,4 +424,12 @@
     <string name="models_cloud_section">نماذج سحابية (مركز API)</string>
     <string name="model_picker_device">على الجهاز</string>
     <string name="model_picker_connect">ربط API…</string>
+    <string name="voice_diag_title">فحص الصوت</string>
+    <string name="voice_diag_mic">إذن الميكروفون: %1$s</string>
+    <string name="voice_diag_pack">حزمة الصوت المثبتة: %1$s</string>
+    <string name="voice_diag_lib">محرك الصوت دون إنترنت يعمل: %1$s</string>
+    <string name="voice_diag_system">خدمة الكلام في الهاتف: %1$s</string>
+    <string name="yes">نعم</string>
+    <string name="no">لا</string>
+    <string name="voice_diag_none">لا يوجد</string>
 </resources>
