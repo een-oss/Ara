@@ -14,6 +14,7 @@ use super::{agent, short, NetworkPolicy};
 use crate::shield::Shield;
 use ara_core_api::{AraError, AraResult, CancellationToken};
 use ara_inference::{ChatMessage, GenerationParams, GenerationStats, LoadedModel, StopReason};
+use sha2::{Digest, Sha256};
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
@@ -55,6 +56,20 @@ impl ProxyModel {
             return Err(AraError::InvalidInput("invalid install id".into()));
         }
         Ok(Self { url, install_id: id.to_string(), policy, info })
+    }
+}
+
+impl ProxyModel {
+    /// Registers this install with the proxy (proof of work). Retries once
+    /// with a fresh challenge when the first one expired (`bad_challenge`).
+    pub fn register(&self, cancel: &CancellationToken) -> AraResult<()> {
+        self.policy.allow()?;
+        match register_once(&self.url, &self.install_id, cancel) {
+            Err(AraError::Io(d)) if d.contains("bad_challenge") => {
+                register_once(&self.url, &self.install_id, cancel)
+            }
+            other => other,
+        }
     }
 }
 
@@ -128,6 +143,91 @@ fn fit_messages(messages: &[(String, String)]) -> Vec<(String, String)> {
     v
 }
 
+/// True when SHA-256 of `data` starts with at least `bits` zero bits
+/// (first byte, most significant bit first).
+pub fn has_leading_zero_bits(data: &[u8], bits: u32) -> bool {
+    let h = Sha256::digest(data);
+    let full = (bits / 8) as usize;
+    let rest = bits % 8;
+    if full > h.len() || h[..full].iter().any(|b| *b != 0) {
+        return false;
+    }
+    rest == 0 || h.get(full).is_some_and(|b| b >> (8 - rest) == 0)
+}
+
+/// Finds the decimal nonce (counting up from 0) so that
+/// SHA-256("<c>:<install_id>:<nonce>") has at least `difficulty` leading
+/// zero bits. `cancel` stops the search early.
+pub fn solve_pow(c: &str, install_id: &str, difficulty: u32, cancel: &CancellationToken) -> AraResult<String> {
+    let prefix = format!("{c}:{install_id}:");
+    let mut n: u64 = 0;
+    let mut buf = String::with_capacity(prefix.len() + 20);
+    loop {
+        buf.clear();
+        buf.push_str(&prefix);
+        buf.push_str(&n.to_string());
+        if has_leading_zero_bits(buf.as_bytes(), difficulty) {
+            return Ok(n.to_string());
+        }
+        n += 1;
+        if n % 65_536 == 0 {
+            cancel.check()?;
+        }
+        if n > 200_000_000 {
+            return Err(AraError::Io("ara_cloud:bad_pow".into()));
+        }
+    }
+}
+
+fn register_error(status: u16, body: &str) -> AraError {
+    let code = serde_json::from_str::<serde_json::Value>(body)
+        .ok()
+        .and_then(|v| v["error"].as_str().map(str::to_string))
+        .unwrap_or_default();
+    let name = match (status, code.as_str()) {
+        (429, "ip_limit") => "ip_limit",
+        (429, _) => "registration_closed",
+        (503, _) => "busy",
+        _ => "unavailable",
+    };
+    AraError::Io(format!("{ERR_PREFIX}{name}"))
+}
+
+/// One registration round: GET /challenge, solve, POST /register.
+fn register_once(base: &str, install_id: &str, cancel: &CancellationToken) -> AraResult<()> {
+    let a = proxy_agent();
+    let resp = a
+        .get(&format!("{base}/challenge"))
+        .call()
+        .map_err(|e| AraError::Io(format!("network error: {}", short(&e.to_string()))))?;
+    let status = resp.status().as_u16();
+    let text = resp
+        .into_body()
+        .read_to_string()
+        .map_err(|e| AraError::Io(format!("network error: {}", short(&e.to_string()))))?;
+    if status != 200 {
+        return Err(register_error(status, &text));
+    }
+    let v: serde_json::Value = serde_json::from_str(&text)
+        .map_err(|_| AraError::Io("unexpected reply from ARA Cloud".into()))?;
+    let c = v["c"].as_str().ok_or_else(|| AraError::Io("unexpected reply from ARA Cloud".into()))?;
+    let d = v["d"].as_u64().unwrap_or(0).min(32) as u32;
+    let nonce = solve_pow(c, install_id, d, cancel)?;
+    let body = serde_json::json!({ "id": install_id, "c": c, "nonce": nonce });
+    let resp = a
+        .post(&format!("{base}/register"))
+        .header("Content-Type", "application/json")
+        .send(body.to_string())
+        .map_err(|e| AraError::Io(format!("network error: {}", short(&e.to_string()))))?;
+    let status = resp.status().as_u16();
+    let text = resp.into_body().read_to_string().unwrap_or_default();
+    if status == 200 {
+        Ok(())
+    } else {
+        Err(register_error(status, &text))
+    }
+}
+
 fn proxy_agent() -> ureq::Agent {
     ureq::Agent::config_builder()
         .timeout_connect(Some(std::time::Duration::from_secs(20)))
@@ -171,17 +271,26 @@ impl LoadedModel for ProxyModel {
             .map(|(r, c)| serde_json::json!({ "role": r, "content": c }))
             .collect();
         let body = serde_json::json!({ "messages": msgs });
-        let resp = proxy_agent()
-            .post(&self.url)
-            .header("x-install-id", &self.install_id)
-            .header("Content-Type", "application/json")
-            .send(body.to_string())
-            .map_err(|e| AraError::Io(format!("network error: {}", short(&e.to_string()))))?;
-        let status = resp.status().as_u16();
-        let text = resp
-            .into_body()
-            .read_to_string()
-            .map_err(|e| AraError::Io(format!("network error: {}", short(&e.to_string()))))?;
+        let send = |url: &str, id: &str| -> AraResult<(u16, String)> {
+            let resp = proxy_agent()
+                .post(url)
+                .header("x-install-id", id)
+                .header("Content-Type", "application/json")
+                .send(body.to_string())
+                .map_err(|e| AraError::Io(format!("network error: {}", short(&e.to_string()))))?;
+            let status = resp.status().as_u16();
+            let text = resp
+                .into_body()
+                .read_to_string()
+                .map_err(|e| AraError::Io(format!("network error: {}", short(&e.to_string()))))?;
+            Ok((status, text))
+        };
+        let (mut status, mut text) = send(&self.url, &self.install_id)?;
+        if status == 401 && text.contains("unregistered") {
+            // Register (proof of work), then retry the chat once.
+            self.register(cancel)?;
+            (status, text) = send(&self.url, &self.install_id)?;
+        }
         if !(200..300).contains(&status) {
             return Err(status_error(status, &text));
         }
@@ -254,6 +363,32 @@ mod tests {
         assert!(fitted.iter().all(|(_, c)| c.chars().count() <= MAX_CHARS_EACH));
         assert!(fitted.iter().map(|(_, c)| c.chars().count()).sum::<usize>() <= MAX_CHARS_TOTAL);
         assert!(fitted.last().unwrap().1.starts_with("29 "));
+    }
+
+    #[test]
+    fn leading_zero_bits_check() {
+        // sha256("") = e3b0c442... -> first byte 0xe3 = 11100011: no leading zero bit.
+        assert!(has_leading_zero_bits(b"", 0));
+        assert!(!has_leading_zero_bits(b"", 1));
+        // sha256("abc") = ba7816bf... first byte 0xba = 10111010.
+        assert!(!has_leading_zero_bits(b"abc", 1));
+    }
+
+    #[test]
+    fn solved_nonce_meets_the_difficulty() {
+        let tok = CancellationToken::default();
+        let n = solve_pow("challenge-string", "0123456789abcdef", 12, &tok).unwrap();
+        let data = format!("challenge-string:0123456789abcdef:{n}");
+        assert!(has_leading_zero_bits(data.as_bytes(), 12));
+        // Not a trivially wrong answer: nonce is decimal and counts up from 0.
+        assert!(n.chars().all(|c| c.is_ascii_digit()));
+    }
+
+    #[test]
+    fn registration_error_codes_map_to_friendly_names() {
+        assert!(register_error(429, r#"{"error":"ip_limit"}"#).to_string().contains("ip_limit"));
+        assert!(register_error(429, r#"{"error":"registration_closed"}"#).to_string().contains("registration_closed"));
+        assert!(register_error(503, "").to_string().contains("busy"));
     }
 
     #[test]

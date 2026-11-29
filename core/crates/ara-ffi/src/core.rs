@@ -1467,6 +1467,15 @@ When the goal is fully achieved, start your reply with DONE: followed by the res
                 self.network_policy(),
                 self.online_info.clone(),
             )?;
+            // Register this install once (proof of work). Best effort: if
+            // the proxy is not asking for it yet, or is busy, the first chat
+            // registers on demand and retries once.
+            let marker = self.home.join("online_registered");
+            if std::fs::read_to_string(&marker).map(|v| v.trim() != install_id.trim()).unwrap_or(true)
+                && m.register(&ara_core_api::CancellationToken::new()).is_ok()
+            {
+                let _ = std::fs::write(&marker, install_id.trim());
+            }
             *lock(&self.online) = Some(Loaded {
                 id: "cloud:ara-online/proxy".into(),
                 model: Box::new(m),

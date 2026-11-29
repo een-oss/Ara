@@ -110,7 +110,7 @@ fun onlineErrorMessage(ctx: Context, raw: String): String {
     if (i < 0) return raw
     val res = when (raw.substring(i + "ara_cloud:".length).takeWhile { it.isLetter() || it == '_' }) {
         "user_quota" -> R.string.online_quota_used
-        "slow_down", "ip_limit" -> R.string.online_slow_down
+        "slow_down", "ip_limit", "registration_closed", "busy" -> R.string.online_slow_down
         "global_cap" -> R.string.online_global_cap
         "disabled" -> R.string.online_disabled
         "too_long" -> R.string.online_too_long
