@@ -470,4 +470,10 @@
     <string name="pick_model">Pick a model from the list</string>
     <string name="key_blank_keeps">Leave the key empty to keep the saved one.</string>
     <string name="provider_edit">Edit</string>
+    <string name="stretch_note">A bit bigger than this phone is comfortable with. You can still try it.</string>
+    <string name="stretch_download">Download anyway (slow)</string>
+    <string name="stretch_use">Use anyway (slow)</string>
+    <string name="stretch_title">This model is heavy for your phone</string>
+    <string name="stretch_body">This model is somewhat larger than what your phone can handle well (download %1$s). It may be slow, and the app may close if memory runs out. Continue?</string>
+    <string name="stretch_confirm">Continue anyway</string>
 </resources>

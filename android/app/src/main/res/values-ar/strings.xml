@@ -472,4 +472,10 @@
     <string name="pick_model">اختر نموذجا من القائمة</string>
     <string name="key_blank_keeps">اترك المفتاح فارغا للاحتفاظ بالمحفوظ.</string>
     <string name="provider_edit">تعديل</string>
+    <string name="stretch_note">أكبر قليلا من المريح لهاتفك، ولكن يمكنك تجربته.</string>
+    <string name="stretch_download">تنزيل رغم ذلك (بطيء)</string>
+    <string name="stretch_use">استخدام رغم ذلك (بطيء)</string>
+    <string name="stretch_title">هذا النموذج ثقيل على هاتفك</string>
+    <string name="stretch_body">هذا النموذج أكبر قليلا مما يتحمله هاتفك جيدا (حجم التنزيل %1$s). قد يعمل ببطء، وقد يُغلق التطبيق إذا نفدت الذاكرة. هل تريد المتابعة؟</string>
+    <string name="stretch_confirm">متابعة</string>
 </resources>
