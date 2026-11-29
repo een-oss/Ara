@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -54,11 +55,17 @@ fun ModelPickerMenu(bridge: CoreBridge, onMoreModels: () -> Unit, onConnectApi: 
     var providers by remember { mutableStateOf(emptyList<JSONObject>()) }
     var strictOff by remember { mutableStateOf(false) }
     val vault = remember { KeyVault(ctx) }
+    var onlineOn by remember { mutableStateOf(false) }
+    var asking by remember { mutableStateOf(false) }
+    var onlineError by remember { mutableStateOf<String?>(null) }
 
     // Fresh state every time the menu opens (installs and provider edits
     // happen on other screens while this composable stays alive).
     // currentLanguageTag() is @Composable; hoist it out of the effect.
     val langTag = currentLanguageTag()
+    LaunchedEffect(expanded, session.loaded) {
+        onlineOn = runCatching { bridge.io { onlineReady() } }.getOrDefault(false)
+    }
     LaunchedEffect(expanded) {
         if (!expanded) return@LaunchedEffect
         models = runCatching { bridge.models("automatic", langTag, "general") }
@@ -91,20 +98,22 @@ fun ModelPickerMenu(bridge: CoreBridge, onMoreModels: () -> Unit, onConnectApi: 
     }
 
     val loaded = session.loaded
+    val showCloud = loaded == null && onlineOn
     Box {
         TextButton(onClick = { expanded = true }) {
             Icon(
                 painterResource(
-                    if (loaded?.startsWith("cloud:") == true) R.drawable.ic_cloud
+                    if (showCloud || loaded?.startsWith("cloud:") == true) R.drawable.ic_cloud
                     else R.drawable.ic_smartphone,
                 ),
                 contentDescription = null,
                 modifier = Modifier.size(16.dp),
-                tint = if (loaded?.startsWith("cloud:") == true) MaterialTheme.colorScheme.tertiary
+                tint = if (showCloud || loaded?.startsWith("cloud:") == true) MaterialTheme.colorScheme.tertiary
                 else MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Text(
-                loaded?.removePrefix("cloud:") ?: stringResource(R.string.no_model_loaded),
+                loaded?.removePrefix("cloud:")
+                    ?: if (showCloud) "ARA Cloud" else stringResource(R.string.no_model_loaded),
                 style = MaterialTheme.typography.labelMedium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -139,6 +148,26 @@ fun ModelPickerMenu(bridge: CoreBridge, onMoreModels: () -> Unit, onConnectApi: 
                     onClick = { if (!active) activate(id) else expanded = false },
                 )
             }
+            DropdownMenuItem(
+                // Strict offline blocks every cloud call.
+                enabled = !strictOff,
+                text = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            if (onlineOn) "✓" else "",
+                            Modifier.width(Spacing.lg),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                        Text("ARA Cloud", style = MaterialTheme.typography.bodyMedium)
+                    }
+                },
+                onClick = {
+                    expanded = false
+                    onlineError = null
+                    if (!onlineOn) asking = true
+                },
+            )
             if (providers.isNotEmpty()) {
                 HorizontalDivider()
                 Column(Modifier.padding(horizontal = Spacing.md, vertical = Spacing.xs)) {
@@ -182,5 +211,27 @@ fun ModelPickerMenu(bridge: CoreBridge, onMoreModels: () -> Unit, onConnectApi: 
                 onClick = { expanded = false; onConnectApi() },
             )
         }
+    }
+
+    if (asking) {
+        AlertDialog(
+            onDismissRequest = { asking = false },
+            title = { Text(stringResource(R.string.online_consent_title)) },
+            text = { Text(stringResource(R.string.online_consent_body)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    asking = false
+                    scope.launch {
+                        runCatching { bridge.io { setOnlineMode(true, araCloudInstallId(ctx)) } }
+                            .onSuccess { onlineOn = true }
+                            .onFailure { onlineError = it.message }
+                        session.refreshLoaded(bridge)
+                    }
+                }) { Text(stringResource(R.string.online_consent_accept)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { asking = false }) { Text(stringResource(R.string.online_consent_cancel)) }
+            },
+        )
     }
 }

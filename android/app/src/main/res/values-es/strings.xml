@@ -417,4 +417,17 @@
     <string name="auto_router_title">Enrutamiento inteligente (auto)</string>
     <string name="auto_router_note">Las preguntas cortas se quedan en este teléfono; las largas, de código o exigentes van a tu modelo en la nube. Requiere un modelo local cargado y un proveedor con consentimiento.</string>
     <string name="auto_router_no_provider">Aún no hay proveedor en la nube listo. Conecta uno y dale permiso.</string>
+    <string name="online_title">ARA Cloud (modo en línea)</string>
+    <string name="online_note">Opcional. Desactivado por defecto. Permite a ARA usar IA en línea para preguntas difíciles o cuando no hay modelo cargado en el teléfono.</string>
+    <string name="online_strict_note">El modo sin conexión estricto está activo; ARA Cloud no está disponible.</string>
+    <string name="online_consent_title">¿Activar ARA Cloud?</string>
+    <string name="online_consent_body">Con ARA Cloud activado, tus mensajes salen de este teléfono por internet. Pasan por el proxy de ARA a proveedores de IA externos.\n\nSolo se envía el texto de la conversación: sin recuerdos, documentos, archivos, contactos ni datos del dispositivo. Los correos y teléfonos se enmascaran antes de enviar cuando es posible.\n\nAlgunos proveedores pueden usar los mensajes para sus fines, incluido el entrenamiento. ARA no puede prometer lo contrario. No envíes secretos ni información sensible.\n\nHay un pequeño límite diario por instalación. Puedes desactivarlo cuando quieras y el modo sin conexión estricto lo bloquea.</string>
+    <string name="online_consent_accept">Entiendo, activar</string>
+    <string name="online_consent_cancel">Cancelar</string>
+    <string name="online_quota_used">Usaste las respuestas en línea de hoy. Inténtalo mañana o usa un modelo del teléfono.</string>
+    <string name="online_slow_down">Demasiadas solicitudes. Espera un minuto e inténtalo de nuevo.</string>
+    <string name="online_global_cap">La capacidad en línea de hoy se agotó. Inténtalo mañana o usa un modelo del teléfono.</string>
+    <string name="online_disabled">ARA Cloud está desactivado por ahora. Usa un modelo del teléfono.</string>
+    <string name="online_too_long">El mensaje es demasiado largo para ARA Cloud. Acórtalo e inténtalo de nuevo.</string>
+    <string name="online_failed">ARA Cloud no pudo responder ahora. Inténtalo en un momento.</string>
 </resources>

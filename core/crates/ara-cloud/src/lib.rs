@@ -10,6 +10,7 @@
 //!   Together presets, or any compatible endpoint.
 
 pub mod image_gen;
+pub mod proxy;
 pub mod shield;
 
 use ara_core_api::{AraError, AraResult, CancellationToken};
