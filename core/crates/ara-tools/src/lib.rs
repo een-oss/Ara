@@ -18,6 +18,7 @@ pub mod parse;
 pub mod personas;
 pub mod policy;
 pub mod native_terminal;
+pub mod native_terminal;
 pub mod sandbox_shell;
 pub mod schema;
 pub mod skills;

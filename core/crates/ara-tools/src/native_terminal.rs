@@ -19,17 +19,52 @@ use ara_core_api::{AraError, AraResult};
 use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 /// Read-only commands.
 pub const READ_COMMANDS: &[&str] = &[
-    "ls", "cat", "head", "tail", "wc", "grep", "egrep", "fgrep", "find", "sort", "uniq", "cut",
-    "tr", "nl", "rev", "tac", "comm", "paste", "expand", "diff", "stat", "du", "file", "strings",
-    "od", "basename", "dirname", "md5sum", "sha256sum", "zcat", "date", "echo", "printf", "test",
-    "true", "false",
+    "ls",
+    "cat",
+    "head",
+    "tail",
+    "wc",
+    "grep",
+    "egrep",
+    "fgrep",
+    "find",
+    "sort",
+    "uniq",
+    "cut",
+    "tr",
+    "nl",
+    "rev",
+    "tac",
+    "comm",
+    "paste",
+    "expand",
+    "diff",
+    "stat",
+    "du",
+    "file",
+    "strings",
+    "od",
+    "basename",
+    "dirname",
+    "md5sum",
+    "sha256sum",
+    "zcat",
+    "date",
+    "echo",
+    "printf",
+    "test",
+    "true",
+    "false",
 ];
 /// Commands that change files: always shown for approval.
-pub const WRITE_COMMANDS: &[&str] = &["mkdir", "rmdir", "rm", "cp", "mv", "touch", "chmod", "gzip", "sed"];
+pub const WRITE_COMMANDS: &[&str] = &[
+    "mkdir", "rmdir", "rm", "cp", "mv", "touch", "chmod", "gzip", "sed",
+];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Risk {
@@ -53,7 +88,11 @@ pub struct NativeLimits {
 
 impl Default for NativeLimits {
     fn default() -> Self {
-        Self { max_line: 400, max_output: 32 * 1024, timeout: Duration::from_secs(20) }
+        Self {
+            max_line: 400,
+            max_output: 32 * 1024,
+            timeout: Duration::from_secs(20),
+        }
     }
 }
 
@@ -78,8 +117,24 @@ fn invalid(m: impl Into<String>) -> AraError {
 
 /// Top-level Android/Linux folders an absolute path argument is refused for.
 const SYSTEM_ROOTS: &[&str] = &[
-    "/data", "/storage", "/sdcard", "/system", "/proc", "/sys", "/dev", "/mnt", "/vendor",
-    "/product", "/apex", "/etc", "/root", "/cache", "/config", "/odm", "/linkerconfig", "/tmp",
+    "/data",
+    "/storage",
+    "/sdcard",
+    "/system",
+    "/proc",
+    "/sys",
+    "/dev",
+    "/mnt",
+    "/vendor",
+    "/product",
+    "/apex",
+    "/etc",
+    "/root",
+    "/cache",
+    "/config",
+    "/odm",
+    "/linkerconfig",
+    "/tmp",
 ];
 
 impl NativeTerminal {
@@ -88,7 +143,9 @@ impl NativeTerminal {
     /// even if a path resolves to them through a link inside the workspace.
     pub fn new(root: &Path, bin: &Path, deny: &[PathBuf], limits: NativeLimits) -> AraResult<Self> {
         std::fs::create_dir_all(root).map_err(|e| invalid(format!("workspace: {e}")))?;
-        let root = root.canonicalize().map_err(|e| invalid(format!("workspace: {e}")))?;
+        let root = root
+            .canonicalize()
+            .map_err(|e| invalid(format!("workspace: {e}")))?;
         let deny: Vec<PathBuf> = deny.iter().filter_map(|d| d.canonicalize().ok()).collect();
         for d in &deny {
             if root.starts_with(d) && d != &root {
@@ -97,7 +154,12 @@ impl NativeTerminal {
                 return Err(invalid("workspace must not be inside a denied folder"));
             }
         }
-        Ok(Self { root, bin: bin.to_path_buf(), deny, limits })
+        Ok(Self {
+            root,
+            bin: bin.to_path_buf(),
+            deny,
+            limits,
+        })
     }
 
     pub fn root(&self) -> &Path {
@@ -107,7 +169,10 @@ impl NativeTerminal {
     /// Validates one command line and says what it would do. Nothing runs.
     pub fn plan(&self, line: &str) -> AraResult<Plan> {
         let argv = tokenize(line, self.limits.max_line)?;
-        let cmd = argv.first().ok_or_else(|| invalid("empty command"))?.as_str();
+        let cmd = argv
+            .first()
+            .ok_or_else(|| invalid("empty command"))?
+            .as_str();
         let mut risk = if READ_COMMANDS.contains(&cmd) {
             Risk::Read
         } else if WRITE_COMMANDS.contains(&cmd) {
@@ -139,7 +204,10 @@ impl NativeTerminal {
             "sed" => {
                 // Plain sed only reads. In-place edit (-i) or a write command
                 // makes it a write, which is shown for approval.
-                if args.iter().any(|a| a.starts_with("-i") || a == "--in-place") {
+                if args
+                    .iter()
+                    .any(|a| a.starts_with("-i") || a == "--in-place")
+                {
                     risk = Risk::Write;
                 } else {
                     risk = Risk::Read;
@@ -148,17 +216,30 @@ impl NativeTerminal {
                     return Err(invalid("sed -f (script file) is not allowed"));
                 }
             }
-            "sort" if args.iter().any(|a| a == "-o" || a.starts_with("-o") || a.starts_with("--output")) => {
+            "sort"
+                if args
+                    .iter()
+                    .any(|a| a == "-o" || a.starts_with("-o") || a.starts_with("--output")) =>
+            {
                 risk = Risk::Write;
             }
-            "cp" if args.iter().any(|a| a.starts_with('-') && !a.starts_with("--") && a.contains('s')) || has("--symbolic-link") => {
+            "cp" if args
+                .iter()
+                .any(|a| a.starts_with('-') && !a.starts_with("--") && a.contains('s'))
+                || has("--symbolic-link") =>
+            {
                 return Err(invalid("cp -s (symbolic links) is not allowed"));
             }
             _ => {}
         }
         // Flags that follow symlinks out of the workspace.
-        if args.iter().any(|a| a == "-L" || a == "-H" || a == "-R" && cmd == "grep") {
-            return Err(invalid("flags that follow links (-L, -H, grep -R) are not allowed"));
+        if args
+            .iter()
+            .any(|a| a == "-L" || a == "-H" || a == "-R" && cmd == "grep")
+        {
+            return Err(invalid(
+                "flags that follow links (-L, -H, grep -R) are not allowed",
+            ));
         }
         Ok(Plan { argv, risk })
     }
@@ -176,7 +257,9 @@ impl NativeTerminal {
         let pieces = a.split(|c: char| c == '=' || c.is_whitespace() || c == ',' || c == ':');
         for p in pieces {
             if p.starts_with('/') {
-                let is_sys = SYSTEM_ROOTS.iter().any(|r| p == *r || p.starts_with(&format!("{r}/")));
+                let is_sys = SYSTEM_ROOTS
+                    .iter()
+                    .any(|r| p == *r || p.starts_with(&format!("{r}/")));
                 if is_sys || Path::new(p).exists() || a.chars().any(|c| c.is_whitespace()) {
                     return Err(outside());
                 }
@@ -206,7 +289,14 @@ impl NativeTerminal {
     /// Runs an already-validated plan (the approval step sits between
     /// `plan` and `run`). Re-validates the argument list first.
     pub fn run(&self, plan: &Plan) -> AraResult<RunOutput> {
-        let again = self.plan(&plan.argv.iter().map(|w| quote(w)).collect::<Vec<_>>().join(" "))?;
+        let again = self.plan(
+            &plan
+                .argv
+                .iter()
+                .map(|w| quote(w))
+                .collect::<Vec<_>>()
+                .join(" "),
+        )?;
         if again.argv != plan.argv {
             return Err(invalid("command changed after approval"));
         }
@@ -223,8 +313,16 @@ impl NativeTerminal {
             .spawn()
             .map_err(|e| invalid(format!("could not start the terminal tool: {e}")))?;
         let cap = self.limits.max_output;
-        let out = child.stdout.take().map(|s| std::thread::spawn(move || read_capped(s, cap)));
-        let err = child.stderr.take().map(|s| std::thread::spawn(move || read_capped(s, cap)));
+        let out_buf = Arc::new(Mutex::new((Vec::<u8>::new(), false)));
+        let err_buf = Arc::new(Mutex::new((Vec::<u8>::new(), false)));
+        let out = child.stdout.take().map(|s| {
+            let b = Arc::clone(&out_buf);
+            std::thread::spawn(move || read_capped(s, cap, &b))
+        });
+        let err = child.stderr.take().map(|s| {
+            let b = Arc::clone(&err_buf);
+            std::thread::spawn(move || read_capped(s, cap, &b))
+        });
         let deadline = Instant::now() + self.limits.timeout;
         let mut timed_out = false;
         let status = loop {
@@ -242,8 +340,16 @@ impl NativeTerminal {
                 Err(e) => return Err(invalid(format!("wait failed: {e}"))),
             }
         };
-        let (o, o_trunc) = out.and_then(|h| h.join().ok()).unwrap_or_default();
-        let (e, e_trunc) = err.and_then(|h| h.join().ok()).unwrap_or_default();
+        // A killed process can leave a grandchild holding the pipes open, so
+        // give the readers a short grace period and then use what they have.
+        let grace = Instant::now() + Duration::from_millis(500);
+        for h in [&out, &err].into_iter().flatten() {
+            while !h.is_finished() && Instant::now() < grace {
+                std::thread::sleep(Duration::from_millis(5));
+            }
+        }
+        let (o, o_trunc) = out_buf.lock().map(|g| g.clone()).unwrap_or_default();
+        let (e, e_trunc) = err_buf.lock().map(|g| g.clone()).unwrap_or_default();
         let mut output = String::from_utf8_lossy(&o).into_owned();
         if !e.is_empty() {
             if !output.is_empty() && !output.ends_with('\n') {
@@ -265,7 +371,12 @@ impl NativeTerminal {
         if timed_out {
             output.push_str("\n[stopped: time limit]\n");
         }
-        Ok(RunOutput { output, exit_code: status.and_then(|s| s.code()), timed_out, truncated })
+        Ok(RunOutput {
+            output,
+            exit_code: status.and_then(|s| s.code()),
+            timed_out,
+            truncated,
+        })
     }
 }
 
@@ -280,27 +391,26 @@ fn quote(w: &str) -> String {
 
 /// Reads up to `cap` bytes, then keeps draining (discarding) so the child
 /// never blocks on a full pipe. Returns the bytes and whether it was cut.
-fn read_capped<R: Read>(mut r: R, cap: usize) -> (Vec<u8>, bool) {
-    let mut kept = Vec::new();
+fn read_capped<R: Read>(mut r: R, cap: usize, shared: &Mutex<(Vec<u8>, bool)>) {
     let mut buf = [0u8; 4096];
-    let mut cut = false;
     loop {
         match r.read(&mut buf) {
             Ok(0) | Err(_) => break,
             Ok(n) => {
-                if kept.len() < cap {
-                    let take = n.min(cap - kept.len());
-                    kept.extend_from_slice(&buf[..take]);
-                    if take < n {
-                        cut = true;
+                if let Ok(mut g) = shared.lock() {
+                    if g.0.len() < cap {
+                        let take = n.min(cap - g.0.len());
+                        g.0.extend_from_slice(&buf[..take]);
+                        if take < n {
+                            g.1 = true;
+                        }
+                    } else {
+                        g.1 = true;
                     }
-                } else {
-                    cut = true;
                 }
             }
         }
     }
-    (kept, cut)
 }
 
 #[cfg(test)]
@@ -312,7 +422,11 @@ mod tests {
     static N: AtomicUsize = AtomicUsize::new(0);
 
     fn base() -> PathBuf {
-        let b = std::env::temp_dir().join(format!("ara-nt-{}-{}", std::process::id(), N.fetch_add(1, Ordering::SeqCst)));
+        let b = std::env::temp_dir().join(format!(
+            "ara-nt-{}-{}",
+            std::process::id(),
+            N.fetch_add(1, Ordering::SeqCst)
+        ));
         fs::create_dir_all(&b).unwrap();
         b
     }
@@ -334,7 +448,8 @@ mod tests {
             use std::os::unix::fs::PermissionsExt;
             fs::set_permissions(&bin, fs::Permissions::from_mode(0o755)).unwrap();
         }
-        let t = NativeTerminal::new(&work, &bin, &[private.clone()], NativeLimits::default()).unwrap();
+        let t =
+            NativeTerminal::new(&work, &bin, &[private.clone()], NativeLimits::default()).unwrap();
         (t, work, private)
     }
 
@@ -355,9 +470,23 @@ mod tests {
     fn unknown_and_dangerous_commands_are_refused() {
         let (t, _, _) = setup("echo ok");
         for bad in [
-            "sh", "bash -c ls", "curl x", "wget x", "nc -l", "xargs ls", "env", "su", "tar xf a", "patch -p1",
-            "ln -s /etc x", "find . -exec ls", "find . -execdir ls", "sed -f s.sed a.txt", "cp -s a b",
-            "ls -L", "grep -R x .",
+            "sh",
+            "bash -c ls",
+            "curl x",
+            "wget x",
+            "nc -l",
+            "xargs ls",
+            "env",
+            "su",
+            "tar xf a",
+            "patch -p1",
+            "ln -s /etc x",
+            "find . -exec ls",
+            "find . -execdir ls",
+            "sed -f s.sed a.txt",
+            "cp -s a b",
+            "ls -L",
+            "grep -R x .",
         ] {
             assert!(t.plan(bad).is_err(), "{bad} must be refused");
         }
@@ -366,7 +495,15 @@ mod tests {
     #[test]
     fn shell_syntax_is_refused() {
         let (t, _, _) = setup("echo ok");
-        for bad in ["ls; id", "ls | cat", "cat a.txt > b", "echo $(id)", "echo `id`", "ls && ls", "echo ${HOME}"] {
+        for bad in [
+            "ls; id",
+            "ls | cat",
+            "cat a.txt > b",
+            "echo $(id)",
+            "echo `id`",
+            "ls && ls",
+            "echo ${HOME}",
+        ] {
             assert!(t.plan(bad).is_err(), "{bad}");
         }
     }
@@ -402,11 +539,16 @@ mod tests {
 
     #[test]
     fn runs_with_wiped_env_in_the_workspace() {
-        let (t, work, _) = setup("echo \"cwd=$(pwd) home=$HOME path=[$PATH] secret=[$ARA_SECRET] args=$*\"");
+        let (t, work, _) =
+            setup("echo \"cwd=$(pwd) home=$HOME path=[$PATH] secret=[$ARA_SECRET] args=$*\"");
         std::env::set_var("ARA_SECRET", "leak");
         let r = t.run(&t.plan("ls -la").unwrap()).unwrap();
         let w = work.canonicalize().unwrap();
-        assert!(r.output.contains(&format!("cwd={}", w.display())), "{}", r.output);
+        assert!(
+            r.output.contains(&format!("cwd={}", w.display())),
+            "{}",
+            r.output
+        );
         assert!(r.output.contains("secret=[]"), "{}", r.output);
         assert!(r.output.contains("path=[]"), "{}", r.output);
         assert!(r.output.contains("args=ls -la"), "{}", r.output);
@@ -419,13 +561,16 @@ mod tests {
         let work = b.join("ws");
         let bin = b.join("slow");
         fs::create_dir_all(&work).unwrap();
-        fs::write(&bin, "#!/bin/sh\nsleep 30\n").unwrap();
+        fs::write(&bin, "#!/bin/sh\nPATH=/usr/bin:/bin\nsleep 30\n").unwrap();
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
             fs::set_permissions(&bin, fs::Permissions::from_mode(0o755)).unwrap();
         }
-        let lim = NativeLimits { timeout: Duration::from_millis(300), ..Default::default() };
+        let lim = NativeLimits {
+            timeout: Duration::from_millis(300),
+            ..Default::default()
+        };
         let t = NativeTerminal::new(&work, &bin, &[], lim).unwrap();
         let started = Instant::now();
         let r = t.run(&t.plan("ls").unwrap()).unwrap();
@@ -440,13 +585,20 @@ mod tests {
         let work = b.join("ws");
         let bin = b.join("loud");
         fs::create_dir_all(&work).unwrap();
-        fs::write(&bin, "#!/bin/sh\nyes aaaaaaaaaaaaaaaa | head -c 2000000\n").unwrap();
+        fs::write(
+            &bin,
+            "#!/bin/sh\nPATH=/usr/bin:/bin\nyes aaaaaaaaaaaaaaaa | head -c 2000000\n",
+        )
+        .unwrap();
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
             fs::set_permissions(&bin, fs::Permissions::from_mode(0o755)).unwrap();
         }
-        let lim = NativeLimits { max_output: 1000, ..Default::default() };
+        let lim = NativeLimits {
+            max_output: 1000,
+            ..Default::default()
+        };
         let t = NativeTerminal::new(&work, &bin, &[], lim).unwrap();
         let r = t.run(&t.plan("cat a").unwrap()).unwrap();
         assert!(r.truncated);
@@ -458,14 +610,22 @@ mod tests {
         let b = base();
         let work = b.join("ws");
         fs::create_dir_all(&work).unwrap();
-        assert!(NativeTerminal::new(&work, Path::new("/bin/true"), &[b.clone()], NativeLimits::default()).is_err());
+        assert!(NativeTerminal::new(
+            &work,
+            Path::new("/bin/true"),
+            &[b.clone()],
+            NativeLimits::default()
+        )
+        .is_err());
     }
 
     /// Optional: run against a real toybox built for this machine
     /// (ARA_TEST_TOYBOX=/path/to/toybox). CI does not set it.
     #[test]
     fn real_toybox_when_available() {
-        let Ok(bin) = std::env::var("ARA_TEST_TOYBOX") else { return };
+        let Ok(bin) = std::env::var("ARA_TEST_TOYBOX") else {
+            return;
+        };
         let b = base();
         let work = b.join("ws");
         fs::create_dir_all(&work).unwrap();
