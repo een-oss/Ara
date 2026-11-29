@@ -189,6 +189,7 @@ impl MissionStore {
     }
 
     fn save(&self, m: &Mission) -> AraResult<()> {
+        fs::create_dir_all(&self.dir)?;
         let tmp = self.dir.join(format!("{}.tmp", m.id));
         fs::write(
             &tmp,
@@ -270,6 +271,10 @@ impl MissionStore {
     }
 
     pub fn list(&self) -> AraResult<Vec<Mission>> {
+        // After "Delete all data" the folder may be gone: no missions, no error.
+        if !self.dir.exists() {
+            return Ok(Vec::new());
+        }
         let mut v: Vec<Mission> = fs::read_dir(&self.dir)?
             .filter_map(|e| e.ok())
             .filter(|e| {
@@ -467,6 +472,14 @@ mod tests {
         (d, s)
     }
     const H: u64 = 3_600_000;
+
+    #[test]
+    fn list_survives_a_wiped_folder() {
+        let (d, s) = store();
+        std::fs::remove_dir_all(d.path()).ok();
+        assert!(s.list().unwrap().is_empty());
+        assert!(s.resumable().unwrap().is_empty());
+    }
 
     #[test]
     fn runs_to_completion_with_audit_trail() {

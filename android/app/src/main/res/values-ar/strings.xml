@@ -465,4 +465,7 @@
     <string name="online_failed">ARA Cloud ما قدرش يرد دلوقتي. جرّب كمان شوية.</string>
     <string name="perm_terminal">الطرفية (أوامر قراءة فقط)</string>
     <string name="language_unreviewed_note">اللغات المعلَّمة «ترجمة آلية» كُتبت آليًا ولم يراجعها متحدث أصلي، وقد تكون العبارات خاطئة. النص غير المترجم يظهر بالإنجليزية.</string>
+    <string name="mission_retry">إعادة المحاولة</string>
+    <string name="mission_copy_result">نسخ النتيجة</string>
+    <string name="mission_archive">أرشفة</string>
 </resources>

@@ -82,6 +82,7 @@ fun MissionsScreen(bridge: CoreBridge) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val requestNotifPermission = rememberMissionNotifRequest()
+    val archivePrefs = remember { ctx.getSharedPreferences("ara_missions_archive", Context.MODE_PRIVATE) }
     var missions by remember { mutableStateOf(emptyList<JSONObject>()) }
     var scheduledTasks by remember { mutableStateOf(emptyList<JSONObject>()) }
     var personas by remember { mutableStateOf(emptyList<JSONObject>()) }
@@ -92,12 +93,20 @@ fun MissionsScreen(bridge: CoreBridge) {
     val arabic = isArabicLocale()
 
     LaunchedEffect(Unit) { personas = bridge.personas() }
-    LaunchedEffect(reload) { missions = bridge.io { JSONArray(missions()) }.objects() }
+    LaunchedEffect(reload) {
+        val archived = archivePrefs.getStringSet("ids", emptySet()).orEmpty()
+        // Archived ones are hidden; missions waiting for an approval go on top.
+        missions = runCatching {
+            bridge.io { JSONArray(missions()) }.objects()
+                .filter { it.getString("id") !in archived }
+                .sortedBy { if (it.getJSONArray("pending").length() > 0) 0 else 1 }
+        }.getOrDefault(emptyList())
+    }
     LaunchedEffect(reload) {
         // Only still-pending tasks: a fired one-shot task disables itself
         // and its mission already shows up below, so listing it here too
         // would just be a confusing, redundant duplicate.
-        scheduledTasks = bridge.io { JSONArray(scheduledTasks()) }.objects().filter { it.getBoolean("enabled") }
+        scheduledTasks = runCatching { bridge.io { JSONArray(scheduledTasks()) }.objects().filter { it.getBoolean("enabled") } }.getOrDefault(emptyList())
     }
 
     // Was previously launched with no try/catch at all: any failure here
@@ -155,6 +164,24 @@ fun MissionsScreen(bridge: CoreBridge) {
                 onResume = { act { bridge.io { setMissionStatus(m.getString("id"), "running") }; MissionWorker.enqueueNext(ctx, m.getString("id")) } },
                 onCancel = { act { bridge.io { setMissionStatus(m.getString("id"), "cancelled") }; MissionWorker.cancel(ctx, m.getString("id")) } },
                 onShowLog = { auditFor = m.getString("id") },
+                onRetry = {
+                    act {
+                        val mins = (m.getJSONObject("budget").getLong("max_duration_ms") / 60000L).coerceAtLeast(1L).toUInt()
+                        val id = bridge.io {
+                            JSONObject(createMission(m.getString("goal"), m.optString("persona", "general"),
+                                m.getJSONObject("budget").getInt("max_steps").toUInt(), mins))
+                        }.getString("id")
+                        MissionWorker.enqueueNext(ctx, id)
+                        archivePrefs.edit().putStringSet("ids", (archivePrefs.getStringSet("ids", emptySet()).orEmpty() + m.getString("id"))).apply()
+                    }
+                },
+                onArchive = {
+                    act { archivePrefs.edit().putStringSet("ids", (archivePrefs.getStringSet("ids", emptySet()).orEmpty() + m.getString("id"))).apply() }
+                },
+                onCopy = { text ->
+                    val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                    cm.setPrimaryClip(android.content.ClipData.newPlainText("ARA result", text))
+                },
                 onDecide = { approvalId, approve ->
                     act {
                         val callJson = bridge.io { decideMissionApproval(m.getString("id"), approvalId.toUInt(), approve) }
@@ -212,6 +239,9 @@ private fun MissionCard(
     onCancel: () -> Unit,
     onShowLog: () -> Unit,
     onDecide: (Int, Boolean) -> Unit,
+    onRetry: () -> Unit,
+    onArchive: () -> Unit,
+    onCopy: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val status = m.getString("status")
@@ -226,23 +256,6 @@ private fun MissionCard(
                 stringResource(R.string.mission_status_line, statusLabel(status), m.getInt("steps_done"), m.getJSONObject("budget").getInt("max_steps")),
                 style = MaterialTheme.typography.bodySmall,
             )
-            val plan = m.optJSONArray("plan")?.objects().orEmpty()
-            if (plan.isNotEmpty()) {
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(stringResource(R.string.mission_plan_title), style = MaterialTheme.typography.labelMedium)
-                    plan.forEachIndexed { i, step ->
-                        Text(
-                            "${i + 1}. ${step.getString("description")}",
-                            style = MaterialTheme.typography.bodySmall,
-                        )
-                    }
-                }
-            }
-            val progress = m.optString("progress")
-            if (progress.isNotBlank()) Text(progress, style = MaterialTheme.typography.bodyMedium)
-            m.optString("result").takeIf { it.isNotBlank() }?.let {
-                Text(stringResource(R.string.mission_result, it), style = MaterialTheme.typography.bodyMedium)
-            }
             pending.forEach { a ->
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -254,6 +267,23 @@ private fun MissionCard(
                     }
                 }
             }
+            val plan = m.optJSONArray("plan")?.objects().orEmpty()
+            if (plan.isNotEmpty()) {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(stringResource(R.string.mission_plan_title), style = MaterialTheme.typography.labelMedium)
+                    plan.forEachIndexed { i, step ->
+                        Text(
+                            "${if (step.optBoolean("done")) "\u2705" else "\u25CB"} ${i + 1}. ${step.getString("description")}",
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
+                }
+            }
+            val progress = m.optString("progress")
+            if (progress.isNotBlank()) Text(progress, style = MaterialTheme.typography.bodyMedium)
+            m.optString("result").takeIf { it.isNotBlank() }?.let {
+                Text(stringResource(R.string.mission_result, it), style = MaterialTheme.typography.bodyMedium)
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 when (status) {
                     "running" -> TextButton(onPause) { Text(stringResource(R.string.pause)) }
@@ -263,6 +293,15 @@ private fun MissionCard(
                     TextButton(onCancel) { Text(stringResource(R.string.cancel)) }
                 }
                 TextButton(onShowLog) { Text(stringResource(R.string.mission_log)) }
+                if (status == "failed" || status == "budget_exhausted") {
+                    TextButton(onRetry) { Text(stringResource(R.string.mission_retry)) }
+                }
+                m.optString("result").takeIf { it.isNotBlank() }?.let { r ->
+                    TextButton({ onCopy(r) }) { Text(stringResource(R.string.mission_copy_result)) }
+                }
+                if (status != "running" && status != "paused") {
+                    TextButton(onArchive) { Text(stringResource(R.string.mission_archive)) }
+                }
             }
         }
     }
