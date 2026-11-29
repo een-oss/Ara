@@ -414,4 +414,6 @@
     <string name="models_cloud_section">Modelos en la nube (API Hub)</string>
     <string name="model_picker_device">En este dispositivo</string>
     <string name="model_picker_connect">Conectar API…</string>
+    <string name="route_badge">Respondido por %1$s</string>
+    <string name="route_on_device">En este teléfono</string>
 </resources>

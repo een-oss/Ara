@@ -115,6 +115,7 @@ class ChatSession private constructor(private val app: Context) {
         notice = null
         bubbles.add(Bubble.fresh(true, text))
         val handle = CancelHandle()
+        val answeringModel = loaded
         cancel = handle
         streaming = ""
         scope.launch {
@@ -123,7 +124,7 @@ class ChatSession private constructor(private val app: Context) {
                 val r = bridge.send(id, text, handle) { t -> streaming = (streaming ?: "") + t }
                 val shown = r.optString("text").ifBlank { streaming.orEmpty() }.trim()
                 if (shown.isNotEmpty()) {
-                    bubbles.add(Bubble.fresh(false, shown))
+                    bubbles.add(Bubble.fresh(false, shown, answeringModel))
                     if (speakReplies) voiceOutput.speak(shown, speechLanguageTag)
                 }
                 pending = r.optJSONObject("pending_confirmation")
@@ -223,10 +224,10 @@ class ChatSession private constructor(private val app: Context) {
 /** A message as displayed. Tool data messages are hidden from the user.
  *  [id] is unique per process run so LazyColumn keys never confuse one
  *  bubble for another (code-review item 10). */
-data class Bubble(val id: Long, val fromUser: Boolean, val text: String) {
+data class Bubble(val id: Long, val fromUser: Boolean, val text: String, val via: String? = null) {
     companion object {
         private val nextId = AtomicLong(1)
-        fun fresh(fromUser: Boolean, text: String) = Bubble(nextId.getAndIncrement(), fromUser, text)
+        fun fresh(fromUser: Boolean, text: String, via: String? = null) = Bubble(nextId.getAndIncrement(), fromUser, text, via)
     }
 }
 

@@ -685,6 +685,19 @@ private fun BubbleView(
                 }
             }
         }
+        // Routing badge: which model answered (on this phone or a cloud
+        // provider), so the user always knows where the text was written.
+        if (!b.fromUser && !streaming && b.via != null) {
+            val badge = if (b.via.startsWith("cloud:"))
+                stringResource(R.string.route_badge, b.via.removePrefix("cloud:"))
+            else stringResource(R.string.route_on_device)
+            Text(
+                badge,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = Spacing.sm, top = Spacing.xs),
+            )
+        }
         if (!streaming) {
             Row {
                 if (!b.fromUser) {

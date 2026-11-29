@@ -414,4 +414,6 @@
     <string name="models_cloud_section">Bulut modelleri (API Hub)</string>
     <string name="model_picker_device">Bu cihazda</string>
     <string name="model_picker_connect">API bağla…</string>
+    <string name="route_badge">%1$s yanıtladı</string>
+    <string name="route_on_device">Bu telefonda</string>
 </resources>
