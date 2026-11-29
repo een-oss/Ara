@@ -427,4 +427,12 @@
     <string name="auto_router_title">التوجيه الذكي (تلقائي)</string>
     <string name="auto_router_note">الأسئلة القصيرة تبقى على الهاتف، والطلبات الطويلة أو البرمجة أو الصعبة تذهب إلى نموذج السحابة المتصل. يحتاج نموذجًا محليًا محمّلًا ومزوّدًا وافقت عليه.</string>
     <string name="auto_router_no_provider">لا يوجد مزوّد سحابي جاهز بعد. اربط واحدًا ووافق عليه.</string>
+    <string name="online_title">ARA Cloud (الوضع الأونلاين)</string>
+    <string name="online_note">اختياري ومغلق افتراضيًا. يسمح لـ ARA باستخدام ذكاء اصطناعي مجاني عبر الإنترنت للأسئلة الصعبة أو عندما لا يكون هناك نموذج محمّل على الهاتف.</string>
+    <string name="online_strict_note">وضع عدم الاتصال الصارم مفعّل، لذلك ARA Cloud غير متاح.</string>
+    <string name="online_consent_title">تشغيل ARA Cloud؟</string>
+    <string name="online_consent_body">عند تشغيل ARA Cloud تخرج رسائل المحادثة من هذا الهاتف عبر الإنترنت. تمر عبر وسيط ARA إلى مزوّدي ذكاء اصطناعي مثل Groq وOpenRouter وGoogle Gemini.\n\nيُرسَل نص المحادثة فقط: بدون ذكريات أو مستندات أو ملفات أو جهات اتصال أو بيانات الجهاز. تُخفى الإيميلات وأرقام الهاتف قبل الإرسال قدر الإمكان.\n\nبعض الخطط المجانية عند المزوّدين قد تستخدم ما تكتبه لأغراضها، منها التدريب، ولا نستطيع أن نعد بغير ذلك. لا ترسل أسرارًا أو معلومات حساسة.\n\nيوجد حد يومي صغير لكل تثبيت. تقدر توقفه في أي وقت، ووضع عدم الاتصال الصارم يمنعه.</string>
+    <string name="online_consent_accept">فهمت، شغّله</string>
+    <string name="online_consent_cancel">إلغاء</string>
+    <string name="online_quota_used">استخدمت إجابات اليوم المجانية عبر الإنترنت. جرّب غدًا أو استخدم نموذجًا على هاتفك.</string>
 </resources>

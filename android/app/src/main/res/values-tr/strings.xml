@@ -417,4 +417,12 @@
     <string name="auto_router_title">Akıllı yönlendirme (otomatik)</string>
     <string name="auto_router_note">Kısa sorular telefonda kalır; uzun, kod içeren veya zor istekler bağlı bulut modeline gider. Yüklü yerel model ve onay verilmiş sağlayıcı gerekir.</string>
     <string name="auto_router_no_provider">Henüz hazır bulut sağlayıcısı yok. Bir tane bağlayın ve izin verin.</string>
+    <string name="online_title">ARA Cloud (çevrimiçi mod)</string>
+    <string name="online_note">İsteğe bağlı. Varsayılan olarak kapalı. Zor sorular için veya telefonda model yüklü değilken ARA\'nın ücretsiz çevrimiçi yapay zekayı kullanmasını sağlar.</string>
+    <string name="online_strict_note">Katı çevrimdışı mod açık, bu yüzden ARA Cloud kullanılamıyor.</string>
+    <string name="online_consent_title">ARA Cloud açılsın mı?</string>
+    <string name="online_consent_body">ARA Cloud açıkken sohbet mesajlarınız internet üzerinden bu telefondan çıkar. ARA proxy\'si üzerinden Groq, OpenRouter ve Google Gemini gibi yapay zeka sağlayıcılarına gider.\n\nYalnızca konuşma metni gönderilir: anılar, belgeler, dosyalar, kişiler veya cihaz verisi yok. E-postalar ve telefon numaraları mümkün olduğunca gönderilmeden önce maskelenir.\n\nBazı ücretsiz sağlayıcı katmanları istemleri eğitim dahil kendi amaçları için kullanabilir. ARA aksini garanti edemez. Sır veya hassas bilgi göndermeyin.\n\nHer kurulum için küçük bir günlük sınır vardır. İstediğiniz zaman kapatabilirsiniz; katı çevrimdışı mod bunu engeller.</string>
+    <string name="online_consent_accept">Anladım, aç</string>
+    <string name="online_consent_cancel">İptal</string>
+    <string name="online_quota_used">Bugünkü ücretsiz çevrimiçi yanıtları kullandınız. Yarın tekrar deneyin veya telefondaki bir model kullanın.</string>
 </resources>
