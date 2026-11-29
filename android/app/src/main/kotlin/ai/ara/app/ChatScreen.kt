@@ -205,6 +205,7 @@ fun ChatScreen(
     // ("they're just appearance"). The persona system itself stays in the
     // core (default "general"); the store is reachable from More.
     LaunchedEffect(Unit) { session.refreshLoaded(bridge) }
+    LaunchedEffect(Unit) { ensureRouterReady(ctx, bridge) }
     // An "Ask Ara" text-selection prefills the input for review (never
     // sent). Item 13: the nonce re-applies an identical repeated
     // selection, and the text is cleared once consumed so it never

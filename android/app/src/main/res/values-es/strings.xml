@@ -437,4 +437,7 @@
     <string name="yes">Sí</string>
     <string name="no">No</string>
     <string name="voice_diag_none">ninguno</string>
+    <string name="auto_router_title">Enrutamiento inteligente (auto)</string>
+    <string name="auto_router_note">Las preguntas cortas se quedan en este teléfono; las largas, de código o exigentes van a tu modelo en la nube. Requiere un modelo local cargado y un proveedor con consentimiento.</string>
+    <string name="auto_router_no_provider">Aún no hay proveedor en la nube listo. Conecta uno y dale permiso.</string>
 </resources>

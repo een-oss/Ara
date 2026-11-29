@@ -437,4 +437,7 @@
     <string name="yes">Evet</string>
     <string name="no">Hayır</string>
     <string name="voice_diag_none">yok</string>
+    <string name="auto_router_title">Akıllı yönlendirme (otomatik)</string>
+    <string name="auto_router_note">Kısa sorular telefonda kalır; uzun, kod içeren veya zor istekler bağlı bulut modeline gider. Yüklü yerel model ve onay verilmiş sağlayıcı gerekir.</string>
+    <string name="auto_router_no_provider">Henüz hazır bulut sağlayıcısı yok. Bir tane bağlayın ve izin verin.</string>
 </resources>
