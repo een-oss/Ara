@@ -463,4 +463,5 @@
     <string name="online_disabled">ARA Cloud متوقف حاليًا. استخدم نموذجًا على هاتفك.</string>
     <string name="online_too_long">الرسالة طويلة جدًا على ARA Cloud. اختصرها وجرّب تاني.</string>
     <string name="online_failed">ARA Cloud ما قدرش يرد دلوقتي. جرّب كمان شوية.</string>
+    <string name="language_unreviewed_note">اللغات المعلَّمة «ترجمة آلية» كُتبت آليًا ولم يراجعها متحدث أصلي، وقد تكون العبارات خاطئة. النص غير المترجم يظهر بالإنجليزية.</string>
 </resources>

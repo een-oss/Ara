@@ -469,11 +469,12 @@ fun SettingsScreen(
             text = {
                 Column {
                     val current = readAppLocalePref(ctx)
-                    listOf("system", "ar", "en", "tr", "es").forEach { tag ->
+                    listOf("system", "ar", "en", "tr", "es", "fr", "de", "ru", "fa", "ur", "id", "pt", "it", "hi", "zh").forEach { tag ->
                         val label = when (tag) {
                             "system" -> stringResource(R.string.language_system)
                             else -> localeDisplayName(tag)
                         }
+                        val autoTag = AUTO_TRANSLATED_TAG[tag]
                         Row(
                             Modifier.fillMaxWidth().toggleable(
                                 value = current == tag,
@@ -490,9 +491,17 @@ fun SettingsScreen(
                                 selected = current == tag,
                                 onClick = null,
                             )
-                            Text(label, Modifier.padding(start = Spacing.md))
+                            Text(
+                                if (autoTag != null) "$label  ($autoTag)" else label,
+                                Modifier.padding(start = Spacing.md),
+                            )
                         }
                     }
+                    Text(
+                        stringResource(R.string.language_unreviewed_note),
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(top = Spacing.md),
+                    )
                 }
             },
             confirmButton = {
@@ -667,3 +676,18 @@ private fun languageDisplayName(): String {
 private fun localeDisplayName(tag: String): String =
     Locale.forLanguageTag(tag).getDisplayName(Locale.forLanguageTag(tag))
         .replaceFirstChar { if (it.isLowerCase()) it.titlecase(Locale.forLanguageTag(tag)) else it.toString() }
+
+/** Languages that are machine-translated and not reviewed by a native
+ *  speaker, each with the "auto-translated" mark written in that language. */
+private val AUTO_TRANSLATED_TAG = mapOf(
+    "fr" to "traduit automatiquement",
+    "de" to "automatisch übersetzt",
+    "ru" to "автоперевод",
+    "fa" to "ترجمه خودکار",
+    "ur" to "خودکار ترجمہ",
+    "id" to "terjemahan otomatis",
+    "pt" to "tradução automática",
+    "it" to "traduzione automatica",
+    "hi" to "स्वचालित अनुवाद",
+    "zh" to "机器翻译",
+)

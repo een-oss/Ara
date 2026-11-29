@@ -461,4 +461,5 @@
     <string name="online_disabled">ARA Cloud is switched off for now. Use a model on your phone.</string>
     <string name="online_too_long">That message is too long for ARA Cloud. Shorten it and try again.</string>
     <string name="online_failed">ARA Cloud could not answer right now. Try again in a moment.</string>
+    <string name="language_unreviewed_note">Languages marked auto-translated were machine-written and not reviewed by a native speaker. Wording may be wrong. Missing text shows in English.</string>
 </resources>
