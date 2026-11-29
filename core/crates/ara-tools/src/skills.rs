@@ -226,6 +226,14 @@ For building a business: structure the conversation (idea, target customer, cost
             "Use smarthome_list_devices to see what's connected and its current state before acting — never guess an entity id. Use smarthome_control_device to act on exactly one device per call (e.g. domain=light, service=turn_on, entity_id=light.kitchen); every call is confirmed by the user before it runs, so don't ask for confirmation yourself in text, just call the tool. Never invent a device that wasn't in the list.",
             &["smarthome_list_devices", "smarthome_control_device"],
         ),
+        skill(
+            "terminal",
+            "Workspace terminal (read-only)",
+            "الطرفية (قراءة فقط)",
+            "Look at files in ARA's own workspace folder with a few read-only commands. Not a shell.",
+            "Use the terminal tool for ONE command per call (ls, cat, head, tail, wc, grep, find, echo, pwd). Paths are relative to the workspace folder. It cannot write, delete, run programs, use pipes or redirects, or leave the folder; do not try. The user approves each command, so just call the tool. Never claim output you did not get.",
+            &["terminal"],
+        ),
     ]
 }
 
@@ -445,6 +453,16 @@ const TRIGGERS: &[(&str, &[&str])] = &[
             "=lock",
             "=unlock",
             "thermostat",
+        ],
+    ),
+    (
+        "terminal",
+        &[
+            "الطرفية",
+            "التيرمنال",
+            "=terminal",
+            "workspace folder",
+            "مجلد العمل",
         ],
     ),
 ];

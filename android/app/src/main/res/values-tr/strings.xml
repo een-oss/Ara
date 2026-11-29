@@ -453,4 +453,5 @@
     <string name="online_disabled">ARA Cloud şu anda kapalı. Telefondaki bir model kullanın.</string>
     <string name="online_too_long">Mesaj ARA Cloud için çok uzun. Kısaltıp tekrar deneyin.</string>
     <string name="online_failed">ARA Cloud şu an yanıt veremedi. Biraz sonra tekrar deneyin.</string>
+    <string name="perm_terminal">Çalışma alanı terminali (salt okunur)</string>
 </resources>
