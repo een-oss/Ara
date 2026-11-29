@@ -468,4 +468,8 @@
     <string name="mission_retry">إعادة المحاولة</string>
     <string name="mission_copy_result">نسخ النتيجة</string>
     <string name="mission_archive">أرشفة</string>
+    <string name="provider_in_use">مستخدم الآن</string>
+    <string name="pick_model">اختر نموذجا من القائمة</string>
+    <string name="key_blank_keeps">اترك المفتاح فارغا للاحتفاظ بالمحفوظ.</string>
+    <string name="provider_edit">تعديل</string>
 </resources>

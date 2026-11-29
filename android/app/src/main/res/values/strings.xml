@@ -466,4 +466,8 @@
     <string name="mission_retry">Retry</string>
     <string name="mission_copy_result">Copy result</string>
     <string name="mission_archive">Archive</string>
+    <string name="provider_in_use">In use now</string>
+    <string name="pick_model">Pick a model from the list</string>
+    <string name="key_blank_keeps">Leave the key empty to keep the saved one.</string>
+    <string name="provider_edit">Edit</string>
 </resources>
