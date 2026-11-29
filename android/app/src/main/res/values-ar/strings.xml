@@ -424,4 +424,6 @@
     <string name="models_cloud_section">نماذج سحابية (مركز API)</string>
     <string name="model_picker_device">على الجهاز</string>
     <string name="model_picker_connect">ربط API…</string>
+    <string name="tab_linking">الربط</string>
+    <string name="more_linking_subtitle">GitHub وتيليجرام وحسابات أخرى</string>
 </resources>
