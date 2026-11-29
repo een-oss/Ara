@@ -435,4 +435,9 @@
     <string name="online_consent_accept">فهمت، شغّله</string>
     <string name="online_consent_cancel">إلغاء</string>
     <string name="online_quota_used">استخدمت إجابات اليوم المجانية عبر الإنترنت. جرّب غدًا أو استخدم نموذجًا على هاتفك.</string>
+    <string name="online_slow_down">طلبات كثيرة. انتظر دقيقة وجرّب تاني.</string>
+    <string name="online_global_cap">سعة الإجابات المجانية عبر الإنترنت لليوم خلصت. جرّب بكرة أو استخدم نموذجًا على هاتفك.</string>
+    <string name="online_disabled">ARA Cloud متوقف حاليًا. استخدم نموذجًا على هاتفك.</string>
+    <string name="online_too_long">الرسالة طويلة جدًا على ARA Cloud. اختصرها وجرّب تاني.</string>
+    <string name="online_failed">ARA Cloud ما قدرش يرد دلوقتي. جرّب كمان شوية.</string>
 </resources>

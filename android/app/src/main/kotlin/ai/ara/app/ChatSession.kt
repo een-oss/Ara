@@ -131,7 +131,7 @@ class ChatSession private constructor(private val app: Context) {
                 e.rethrowIfCancellation()
                 input = text
                 notice = e.message?.takeIf { it.isNotBlank() }
-                    ?.let { if (it.contains("ara_cloud_quota")) app.getString(R.string.online_quota_used) else it }
+                    ?.let { onlineErrorMessage(app, it) }
                     ?: app.getString(R.string.chat_send_failed)
             } finally {
                 streaming = null

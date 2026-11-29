@@ -433,4 +433,9 @@
     <string name="online_consent_accept">I understand, turn on</string>
     <string name="online_consent_cancel">Cancel</string>
     <string name="online_quota_used">You used today\'s free online answers. Try again tomorrow, or use a model on your phone.</string>
+    <string name="online_slow_down">Too many requests. Wait a minute and try again.</string>
+    <string name="online_global_cap">Today's free online capacity is used up. Try again tomorrow or use a model on your phone.</string>
+    <string name="online_disabled">ARA Cloud is switched off for now. Use a model on your phone.</string>
+    <string name="online_too_long">That message is too long for ARA Cloud. Shorten it and try again.</string>
+    <string name="online_failed">ARA Cloud could not answer right now. Try again in a moment.</string>
 </resources>

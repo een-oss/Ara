@@ -425,4 +425,9 @@
     <string name="online_consent_accept">Anladım, aç</string>
     <string name="online_consent_cancel">İptal</string>
     <string name="online_quota_used">Bugünkü ücretsiz çevrimiçi yanıtları kullandınız. Yarın tekrar deneyin veya telefondaki bir model kullanın.</string>
+    <string name="online_slow_down">Çok fazla istek. Bir dakika bekleyip tekrar deneyin.</string>
+    <string name="online_global_cap">Bugünkü ücretsiz çevrimiçi kapasite doldu. Yarın tekrar deneyin veya telefondaki bir model kullanın.</string>
+    <string name="online_disabled">ARA Cloud şu anda kapalı. Telefondaki bir model kullanın.</string>
+    <string name="online_too_long">Mesaj ARA Cloud için çok uzun. Kısaltıp tekrar deneyin.</string>
+    <string name="online_failed">ARA Cloud şu an yanıt veremedi. Biraz sonra tekrar deneyin.</string>
 </resources>

@@ -425,4 +425,9 @@
     <string name="online_consent_accept">Entiendo, activar</string>
     <string name="online_consent_cancel">Cancelar</string>
     <string name="online_quota_used">Usaste las respuestas gratuitas de hoy. Inténtalo mañana o usa un modelo del teléfono.</string>
+    <string name="online_slow_down">Demasiadas solicitudes. Espera un minuto e inténtalo de nuevo.</string>
+    <string name="online_global_cap">La capacidad gratuita en línea de hoy se agotó. Inténtalo mañana o usa un modelo del teléfono.</string>
+    <string name="online_disabled">ARA Cloud está desactivado por ahora. Usa un modelo del teléfono.</string>
+    <string name="online_too_long">El mensaje es demasiado largo para ARA Cloud. Acórtalo e inténtalo de nuevo.</string>
+    <string name="online_failed">ARA Cloud no pudo responder ahora. Inténtalo en un momento.</string>
 </resources>
