@@ -62,8 +62,27 @@ class ChatSession private constructor(private val app: Context) {
         voiceOutput.speakingChanged = { isSpeaking -> speaking = isSpeaking }
     }
 
+    private val modelPrefs = app.getSharedPreferences("chat_session", Context.MODE_PRIVATE)
+
+    /** Refreshes the loaded-model state. The core keeps the loaded model
+     *  only in memory, so after every app start nothing was loaded and the
+     *  first-run "download a model" card and a "no model loaded" error
+     *  showed even though the model file was on disk. Now the last model
+     *  that was loaded is remembered and reloaded here when nothing is
+     *  loaded (local models only; failure falls back to the old state). */
     fun refreshLoaded(bridge: CoreBridge) {
-        scope.launch { loaded = bridge.io { loadedModel() } }
+        scope.launch {
+            var id = bridge.io { loadedModel() }
+            if (id == null) {
+                val last = modelPrefs.getString("last_model", null)
+                if (last != null && !last.startsWith("cloud:")) {
+                    runCatching { bridge.io { loadModel(last) } }
+                    id = bridge.io { loadedModel() }
+                }
+            }
+            if (id != null && !id.startsWith("cloud:")) modelPrefs.edit().putString("last_model", id).apply()
+            loaded = id
+        }
     }
 
     fun ensurePersonas(bridge: CoreBridge) {
@@ -96,6 +115,7 @@ class ChatSession private constructor(private val app: Context) {
         notice = null
         bubbles.add(Bubble.fresh(true, text))
         val handle = CancelHandle()
+        val answeringModel = loaded
         cancel = handle
         streaming = ""
         scope.launch {
@@ -104,7 +124,7 @@ class ChatSession private constructor(private val app: Context) {
                 val r = bridge.send(id, text, handle) { t -> streaming = (streaming ?: "") + t }
                 val shown = r.optString("text").ifBlank { streaming.orEmpty() }.trim()
                 if (shown.isNotEmpty()) {
-                    bubbles.add(Bubble.fresh(false, shown))
+                    bubbles.add(Bubble.fresh(false, shown, answeringModel))
                     if (speakReplies) voiceOutput.speak(shown, speechLanguageTag)
                 }
                 pending = r.optJSONObject("pending_confirmation")
@@ -131,6 +151,7 @@ class ChatSession private constructor(private val app: Context) {
                 e.rethrowIfCancellation()
                 input = text
                 notice = e.message?.takeIf { it.isNotBlank() }
+                    ?.let { onlineErrorMessage(app, it) }
                     ?: app.getString(R.string.chat_send_failed)
             } finally {
                 streaming = null
@@ -204,10 +225,10 @@ class ChatSession private constructor(private val app: Context) {
 /** A message as displayed. Tool data messages are hidden from the user.
  *  [id] is unique per process run so LazyColumn keys never confuse one
  *  bubble for another (code-review item 10). */
-data class Bubble(val id: Long, val fromUser: Boolean, val text: String) {
+data class Bubble(val id: Long, val fromUser: Boolean, val text: String, val via: String? = null) {
     companion object {
         private val nextId = AtomicLong(1)
-        fun fresh(fromUser: Boolean, text: String) = Bubble(nextId.getAndIncrement(), fromUser, text)
+        fun fresh(fromUser: Boolean, text: String, via: String? = null) = Bubble(nextId.getAndIncrement(), fromUser, text, via)
     }
 }
 

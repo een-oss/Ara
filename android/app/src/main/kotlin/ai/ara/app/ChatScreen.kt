@@ -23,6 +23,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -204,6 +205,8 @@ fun ChatScreen(
     // ("they're just appearance"). The persona system itself stays in the
     // core (default "general"); the store is reachable from More.
     LaunchedEffect(Unit) { session.refreshLoaded(bridge) }
+    LaunchedEffect(Unit) { ensureRouterReady(ctx, bridge) }
+    LaunchedEffect(Unit) { ensureOnlineReady(ctx, bridge) }
     // An "Ask Ara" text-selection prefills the input for review (never
     // sent). Item 13: the nonce re-applies an identical repeated
     // selection, and the text is cleared once consumed so it never
@@ -503,16 +506,34 @@ fun ChatScreen(
         }
         // Owner request (2026-11-28): pick the model right here - a
         // compact chip on the input bar opening the local + API dropdown.
-        Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.sm)) {
-            ModelPickerMenu(bridge, onMoreModels, onConnectApi)
-        }
         Row(
             Modifier.fillMaxWidth().padding(horizontal = Spacing.md, vertical = Spacing.sm),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalAlignment = Alignment.Bottom,
         ) {
-            OutlinedTextField(
-                session.input, { session.input = it }, Modifier.weight(1f),
+            // Composer look: one rounded, borderless field on a soft
+            // surface; the round action button sits next to it.
+            androidx.compose.material3.Surface(
+                Modifier.weight(1f),
+                shape = RoundedCornerShape(26.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant,
+            ) {
+              Column {
+                // Model chip lives inside the composer, above the text.
+                Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.xs)) {
+                    ModelPickerMenu(bridge, onMoreModels, onConnectApi)
+                }
+            androidx.compose.material3.TextField(
+                session.input, { session.input = it }, Modifier.fillMaxWidth().heightIn(min = 52.dp),
                 placeholder = { Text(stringResource(R.string.message_hint)) }, maxLines = 5,
+                shape = RoundedCornerShape(26.dp),
+                colors = androidx.compose.material3.TextFieldDefaults.colors(
+                    focusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
+                    unfocusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
+                    disabledIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
+                    errorIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
+                    focusedContainerColor = androidx.compose.ui.graphics.Color.Transparent,
+                    unfocusedContainerColor = androidx.compose.ui.graphics.Color.Transparent,
+                ),
                 // Controls 1: "Enter sends" setting (default off).
                 keyboardOptions = KeyboardOptions(imeAction = if (enterSends) ImeAction.Send else ImeAction.Default),
                 keyboardActions = KeyboardActions(onSend = {
@@ -522,6 +543,8 @@ fun ChatScreen(
                     }
                 }),
             )
+              }
+            }
             // Controls 1 / item 12: ONE round button, same position in every
             // state: Mic (blank input) / Send (text present) / Stop
             // (generating). Tap the mic to toggle; long-press it for
@@ -542,8 +565,11 @@ fun ChatScreen(
                     })
                 },
                 enabled = action != InputAction.Send || session.loaded != null,
+                colors = if (action == InputAction.Mic)
+                    androidx.compose.material3.IconButtonDefaults.filledTonalIconButtonColors()
+                else androidx.compose.material3.IconButtonDefaults.filledIconButtonColors(),
                 modifier = Modifier
-                    .padding(start = Spacing.sm)
+                    .padding(start = Spacing.sm, bottom = Spacing.xs)
                     .size(48.dp)
                     .then(
                         if (action == InputAction.Mic) Modifier.pushToTalkOrTap(
@@ -559,18 +585,24 @@ fun ChatScreen(
                         ) else Modifier,
                     ),
             ) {
-                Icon(
-                    painterResource(when (action) {
-                        InputAction.Mic -> R.drawable.ic_mic
-                        InputAction.Send -> R.drawable.ic_send
-                        InputAction.Stop -> R.drawable.ic_stop
-                    }),
-                    contentDescription = when (action) {
-                        InputAction.Mic -> voiceInputLabel
-                        InputAction.Send -> stringResource(R.string.send)
-                        InputAction.Stop -> stringResource(R.string.stop)
-                    },
-                )
+                androidx.compose.animation.Crossfade(
+                    targetState = action,
+                    animationSpec = tween(motionMillis()),
+                    label = "inputAction",
+                ) { a ->
+                    Icon(
+                        painterResource(when (a) {
+                            InputAction.Mic -> R.drawable.ic_mic
+                            InputAction.Send -> R.drawable.ic_send
+                            InputAction.Stop -> R.drawable.ic_stop
+                        }),
+                        contentDescription = when (a) {
+                            InputAction.Mic -> voiceInputLabel
+                            InputAction.Send -> stringResource(R.string.send)
+                            InputAction.Stop -> stringResource(R.string.stop)
+                        },
+                    )
+                }
             }
         }
     }
@@ -684,6 +716,19 @@ private fun BubbleView(
                     DropdownMenuItem(text = { Text(stringResource(R.string.delete)) }, onClick = { menuOpen = false; session.deleteMessage(b) })
                 }
             }
+        }
+        // Routing badge: which model answered (on this phone or a cloud
+        // provider), so the user always knows where the text was written.
+        if (!b.fromUser && !streaming && b.via != null) {
+            val badge = if (b.via.startsWith("cloud:"))
+                stringResource(R.string.route_badge, b.via.removePrefix("cloud:"))
+            else stringResource(R.string.route_on_device)
+            Text(
+                badge,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = Spacing.sm, top = Spacing.xs),
+            )
         }
         if (!streaming) {
             Row {

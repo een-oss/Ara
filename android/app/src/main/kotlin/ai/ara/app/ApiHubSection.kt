@@ -72,6 +72,8 @@ fun ApiHubSection(bridge: CoreBridge, strictOffline: Boolean) {
     var confirmDelete by remember { mutableStateOf<JSONObject?>(null) }
     var reload by remember { mutableIntStateOf(0) }
     var tokenSaving by remember { mutableStateOf(false) }
+    var autoRouter by remember { mutableStateOf(false) }
+    var routerModel by remember { mutableStateOf<String?>(null) }
     var usage by remember { mutableStateOf<JSONObject?>(null) }
     val connectionOkTemplate = stringResource(R.string.connection_ok)
     val runningCloudTemplate = stringResource(R.string.running_cloud)
@@ -88,6 +90,8 @@ fun ApiHubSection(bridge: CoreBridge, strictOffline: Boolean) {
         status = try {
             providers = JSONArray(bridge.io { providers() }).objects()
             tokenSaving = bridge.io { tokenSaving() }
+            autoRouter = bridge.io { autoRouter() }
+            routerModel = bridge.io { routerCloudModel() }
             usage = JSONObject(bridge.io { cloudUsage() })
             null
         } catch (e: Exception) {
@@ -144,6 +148,27 @@ fun ApiHubSection(bridge: CoreBridge, strictOffline: Boolean) {
                     tokenSaving = on
                     scope.launch { bridge.io { setTokenSaving(on) } }
                 })
+            }
+
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.auto_router_title), style = MaterialTheme.typography.titleSmall)
+                    Text(stringResource(R.string.auto_router_note), style = MaterialTheme.typography.bodySmall)
+                }
+                Switch(autoRouter, { on ->
+                    autoRouter = on
+                    scope.launch {
+                        bridge.io { setAutoRouter(on) }
+                        if (on) ensureRouterReady(ctx, bridge)
+                        routerModel = bridge.io { routerCloudModel() }
+                    }
+                })
+            }
+            if (autoRouter) {
+                Text(
+                    routerModel?.removePrefix("cloud:") ?: stringResource(R.string.auto_router_no_provider),
+                    style = MaterialTheme.typography.bodySmall,
+                )
             }
 
             usage?.takeIf { it.length() > 0 }?.let { u ->
@@ -306,5 +331,24 @@ fun ApiHubSection(bridge: CoreBridge, strictOffline: Boolean) {
             },
             dismissButton = { TextButton({ confirmDelete = null }) { Text(stringResource(R.string.cancel)) } },
         )
+    }
+}
+
+/** Auto router: when it is on and no router cloud model is prepared yet,
+ *  prepare the first connected provider that has consent and a saved key.
+ *  Safe to call repeatedly; does nothing when there is no such provider. */
+suspend fun ensureRouterReady(ctx: android.content.Context, bridge: CoreBridge) {
+    runCatching {
+        if (!bridge.io { autoRouter() } || bridge.io { routerCloudModel() } != null) return
+        val vault = KeyVault(ctx)
+        val providers = org.json.JSONArray(bridge.io { providers() })
+        for (i in 0 until providers.length()) {
+            val p = providers.getJSONObject(i)
+            if (!p.optBoolean("consent", false)) continue
+            val id = p.getString("id")
+            val k = vault.get("apihub_$id") ?: continue
+            bridge.io { setRouterCloud(id, k) }
+            return
+        }
     }
 }
