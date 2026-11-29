@@ -234,7 +234,7 @@
     <string name="terms_s1_title">1. ARA nedir</string>
     <string name="terms_s1_body">ARA, telefonunuzda çalışan bir yapay zeka asistanıdır. Yanıtları yanlış, eksik veya güncel olmayabilir ve kendi muhakemenizin ya da kaynak doğrulamasının yerini tutmaz. Önemli bir karar için herhangi bir yanıta doğrulamadan güvenmeyin.</string>
     <string name="terms_s2_title">2. Gizliliğiniz</string>
-    <string name="terms_s2_body">Sohbetleriniz, dosyalarınız ve uygulamanın belleği cihazınızda şifreli saklanır ve sunucularımıza asla gönderilmez. Ayarlar\u2019dan bir bulut yapay zeka sağlayıcısı seçerseniz, o sohbetin verilerinin ona gönderilmesini açıkça kabul etmiş olursunuz ve sağlayıcıyı silerek istediğiniz zaman geri alabilirsiniz. Anahtarlarınız ve kodlarınız yalnızca cihazınızda, Android içinde şifreli saklanır.</string>
+    <string name="terms_s2_body">Sohbetleriniz, dosyalarınız ve uygulamanın belleği cihazınızda şifreli saklanır ve sunucularımıza asla gönderilmez. Ayarlar’dan bir bulut yapay zeka sağlayıcısı seçerseniz, o sohbetin verilerinin ona gönderilmesini açıkça kabul etmiş olursunuz ve sağlayıcıyı silerek istediğiniz zaman geri alabilirsiniz. Anahtarlarınız ve kodlarınız yalnızca cihazınızda, Android içinde şifreli saklanır.</string>
     <string name="terms_s3_title">3. Profesyonel tavsiye değildir</string>
     <string name="terms_s3_body">Uzman roller (hukuki, dini, tıbbi ve diğerleri) yalnızca anlamaya yardımcı olacak genel bilgiler sunar. Hukuki tavsiye, fetva, tıbbi teşhis veya mali tavsiye değildir. Sağlık, hukuk, din veya finans kararları için lisanslı bir uzmana danışın.</string>
     <string name="terms_s4_title">4. Ücretli eklentiler ve lisanslama</string>
@@ -422,4 +422,9 @@
     <string name="about_facebook_alaa">Facebook\'ta Alaa</string>
     <string name="account_telegram_chat_id">Telegram sohbet kimliği</string>
     <string name="account_telegram_chat_hint">Yalnızca rakamlar. Telegram\'da @userinfobot\'a /start gönderin, size kimliğinizi yanıtlar.</string>
+    <string name="terms_machine_translation">Makine çevirisi: bu metin otomatik çevrildi ve bir hukukçu tarafından incelenmedi. Başvuru kaynağı Arapça sürümdür.</string>
+    <string name="terms_s10_body">Uygulamayı şarkı ve müzik yazmak veya oluşturmak, ya da herhangi bir cinsel veya pornografik içerik üretmek için kullanmak yasaktır. ARA bu tür içeriği üretmeye yardımcı olmaz ve bunu açıkça reddeder; hükmü açıklayabilir veya konuyu genel olarak konuşabilir, ancak içeriğin kendisini üretmez. Uygulamayı kullanmanız bu kısıtlamayı kabul ettiğiniz anlamına gelir.</string>
+    <string name="terms_s10_title">10. Yasaklı içerik</string>
+    <string name="terms_s11_body">İnternette araştırma varsayılan olarak kapalıdır ve her seferinde onayınla çalışır. Etkinleştirdiğinde arama terimlerin seçtiğin arama sağlayıcısına gönderilir ve açılan sayfaların adresleri, her tarayıcının yaptığı gibi o sitelere gönderilir. Sayfa içeriği cihazında işlenir ve özetlenir; bulut modeli seçmediğin sürece hiçbir sunucuya gönderilmez. Açtığın sitelerin kullanım koşullarına uymak senin sorumluluğundadır; sonuçlar yanlış, eksik veya güncel olmayabilir, bu yüzden önemli bir karardan önce asıl kaynağı doğrula.</string>
+    <string name="terms_s11_title">11. İnternette araştırma (isteğe bağlı)</string>
 </resources>

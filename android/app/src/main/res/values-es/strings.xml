@@ -422,4 +422,9 @@
     <string name="about_facebook_alaa">Alaa en Facebook</string>
     <string name="account_telegram_chat_id">ID del chat de Telegram</string>
     <string name="account_telegram_chat_hint">Solo números. Envía /start a @userinfobot en Telegram y te responde con tu ID.</string>
+    <string name="terms_machine_translation">Traducción automática: este texto se tradujo automáticamente y no lo ha revisado un jurista. La versión árabe es la de referencia.</string>
+    <string name="terms_s10_body">Está prohibido usar la app para crear o escribir canciones y música, o cualquier contenido sexual o pornográfico. ARA no ayuda a producir este tipo de contenido y lo rechaza con claridad; puede explicar la norma o hablar del tema en general sin producir el contenido en sí. Usar la app implica aceptar esta restricción.</string>
+    <string name="terms_s10_title">10. Contenido prohibido</string>
+    <string name="terms_s11_body">La búsqueda en internet está desactivada por defecto y solo funciona con tu consentimiento cada vez. Al activarla, tus términos de búsqueda se envían al proveedor de búsqueda que elijas, y las direcciones de las páginas abiertas se envían a esos sitios, como hace cualquier navegador. El contenido de las páginas se procesa y se resume en tu dispositivo y no se envía a ningún servidor salvo que elijas un modelo en la nube. Eres responsable de respetar las condiciones de los sitios que abras; los resultados pueden ser erróneos, incompletos o estar desactualizados, así que verifica la fuente original antes de cualquier decisión importante.</string>
+    <string name="terms_s11_title">11. Búsqueda en internet (opcional)</string>
 </resources>
