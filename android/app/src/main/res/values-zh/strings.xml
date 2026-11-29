@@ -134,7 +134,8 @@
     <string name="store_free_get">免费添加</string>
     <string name="store_free_voice_note">免费。请在“模型”的语音部分下载语音包。</string>
     <string name="store_price_monthly_note">每月 · 你所在地区的价格</string>
-    <string name="store_duration_month">按月订阅。每月续订即可持续获得更新。</string>
-    <string name="store_expired">已过期。续订即可持续获得更新。</string>
+    <string name="store_duration_month">按月订阅。到期后附加组件会停止，直到你续订。你的数据会保留。</string>
+    <string name="store_expired">已过期。续订后可再次使用。你的数据会保留。</string>
     <string name="voice_device_lang">设备语言：%1$s。语音输入会自动识别语言。对阿拉伯语、英语、土耳其语和西班牙语效果最好，其他语言的准确度可能较低。</string>
+    <string name="store_renewal_price">续订价格：每月 %1$s（优惠 %2$d%%）</string>
 </resources>

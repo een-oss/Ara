@@ -134,7 +134,8 @@
     <string name="store_free_get">افزودن رایگان</string>
     <string name="store_free_voice_note">رایگان. یک بسته صوتی را از بخش «مدل‌ها»، قسمت صدا دانلود کنید.</string>
     <string name="store_price_monthly_note">ماهانه · قیمت برای منطقه شما</string>
-    <string name="store_duration_month">اشتراک ماهانه. برای دریافت به‌روزرسانی‌ها هر ماه تمدید کنید.</string>
-    <string name="store_expired">منقضی شد. برای ادامه دریافت به‌روزرسانی‌ها تمدید کنید.</string>
+    <string name="store_duration_month">اشتراک ماهانه. پس از پایان، افزونه تا تمدید متوقف می‌شود. داده‌های شما حفظ می‌شود.</string>
+    <string name="store_expired">منقضی شد. برای استفاده دوباره تمدید کنید. داده‌های شما حفظ می‌شود.</string>
     <string name="voice_device_lang">زبان دستگاه شما: %1$s. تایپ صوتی زبان را خودش تشخیص می‌دهد. برای عربی، انگلیسی، ترکی و اسپانیایی بهتر کار می‌کند؛ زبان‌های دیگر ممکن است دقت کمتری داشته باشند.</string>
+    <string name="store_renewal_price">قیمت تمدید: %1$s در ماه (%2$d%% تخفیف)</string>
 </resources>

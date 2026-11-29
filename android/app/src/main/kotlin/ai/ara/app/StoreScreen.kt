@@ -393,6 +393,13 @@ fun StoreScreen(bridge: CoreBridge) {
                                         ) { Text(stringResource(R.string.store_install_pack)) }
                                     }
                                     if (exp != null && entry != null) {
+                                        renewalPrice(ctx, entry)?.let { rp ->
+                                            Text(
+                                                stringResource(R.string.store_renewal_price, rp, entry.renewalDiscountPercent),
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.primary,
+                                            )
+                                        }
                                         // Renew: same buy sheet; the half-price
                                         // rule is the owner's side of the flow.
                                         TextButton(
@@ -588,6 +595,15 @@ fun StoreScreen(bridge: CoreBridge) {
                     style = MaterialTheme.typography.titleMedium)
                 Text(stringResource(R.string.store_buy_steps, regionalPrice(ctx, a)),
                     style = MaterialTheme.typography.bodySmall)
+                if (activated.any { it.getString("addon_id") == id }) {
+                    renewalPrice(ctx, a)?.let { rp ->
+                        Text(
+                            stringResource(R.string.store_renewal_price, rp, a.renewalDiscountPercent),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                }
 
                 // Payment methods by region (B10): Egypt wallets for Egypt,
                 // Binance Pay otherwise. Handles ship in the signed manifest
@@ -724,6 +740,27 @@ private fun regionalPrice(ctx: android.content.Context, a: Addon): String {
         region in MID_INCOME -> bidi.unicodeWrap("$" + a.priceUsdMid)
         region.isNotEmpty() -> bidi.unicodeWrap("$" + a.priceUsdLow)
         else -> bidi.unicodeWrap("$" + a.priceUsdHigh)
+    }
+}
+
+/**
+ * Renewal price text for an add-on with a renewal discount, in the same
+ * regional tier as [regionalPrice]. Null when there is no discount.
+ */
+private fun renewalPrice(ctx: android.content.Context, a: Addon): String? {
+    val pct = a.renewalDiscountPercent
+    if (pct <= 0 || a.free) return null
+    val bidi = android.text.BidiFormatter.getInstance()
+    val region = java.util.Locale.getDefault().country.uppercase()
+    fun usd(v: String): String? = v.toDoubleOrNull()?.let {
+        bidi.unicodeWrap("$" + String.format(java.util.Locale.US, "%.2f", it * (100 - pct) / 100.0))
+    }
+    return when {
+        isEgyptRegion() -> bidi.unicodeWrap("${Math.round(a.priceEgpEg * (100 - pct) / 100.0)} ${ctx.getString(R.string.egp)}")
+        region in HIGH_INCOME -> usd(a.priceUsdHigh)
+        region in MID_INCOME -> usd(a.priceUsdMid)
+        region.isNotEmpty() -> usd(a.priceUsdLow)
+        else -> usd(a.priceUsdHigh)
     }
 }
 

@@ -134,7 +134,8 @@
     <string name="store_free_get">Ajouter gratuitement</string>
     <string name="store_free_voice_note">Gratuit. Téléchargez un pack vocal dans Modèles, section Voix.</string>
     <string name="store_price_monthly_note">Par mois · prix pour votre région</string>
-    <string name="store_duration_month">Abonnement mensuel. Renouvelez chaque mois pour recevoir les mises à jour.</string>
-    <string name="store_expired">Expiré. Renouvelez pour continuer à recevoir les mises à jour.</string>
+    <string name="store_duration_month">Abonnement mensuel. À la fin, le module s\'arrête jusqu\'au renouvellement. Vos données sont conservées.</string>
+    <string name="store_expired">Expiré. Renouvelez pour l\'utiliser à nouveau. Vos données sont conservées.</string>
     <string name="voice_device_lang">Langue de votre appareil : %1$s. La saisie vocale détecte la langue seule. Elle fonctionne le mieux pour l\'arabe, l\'anglais, le turc et l\'espagnol ; d\'autres langues peuvent être moins précises.</string>
+    <string name="store_renewal_price">Prix de renouvellement : %1$s par mois (%2$d%% de réduction)</string>
 </resources>

@@ -56,4 +56,15 @@ class AddonParserTest {
         assertEquals(30, c.addons[2].billingDays) // paid default: monthly
         assertTrue(c.addons[3].isMonthly)
     }
+
+    @Test fun renewalDiscountParsesAndClamps() {
+        val c = AddonParser.parse("""{"version":3,"addons":[
+            {"id":"a","name_en":"A","renewal_discount_percent":20},
+            {"id":"b","name_en":"B"},
+            {"id":"c","name_en":"C","renewal_discount_percent":500}
+        ]}""")
+        assertEquals(20, c.addons[0].renewalDiscountPercent)
+        assertEquals(0, c.addons[1].renewalDiscountPercent)
+        assertEquals(100, c.addons[2].renewalDiscountPercent)
+    }
 }

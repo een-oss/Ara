@@ -134,7 +134,8 @@
     <string name="store_free_get">Adicionar grátis</string>
     <string name="store_free_voice_note">Grátis. Baixe um pacote de voz em Modelos, na seção Voz.</string>
     <string name="store_price_monthly_note">Por mês · preço para sua região</string>
-    <string name="store_duration_month">Assinatura mensal. Renove todo mês para continuar recebendo atualizações.</string>
-    <string name="store_expired">Expirado. Renove para continuar recebendo atualizações.</string>
+    <string name="store_duration_month">Assinatura mensal. Ao terminar, o complemento para até você renovar. Seus dados são mantidos.</string>
+    <string name="store_expired">Expirado. Renove para usar de novo. Seus dados são mantidos.</string>
     <string name="voice_device_lang">Idioma do dispositivo: %1$s. O ditado detecta o idioma sozinho. Funciona melhor com árabe, inglês, turco e espanhol; outros idiomas podem ser menos precisos.</string>
+    <string name="store_renewal_price">Preço de renovação: %1$s por mês (%2$d%% de desconto)</string>
 </resources>

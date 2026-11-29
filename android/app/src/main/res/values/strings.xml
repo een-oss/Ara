@@ -246,7 +246,7 @@
     <string name="terms_s3_title">3. Not professional advice</string>
     <string name="terms_s3_body">Specialist roles (legal, Sharia, medical and others) provide general information to help understanding only. They are not legal advice, not a fatwa, not a medical diagnosis and not financial advice. Consult a licensed professional for health, legal, religious or financial decisions.</string>
     <string name="terms_s4_title">4. Paid add-ons and licensing</string>
-    <string name="terms_s4_body">Some add-ons are paid. Payment is a direct transfer to the owner’s wallet (Vodafone Cash or Etisalat Cash) or via Binance Pay, and after manual confirmation you receive an activation code bound to your device alone. Roles and fixed packs are a permanent purchase for your device. Continuously updated knowledge packs are licensed for one year, then renewed at half price; an installed pack keeps working after expiry but without updates. Prices vary by your device’s country and may change for new buyers, never retroactively for existing ones. An add-on is licensed for your personal use on the activated device only; reselling it or sharing its code or packs is not allowed.</string>
+    <string name="terms_s4_body">Some add-ons are paid monthly subscriptions. Payment is a direct transfer to the owner’s wallet (Vodafone Cash or Etisalat Cash) or via Binance Pay, and after manual confirmation you receive an activation code bound to your device alone, valid for the subscription period (30 days). When it ends, the add-on stops working until you renew; your data stays on your device, and renewal is discounted as shown in the Store. The Arabic proofreader and the voice pack are free. Prices vary by your device’s country and may change for new buyers, never retroactively for existing ones. An add-on is licensed for your personal use on the activated device only; reselling it or sharing its code or packs is not allowed.</string>
     <string name="terms_s5_title">5. Refunds</string>
     <string name="terms_s5_body">Because an add-on is a digital product that works offline the moment it is activated, its price cannot be refunded once the activation code is issued. The only exception: a proven technical fault that made activation permanently impossible, reviewed case by case with the transfer receipt.</string>
     <string name="terms_s6_title">6. No warranty</string>
@@ -509,7 +509,8 @@
     <string name="store_free_get">Add for free</string>
     <string name="store_free_voice_note">Free. Download a voice pack from Models, in the Voice section.</string>
     <string name="store_price_monthly_note">Per month · price for your region</string>
-    <string name="store_duration_month">Monthly subscription. Renew each month to keep getting updates.</string>
-    <string name="store_expired">Expired. Renew to keep getting updates.</string>
+    <string name="store_duration_month">Monthly subscription. When it ends, the add-on stops until you renew. Your data is kept.</string>
+    <string name="store_expired">Expired. Renew to use it again. Your data is kept.</string>
     <string name="voice_device_lang">Your device language: %1$s. Voice typing detects the language by itself. It works best for Arabic, English, Turkish and Spanish; other languages may be less accurate.</string>
+    <string name="store_renewal_price">Renewal price: %1$s per month (%2$d%% off)</string>
 </resources>

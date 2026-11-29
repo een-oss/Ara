@@ -134,7 +134,8 @@
     <string name="store_free_get">مفت میں شامل کریں</string>
     <string name="store_free_voice_note">مفت۔ «ماڈلز» میں آواز کے حصے سے آواز کا پیک ڈاؤن لوڈ کریں۔</string>
     <string name="store_price_monthly_note">ماہانہ · آپ کے علاقے کی قیمت</string>
-    <string name="store_duration_month">ماہانہ سبسکرپشن۔ اپ ڈیٹس ملتے رہنے کے لیے ہر ماہ تجدید کریں۔</string>
-    <string name="store_expired">میعاد ختم۔ اپ ڈیٹس ملتے رہنے کے لیے تجدید کریں۔</string>
+    <string name="store_duration_month">ماہانہ سبسکرپشن۔ ختم ہونے پر ایڈ آن تجدید تک رک جاتا ہے۔ آپ کا ڈیٹا محفوظ ہے۔</string>
+    <string name="store_expired">میعاد ختم۔ دوبارہ استعمال کے لیے تجدید کریں۔ آپ کا ڈیٹا محفوظ ہے۔</string>
     <string name="voice_device_lang">آپ کے آلے کی زبان: %1$s۔ صوتی ٹائپنگ زبان خود پہچان لیتی ہے۔ عربی، انگریزی، ترکی اور ہسپانوی میں بہتر کام کرتی ہے؛ دوسری زبانوں میں درستی کم ہو سکتی ہے۔</string>
+    <string name="store_renewal_price">تجدید کی قیمت: %1$s ماہانہ (%2$d%% رعایت)</string>
 </resources>

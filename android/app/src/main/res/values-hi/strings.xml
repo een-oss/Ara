@@ -134,7 +134,8 @@
     <string name="store_free_get">मुफ़्त में जोड़ें</string>
     <string name="store_free_voice_note">मुफ़्त। मॉडल में आवाज़ अनुभाग से आवाज़ पैक डाउनलोड करें।</string>
     <string name="store_price_monthly_note">प्रति माह · आपके क्षेत्र की कीमत</string>
-    <string name="store_duration_month">मासिक सदस्यता। अपडेट पाते रहने के लिए हर महीने नवीनीकरण करें।</string>
-    <string name="store_expired">समाप्त। अपडेट पाते रहने के लिए नवीनीकरण करें।</string>
+    <string name="store_duration_month">मासिक सदस्यता। समाप्त होने पर ऐड-ऑन नवीनीकरण तक रुक जाता है। आपका डेटा सुरक्षित है।</string>
+    <string name="store_expired">समाप्त। दोबारा उपयोग के लिए नवीनीकरण करें। आपका डेटा सुरक्षित है।</string>
     <string name="voice_device_lang">आपके डिवाइस की भाषा: %1$s। वॉइस टाइपिंग भाषा अपने आप पहचानती है। अरबी, अंग्रेज़ी, तुर्की और स्पेनिश में सबसे अच्छा काम करती है; अन्य भाषाओं में सटीकता कम हो सकती है।</string>
+    <string name="store_renewal_price">नवीनीकरण मूल्य: %1$s प्रति माह (%2$d%% छूट)</string>
 </resources>

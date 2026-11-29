@@ -134,7 +134,8 @@
     <string name="store_free_get">Добавить бесплатно</string>
     <string name="store_free_voice_note">Бесплатно. Скачайте голосовой пакет в разделе «Модели», секция «Голос».</string>
     <string name="store_price_monthly_note">В месяц · цена для вашего региона</string>
-    <string name="store_duration_month">Ежемесячная подписка. Продлевайте каждый месяц, чтобы получать обновления.</string>
-    <string name="store_expired">Срок истёк. Продлите, чтобы получать обновления.</string>
+    <string name="store_duration_month">Ежемесячная подписка. По окончании дополнение не работает, пока вы не продлите. Ваши данные сохранены.</string>
+    <string name="store_expired">Срок истёк. Продлите, чтобы пользоваться снова. Ваши данные сохранены.</string>
     <string name="voice_device_lang">Язык устройства: %1$s. Голосовой ввод сам определяет язык. Лучше всего работает для арабского, английского, турецкого и испанского; другие языки могут распознаваться хуже.</string>
+    <string name="store_renewal_price">Цена продления: %1$s в месяц (скидка %2$d%%)</string>
 </resources>

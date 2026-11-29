@@ -134,7 +134,8 @@
     <string name="store_free_get">Ongeza bure</string>
     <string name="store_free_voice_note">Bure. Pakua kifurushi cha sauti kwenye Miundo, sehemu ya Sauti.</string>
     <string name="store_price_monthly_note">Kwa mwezi · bei ya eneo lako</string>
-    <string name="store_duration_month">Usajili wa kila mwezi. Sasisha kila mwezi ili uendelee kupata masasisho.</string>
-    <string name="store_expired">Imeisha muda. Sasisha ili uendelee kupata masasisho.</string>
+    <string name="store_duration_month">Usajili wa kila mwezi. Ukiisha, nyongeza husimama hadi usasishe. Data yako imehifadhiwa.</string>
+    <string name="store_expired">Imeisha muda. Sasisha ili kuitumia tena. Data yako imehifadhiwa.</string>
     <string name="voice_device_lang">Lugha ya kifaa chako: %1$s. Kuandika kwa sauti hutambua lugha yenyewe. Hufanya kazi vizuri zaidi kwa Kiarabu, Kiingereza, Kituruki na Kihispania; lugha nyingine zinaweza kuwa na usahihi mdogo.</string>
+    <string name="store_renewal_price">Bei ya kusasisha: %1$s kwa mwezi (punguzo la %2$d%%)</string>
 </resources>

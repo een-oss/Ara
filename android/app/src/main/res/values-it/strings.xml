@@ -134,7 +134,8 @@
     <string name="store_free_get">Aggiungi gratis</string>
     <string name="store_free_voice_note">Gratis. Scarica un pacchetto vocale da Modelli, nella sezione Voce.</string>
     <string name="store_price_monthly_note">Al mese · prezzo per la tua regione</string>
-    <string name="store_duration_month">Abbonamento mensile. Rinnova ogni mese per continuare a ricevere aggiornamenti.</string>
-    <string name="store_expired">Scaduto. Rinnova per continuare a ricevere aggiornamenti.</string>
+    <string name="store_duration_month">Abbonamento mensile. Alla scadenza il componente si ferma finché non rinnovi. I tuoi dati vengono conservati.</string>
+    <string name="store_expired">Scaduto. Rinnova per usarlo di nuovo. I tuoi dati vengono conservati.</string>
     <string name="voice_device_lang">Lingua del dispositivo: %1$s. La dettatura rileva la lingua da sola. Funziona meglio con arabo, inglese, turco e spagnolo; altre lingue possono essere meno precise.</string>
+    <string name="store_renewal_price">Prezzo di rinnovo: %1$s al mese (sconto del %2$d%%)</string>
 </resources>

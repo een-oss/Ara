@@ -238,7 +238,7 @@
     <string name="terms_s3_title">3. No es asesoramiento profesional</string>
     <string name="terms_s3_body">Los roles especializados (legales, religiosos, médicos y otros) ofrecen información general solo para ayudar a comprender. No son asesoría legal, ni fetua, ni diagnóstico médico, ni asesoría financiera. Consulta a un profesional titulado para decisiones de salud, legales, religiosas o financieras.</string>
     <string name="terms_s4_title">4. Complementos de pago y licencias</string>
-    <string name="terms_s4_body">Algunos complementos son de pago. El pago es una transferencia directa a la billetera del propietario (Vodafone Cash o Etisalat Cash) o por Binance Pay, y tras la confirmación manual recibes un código de activación vinculado solo a tu dispositivo. Los roles y paquetes fijos son una compra permanente para tu dispositivo. Los paquetes de conocimiento actualizados se licencian por un año y se renuevan a mitad de precio; un paquete instalado sigue funcionando tras el vencimiento pero sin actualizaciones. Los precios varían según el país de tu dispositivo y pueden cambiar para nuevos compradores, nunca con efecto retroactivo. Un complemento se licencia para tu uso personal solo en el dispositivo activado; no se permite revenderlo ni compartir su código o paquetes.</string>
+    <string name="terms_s4_body">Algunos complementos son suscripciones mensuales de pago. El pago es una transferencia directa a la billetera del propietario (Vodafone Cash o Etisalat Cash) o por Binance Pay, y tras la confirmación manual recibes un código de activación vinculado solo a tu dispositivo, válido durante el periodo de suscripción (30 días). Al terminar, el complemento deja de funcionar hasta que renueves; tus datos permanecen en tu dispositivo y la renovación tiene el descuento que se muestra en la tienda. El corrector de árabe y el paquete de voz son gratuitos. Los precios varían según el país de tu dispositivo y pueden cambiar para nuevos compradores, nunca con efecto retroactivo. Un complemento se licencia para tu uso personal solo en el dispositivo activado; no se permite revenderlo ni compartir su código o paquetes.</string>
     <string name="terms_s5_title">5. Reembolsos</string>
     <string name="terms_s5_body">Como un complemento es un producto digital que funciona sin conexión desde que se activa, su precio no se reembolsa una vez emitido el código de activación. Única excepción: un fallo técnico probado que hizo la activación imposible de forma permanente, revisado caso por caso con el comprobante de transferencia.</string>
     <string name="terms_s6_title">6. Sin garantía</string>
@@ -485,7 +485,8 @@
     <string name="store_free_get">Añadir gratis</string>
     <string name="store_free_voice_note">Gratis. Descarga un paquete de voz en Modelos, en la sección Voz.</string>
     <string name="store_price_monthly_note">Al mes · precio para tu región</string>
-    <string name="store_duration_month">Suscripción mensual. Renueva cada mes para seguir recibiendo actualizaciones.</string>
-    <string name="store_expired">Caducado. Renueva para seguir recibiendo actualizaciones.</string>
+    <string name="store_duration_month">Suscripción mensual. Al terminar, el complemento se detiene hasta que renueves. Tus datos se conservan.</string>
+    <string name="store_expired">Caducado. Renueva para volver a usarlo. Tus datos se conservan.</string>
     <string name="voice_device_lang">Idioma de tu dispositivo: %1$s. El dictado detecta el idioma solo. Funciona mejor con árabe, inglés, turco y español; otros idiomas pueden ser menos precisos.</string>
+    <string name="store_renewal_price">Precio de renovación: %1$s al mes (%2$d%% de descuento)</string>
 </resources>

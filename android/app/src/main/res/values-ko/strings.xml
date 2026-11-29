@@ -134,7 +134,8 @@
     <string name="store_free_get">무료로 추가</string>
     <string name="store_free_voice_note">무료입니다. 모델의 음성 섹션에서 음성 팩을 내려받으세요.</string>
     <string name="store_price_monthly_note">월 · 내 지역 가격</string>
-    <string name="store_duration_month">월간 구독입니다. 업데이트를 계속 받으려면 매달 갱신하세요.</string>
-    <string name="store_expired">만료되었습니다. 업데이트를 계속 받으려면 갱신하세요.</string>
+    <string name="store_duration_month">월간 구독입니다. 종료되면 갱신할 때까지 추가 기능이 중지됩니다. 데이터는 보관됩니다.</string>
+    <string name="store_expired">만료되었습니다. 다시 사용하려면 갱신하세요. 데이터는 보관됩니다.</string>
     <string name="voice_device_lang">기기 언어: %1$s. 음성 입력은 언어를 자동으로 감지합니다. 아랍어, 영어, 터키어, 스페인어에서 가장 잘 작동하며 다른 언어는 정확도가 낮을 수 있습니다.</string>
+    <string name="store_renewal_price">갱신 가격: 월 %1$s (%2$d%% 할인)</string>
 </resources>

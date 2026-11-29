@@ -23,7 +23,8 @@
       "pack_url": null,
       "pack_bytes": null,
       "free": false,
-      "billing": "monthly"
+      "billing": "monthly",
+      "renewal_discount_percent": 20
     },
     {
       "id": "arabic-proofreader",
@@ -70,7 +71,8 @@
       "pack_url": null,
       "pack_bytes": null,
       "free": false,
-      "billing": "monthly"
+      "billing": "monthly",
+      "renewal_discount_percent": 20
     },
     {
       "id": "personal-assistant",
@@ -94,7 +96,8 @@
       "pack_url": null,
       "pack_bytes": null,
       "free": false,
-      "billing": "monthly"
+      "billing": "monthly",
+      "renewal_discount_percent": 20
     },
     {
       "id": "marketing-suite",
@@ -118,7 +121,8 @@
       "pack_url": null,
       "pack_bytes": null,
       "free": false,
-      "billing": "monthly"
+      "billing": "monthly",
+      "renewal_discount_percent": 20
     },
     {
       "id": "images-suite",
@@ -142,7 +146,8 @@
       "pack_url": null,
       "pack_bytes": null,
       "free": false,
-      "billing": "monthly"
+      "billing": "monthly",
+      "renewal_discount_percent": 20
     },
     {
       "id": "arabic-voice",
@@ -189,15 +194,16 @@
       "pack_url": null,
       "pack_bytes": null,
       "free": false,
-      "billing": "monthly"
+      "billing": "monthly",
+      "renewal_discount_percent": 20
     },
     {
       "id": "knowledge-law-eg",
       "kind": "knowledge",
       "name_ar": "مكتبة القانون المصري",
       "name_en": "Egyptian Law Library",
-      "desc_ar": "حزمة معرفة قانونية منتقاة بالمصادر تعمل دون إنترنت وتُحدَّث دوريًا — ترخيص سنة ثم تجديد بنصف السعر.",
-      "desc_en": "A curated offline legal knowledge pack with sources, updated periodically - one-year license, half-price renewal.",
+      "desc_ar": "حزمة معرفة قانونية منتقاة بالمصادر تعمل دون إنترنت وتُحدَّث دوريًا. اشتراك شهري.",
+      "desc_en": "A curated offline legal knowledge pack with sources, updated periodically. Monthly subscription.",
       "icon": "ic_addon_law",
       "order": 9,
       "version": 1,
@@ -213,7 +219,8 @@
       "pack_url": null,
       "pack_bytes": null,
       "free": false,
-      "billing": "monthly"
+      "billing": "monthly",
+      "renewal_discount_percent": 20
     },
     {
       "id": "pro-model",
@@ -237,7 +244,8 @@
       "pack_url": null,
       "pack_bytes": null,
       "free": false,
-      "billing": "monthly"
+      "billing": "monthly",
+      "renewal_discount_percent": 20
     }
   ]
 }

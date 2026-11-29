@@ -134,7 +134,8 @@
     <string name="store_free_get">বিনামূল্যে যোগ করুন</string>
     <string name="store_free_voice_note">বিনামূল্যে। মডেলের ভয়েস বিভাগ থেকে একটি ভয়েস প্যাক ডাউনলোড করুন।</string>
     <string name="store_price_monthly_note">প্রতি মাসে · আপনার অঞ্চলের মূল্য</string>
-    <string name="store_duration_month">মাসিক সাবস্ক্রিপশন। আপডেট পেতে প্রতি মাসে নবায়ন করুন।</string>
-    <string name="store_expired">মেয়াদ শেষ। আপডেট পেতে নবায়ন করুন।</string>
+    <string name="store_duration_month">মাসিক সাবস্ক্রিপশন। শেষ হলে নবায়ন না করা পর্যন্ত অ্যাড-অন বন্ধ থাকে। আপনার ডেটা সংরক্ষিত আছে।</string>
+    <string name="store_expired">মেয়াদ শেষ। আবার ব্যবহার করতে নবায়ন করুন। আপনার ডেটা সংরক্ষিত আছে।</string>
     <string name="voice_device_lang">আপনার ডিভাইসের ভাষা: %1$s। ভয়েস টাইপিং নিজেই ভাষা শনাক্ত করে। আরবি, ইংরেজি, তুর্কি ও স্প্যানিশে সবচেয়ে ভালো কাজ করে; অন্য ভাষায় নির্ভুলতা কম হতে পারে।</string>
+    <string name="store_renewal_price">নবায়ন মূল্য: প্রতি মাসে %1$s (%2$d%% ছাড়)</string>
 </resources>

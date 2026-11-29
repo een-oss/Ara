@@ -428,7 +428,7 @@ impl AraCore {
             }
             None => ConversationStore::open(conversations_dir)?,
         };
-        Ok(Arc::new(Self {
+        let core = Arc::new(Self {
             registry: ModelRegistry::from_json(CATALOG)?,
             store: ModelStore::open(home.join("models"))?,
             conversations,
@@ -456,7 +456,9 @@ impl AraCore {
             tools,
             skills,
             home,
-        }))
+        });
+        core.sync_knowledge_packs();
+        Ok(core)
     }
 
     // ------------------------------------------------------------ device
@@ -1709,10 +1711,14 @@ When the goal is fully achieved, start your reply with DONE: followed by the res
         all.retain(|l| l.addon_id != lic.addon_id);
         all.push(lic.clone());
         write_json(&self.home.join("licenses.json"), &*all)?;
+        drop(all);
+        // Renewal: bring back a stored knowledge pack that was switched off.
+        self.sync_knowledge_packs();
         to_json(&lic)
     }
 
     pub fn activated_addons(&self) -> Result<String, FfiError> {
+        self.sync_knowledge_packs();
         to_json(&*lock(&self.licenses))
     }
 
@@ -1785,9 +1791,8 @@ When the goal is fully achieved, start your reply with DONE: followed by the res
             .iter()
             .find(|l| l.addon_id == addon_id)
             .ok_or_else(|| AraError::InvalidInput("add-on is not activated".into()))?;
-        // Expiry gates UPDATES, not usage (owner decision 2026-11-28): an
-        // installed pack keeps working after expiry, but installing a new
-        // pack version needs a renewed license.
+        // An expired license cannot install or update a pack. (Expired packs
+        // also stop working: see pack_personas and sweep_expired_knowledge.)
         let now = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .map_err(|e| AraError::Internal(e.to_string()))?
@@ -2072,6 +2077,21 @@ fn route_to_cloud(text: &str, history_len: usize) -> bool {
     HARD.iter().any(|k| l.contains(k))
 }
 
+/// Seconds since the Unix epoch (0 if the clock is before it).
+fn now_unix() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0)
+}
+
+/// Whether an installed pack may be used now: free packs always; paid packs
+/// only with a recorded license that has not expired.
+fn pack_usable(addon_id: &str, licenses: &[ara_licenses::License], now: u64) -> bool {
+    FREE_ADDON_PACKS.contains(&addon_id)
+        || licenses.iter().any(|l| l.addon_id == addon_id && !l.expired(now))
+}
+
 impl AraCore {
     /// Personas from installed role packs (paid add-ons like the Study
     /// Assistant). A pack file only exists after a verified license
@@ -2080,10 +2100,18 @@ impl AraCore {
     fn pack_personas(&self) -> Vec<ara_tools::personas::Persona> {
         let dir = self.home.join("addons");
         let mut out = Vec::new();
+        let now = now_unix();
+        let licenses = lock(&self.licenses).clone();
         if let Ok(rd) = std::fs::read_dir(dir) {
             for entry in rd.flatten() {
                 let path = entry.path();
                 if path.extension().and_then(|s| s.to_str()) != Some("json") {
+                    continue;
+                }
+                // A paid pack stops working when its license expires; the file and the user's data stay, and
+                // renewing brings it back. Free packs need no license.
+                let id = path.file_stem().and_then(|s| s.to_str()).unwrap_or("");
+                if !pack_usable(id, &licenses, now) {
                     continue;
                 }
                 if let Ok(text) = std::fs::read_to_string(&path) {
@@ -2094,6 +2122,45 @@ impl AraCore {
             }
         }
         out
+    }
+
+    /// Keeps the search index in step with licenses: the documents of an
+    /// installed knowledge pack are removed from the index while its license
+    /// is missing or expired (the pack file stays on disk) and imported again
+    /// from that file when it is usable and the documents are absent.
+    /// Best effort: a failure here never blocks the app.
+    fn sync_knowledge_packs(&self) {
+        let now = now_unix();
+        let licenses = lock(&self.licenses).clone();
+        let Ok(rd) = std::fs::read_dir(self.home.join("addons")) else { return };
+        for entry in rd.flatten() {
+            let path = entry.path();
+            if path.extension().and_then(|s| s.to_str()) != Some("json") {
+                continue;
+            }
+            let Ok(text) = std::fs::read_to_string(&path) else { continue };
+            if !(text.contains("\"kind\":\"knowledge\"") || text.contains("\"kind\": \"knowledge\"")) {
+                continue;
+            }
+            let id = path.file_stem().and_then(|s| s.to_str()).unwrap_or("");
+            let Ok((pack_name, docs)) = ara_search::knowledge_pack::parse_knowledge_pack(&text) else { continue };
+            let prefix = format!("📚 {pack_name} — ");
+            let mut index = lock(&self.index);
+            let Ok(existing) = index.documents() else { continue };
+            let mine: Vec<i64> = existing.iter().filter(|d| d.name.starts_with(&prefix)).map(|d| d.id).collect();
+            if pack_usable(id, &licenses, now) {
+                if mine.is_empty() {
+                    for doc in &docs {
+                        let name = format!("{prefix}{} (المصدر: {})", doc.name, doc.source);
+                        let _ = index.add_document(&name, doc.text.as_bytes());
+                    }
+                }
+            } else {
+                for d in mine {
+                    let _ = index.delete_document(d);
+                }
+            }
+        }
     }
 
     /// Built-in personas first, then installed role packs.
@@ -2119,6 +2186,24 @@ mod tests {
     struct Collect(Mutex<String>);
 
     const STUDY_PACK: &str = include_str!("../../../../addons/packs/study-assistant.json");
+
+    #[test]
+    fn pack_usable_follows_license_expiry() {
+        let lic = |id: &str, exp: Option<u64>| ara_licenses::License {
+            device_id: "d".into(),
+            addon_id: id.into(),
+            issued_unix: 1,
+            expires_unix: exp,
+        };
+        let now = 1_000;
+        let l = vec![lic("study-assistant", Some(2_000)), lic("formal-writer", Some(500))];
+        assert!(pack_usable("study-assistant", &l, now)); // active
+        assert!(!pack_usable("formal-writer", &l, now)); // expired
+        assert!(!pack_usable("marketing-suite", &l, now)); // never licensed
+        assert!(pack_usable("arabic-proofreader", &l, now)); // free
+        assert!(pack_usable("study-assistant", &l, 1_999));
+        assert!(!pack_usable("study-assistant", &l, 2_000)); // expires exactly then
+    }
 
     #[test]
     fn installed_role_pack_personas_merge() {

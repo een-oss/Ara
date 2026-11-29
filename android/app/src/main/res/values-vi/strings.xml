@@ -134,7 +134,8 @@
     <string name="store_free_get">Thêm miễn phí</string>
     <string name="store_free_voice_note">Miễn phí. Tải gói giọng nói trong Mô hình, mục Giọng nói.</string>
     <string name="store_price_monthly_note">Mỗi tháng · giá cho khu vực của bạn</string>
-    <string name="store_duration_month">Gói theo tháng. Gia hạn mỗi tháng để tiếp tục nhận cập nhật.</string>
-    <string name="store_expired">Đã hết hạn. Gia hạn để tiếp tục nhận cập nhật.</string>
+    <string name="store_duration_month">Gói theo tháng. Khi hết hạn, tiện ích sẽ dừng cho đến khi bạn gia hạn. Dữ liệu của bạn được giữ nguyên.</string>
+    <string name="store_expired">Đã hết hạn. Gia hạn để dùng lại. Dữ liệu của bạn được giữ nguyên.</string>
     <string name="voice_device_lang">Ngôn ngữ thiết bị: %1$s. Nhập bằng giọng nói tự nhận diện ngôn ngữ. Hoạt động tốt nhất với tiếng Ả Rập, Anh, Thổ Nhĩ Kỳ và Tây Ban Nha; ngôn ngữ khác có thể kém chính xác hơn.</string>
+    <string name="store_renewal_price">Giá gia hạn: %1$s mỗi tháng (giảm %2$d%%)</string>
 </resources>
