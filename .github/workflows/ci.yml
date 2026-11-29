@@ -67,6 +67,10 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Build and unit-test the app
         run: ./gradlew :app:assembleDebug :admin:assembleDebug testDebugUnitTest
+      - name: Check the voice and core libraries ship in the APK
+        run: |
+          unzip -l app/build/outputs/apk/debug/app-debug.apk | grep -E 'lib/(arm64-v8a|armeabi-v7a|x86_64)/lib(ara_voice|ara_ffi|ara)' || true
+          unzip -l app/build/outputs/apk/debug/app-debug.apk | grep -q 'lib/arm64-v8a/libara_voice.so' || { echo 'libara_voice.so missing from arm64 APK'; exit 1; }
       - name: Upload debug APK
         if: success()
         uses: actions/upload-artifact@v4

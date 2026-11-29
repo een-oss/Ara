@@ -429,4 +429,12 @@
     <string name="terms_s11_title">11. Búsqueda en internet (opcional)</string>
     <string name="tab_linking">Vinculación</string>
     <string name="more_linking_subtitle">GitHub, Telegram y otras cuentas</string>
+    <string name="voice_diag_title">Prueba de voz</string>
+    <string name="voice_diag_mic">Permiso de micrófono: %1$s</string>
+    <string name="voice_diag_pack">Paquete de voz instalado: %1$s</string>
+    <string name="voice_diag_lib">Motor de voz sin conexión cargado: %1$s</string>
+    <string name="voice_diag_system">Servicio de voz del teléfono: %1$s</string>
+    <string name="yes">Sí</string>
+    <string name="no">No</string>
+    <string name="voice_diag_none">ninguno</string>
 </resources>

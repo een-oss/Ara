@@ -439,4 +439,12 @@
     <string name="terms_s11_title">١١. البحث في الإنترنت (اختياري)</string>
     <string name="tab_linking">الربط</string>
     <string name="more_linking_subtitle">GitHub وتيليجرام وحسابات أخرى</string>
+    <string name="voice_diag_title">فحص الصوت</string>
+    <string name="voice_diag_mic">إذن الميكروفون: %1$s</string>
+    <string name="voice_diag_pack">حزمة الصوت المثبتة: %1$s</string>
+    <string name="voice_diag_lib">محرك الصوت دون إنترنت يعمل: %1$s</string>
+    <string name="voice_diag_system">خدمة الكلام في الهاتف: %1$s</string>
+    <string name="yes">نعم</string>
+    <string name="no">لا</string>
+    <string name="voice_diag_none">لا يوجد</string>
 </resources>

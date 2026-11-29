@@ -437,4 +437,12 @@
     <string name="terms_s11_title">11. Web research (optional)</string>
     <string name="tab_linking">Linking</string>
     <string name="more_linking_subtitle">GitHub, Telegram and other accounts</string>
+    <string name="voice_diag_title">Voice check</string>
+    <string name="voice_diag_mic">Microphone permission: %1$s</string>
+    <string name="voice_diag_pack">Voice pack installed: %1$s</string>
+    <string name="voice_diag_lib">Offline voice engine loaded: %1$s</string>
+    <string name="voice_diag_system">Phone speech service: %1$s</string>
+    <string name="yes">Yes</string>
+    <string name="no">No</string>
+    <string name="voice_diag_none">none</string>
 </resources>

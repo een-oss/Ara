@@ -429,4 +429,12 @@
     <string name="terms_s11_title">11. İnternette araştırma (isteğe bağlı)</string>
     <string name="tab_linking">Bağlantılar</string>
     <string name="more_linking_subtitle">GitHub, Telegram ve diğer hesaplar</string>
+    <string name="voice_diag_title">Ses kontrolü</string>
+    <string name="voice_diag_mic">Mikrofon izni: %1$s</string>
+    <string name="voice_diag_pack">Yüklü ses paketi: %1$s</string>
+    <string name="voice_diag_lib">Çevrimdışı ses motoru yüklü: %1$s</string>
+    <string name="voice_diag_system">Telefon konuşma hizmeti: %1$s</string>
+    <string name="yes">Evet</string>
+    <string name="no">Hayır</string>
+    <string name="voice_diag_none">yok</string>
 </resources>

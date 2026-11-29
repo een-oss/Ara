@@ -353,6 +353,23 @@ fun SettingsScreen(
         // ---- Voice ----
         item { SectionHeader(R.string.section_voice) }
         item {
+            // Voice diagnostics: which engine the mic will really use.
+            val vctx = androidx.compose.ui.platform.LocalContext.current
+            val micOk = vctx.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) ==
+                android.content.pm.PackageManager.PERMISSION_GRANTED
+            val pack = remember { VoicePacks.installedPack(vctx) }
+            val sysRec = remember { android.speech.SpeechRecognizer.isRecognitionAvailable(vctx) }
+            Column(Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.xs)) {
+                Text(stringResource(R.string.voice_diag_title), style = MaterialTheme.typography.titleMedium)
+                listOf(
+                    stringResource(R.string.voice_diag_mic, stringResource(if (micOk) R.string.yes else R.string.no)),
+                    stringResource(R.string.voice_diag_pack, pack?.displayName(false) ?: stringResource(R.string.voice_diag_none)),
+                    stringResource(R.string.voice_diag_lib, stringResource(if (VoiceEngine.available) R.string.yes else R.string.no)),
+                    stringResource(R.string.voice_diag_system, stringResource(if (sysRec) R.string.yes else R.string.no)),
+                ).forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
+            }
+        }
+        item {
             // Voice language for speech recognition (whisper decode + Android
             // fallback) and spoken replies; "auto" follows the UI language.
             var voiceLang by remember { mutableStateOf(voiceLanguagePref(ctx)) }
