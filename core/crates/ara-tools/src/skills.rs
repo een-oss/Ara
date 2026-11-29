@@ -227,6 +227,38 @@ For building a business: structure the conversation (idea, target customer, cost
             &["smarthome_list_devices", "smarthome_control_device"],
         ),
         skill(
+            "writing",
+            "Writing and editing",
+            "الكتابة والتحرير",
+            "Write, rewrite and proofread text: emails, letters, posts, summaries.",
+            "Write or edit in the user's language and tone. Keep their meaning, fix spelling and grammar, and offer one short alternative only when asked. Do not add facts the user did not give.",
+            &["copy_to_clipboard", "text_stats"],
+        ),
+        skill(
+            "translation",
+            "Translation",
+            "الترجمة",
+            "Translate text between languages and explain word choices.",
+            "Translate faithfully into the language the user asks for. Keep names, numbers and formatting. For Arabic, use clear Modern Standard Arabic unless the user asks for a dialect. Say so when a phrase has no exact equivalent.",
+            &["copy_to_clipboard"],
+        ),
+        skill(
+            "study",
+            "Explain and study",
+            "الشرح والمذاكرة",
+            "Explain topics step by step, make summaries, quizzes and study plans.",
+            "Explain simply first, then add detail. Use short steps and one example. For quizzes, ask one question at a time and wait for the answer. If unsure of a fact, say so.",
+            &["copy_to_clipboard"],
+        ),
+        skill(
+            "coding",
+            "Coding help",
+            "مساعد البرمجة",
+            "Explain, write and debug code in common languages.",
+            "Give working, minimal code in a fenced block with the language name, then a short explanation. Ask for the error message when debugging. Do not claim you ran the code.",
+            &["copy_to_clipboard"],
+        ),
+        skill(
             "terminal",
             "Workspace terminal (read-only)",
             "الطرفية (قراءة فقط)",
@@ -456,6 +488,22 @@ const TRIGGERS: &[(&str, &[&str])] = &[
         ],
     ),
     (
+        "writing",
+        &["اكتب لي", "اكتبلي", "صياغة", "صيغ لي", "حرر", "راجع النص", "proofread", "rewrite", "write an email", "draft a", "عدل النص"],
+    ),
+    (
+        "translation",
+        &["ترجم", "ترجمة", "translate", "translation", "بالانجليزي", "بالعربي"],
+    ),
+    (
+        "study",
+        &["اشرح", "اشرحلي", "explain", "ذاكر", "مذاكرة", "اختبرني", "quiz me", "study plan", "خطة مذاكرة"],
+    ),
+    (
+        "coding",
+        &["كود", "برمجة", "code", "python", "javascript", "kotlin", "rust", "bug", "function", "دالة", "سكريبت"],
+    ),
+    (
         "terminal",
         &[
             "الطرفية",
@@ -477,6 +525,7 @@ pub fn route(message: &str, available: &[SkillManifest]) -> Vec<String> {
         .split(|c: char| !c.is_alphanumeric() && c != '%' && c != '٪')
         .filter(|t| !t.is_empty())
         .collect();
+    // At most 3 skills per message: a smaller prompt is faster on phones.
     TRIGGERS
         .iter()
         .filter(|(id, words)| {
@@ -485,6 +534,7 @@ pub fn route(message: &str, available: &[SkillManifest]) -> Vec<String> {
                     || (*id == "math" && has_math))
         })
         .map(|(id, _)| id.to_string())
+        .take(3)
         .collect()
 }
 
