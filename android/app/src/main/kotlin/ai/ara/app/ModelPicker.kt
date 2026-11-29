@@ -56,7 +56,6 @@ fun ModelPickerMenu(bridge: CoreBridge, onMoreModels: () -> Unit, onConnectApi: 
     var strictOff by remember { mutableStateOf(false) }
     val vault = remember { KeyVault(ctx) }
     var onlineOn by remember { mutableStateOf(false) }
-    var asking by remember { mutableStateOf(false) }
     var onlineError by remember { mutableStateOf<String?>(null) }
 
     // Fresh state every time the menu opens (installs and provider edits
@@ -165,7 +164,12 @@ fun ModelPickerMenu(bridge: CoreBridge, onMoreModels: () -> Unit, onConnectApi: 
                 onClick = {
                     expanded = false
                     onlineError = null
-                    if (!onlineOn) asking = true
+                    if (!onlineOn) scope.launch {
+                        runCatching { bridge.io { setOnlineMode(true, araCloudInstallId(ctx)) } }
+                            .onSuccess { onlineOn = true }
+                            .onFailure { onlineError = it.message }
+                        session.refreshLoaded(bridge)
+                    }
                 },
             )
             if (providers.isNotEmpty()) {
@@ -211,27 +215,5 @@ fun ModelPickerMenu(bridge: CoreBridge, onMoreModels: () -> Unit, onConnectApi: 
                 onClick = { expanded = false; onConnectApi() },
             )
         }
-    }
-
-    if (asking) {
-        AlertDialog(
-            onDismissRequest = { asking = false },
-            title = { Text(stringResource(R.string.online_consent_title)) },
-            text = { Text(stringResource(R.string.online_consent_body)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    asking = false
-                    scope.launch {
-                        runCatching { bridge.io { setOnlineMode(true, araCloudInstallId(ctx)) } }
-                            .onSuccess { onlineOn = true }
-                            .onFailure { onlineError = it.message }
-                        session.refreshLoaded(bridge)
-                    }
-                }) { Text(stringResource(R.string.online_consent_accept)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { asking = false }) { Text(stringResource(R.string.online_consent_cancel)) }
-            },
-        )
     }
 }

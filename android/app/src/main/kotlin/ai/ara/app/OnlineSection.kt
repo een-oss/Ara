@@ -51,7 +51,6 @@ fun OnlineSection(bridge: CoreBridge, strictOffline: Boolean) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     var on by remember { mutableStateOf(false) }
-    var asking by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(strictOffline) { on = runCatching { bridge.io { onlineReady() } }.getOrDefault(false) }
 
@@ -67,7 +66,13 @@ fun OnlineSection(bridge: CoreBridge, strictOffline: Boolean) {
                     enabled = !strictOffline,
                     onCheckedChange = { want ->
                         error = null
-                        if (want) asking = true else {
+                        if (want) {
+                            scope.launch {
+                                runCatching { bridge.io { setOnlineMode(true, araCloudInstallId(ctx)) } }
+                                    .onSuccess { on = true }
+                                    .onFailure { error = it.message }
+                            }
+                        } else {
                             on = false
                             scope.launch { runCatching { bridge.io { setOnlineMode(false, "") } } }
                         }
@@ -80,41 +85,4 @@ fun OnlineSection(bridge: CoreBridge, strictOffline: Boolean) {
             error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
         }
     }
-
-    if (asking) {
-        AlertDialog(
-            onDismissRequest = { asking = false },
-            title = { Text(stringResource(R.string.online_consent_title)) },
-            text = { Text(stringResource(R.string.online_consent_body)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    asking = false
-                    scope.launch {
-                        runCatching { bridge.io { setOnlineMode(true, araCloudInstallId(ctx)) } }
-                            .onSuccess { on = true }
-                            .onFailure { error = it.message }
-                    }
-                }) { Text(stringResource(R.string.online_consent_accept)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { asking = false }) { Text(stringResource(R.string.online_consent_cancel)) }
-            },
-        )
-    }
-}
-
-/** Friendly, translated text for an ARA Cloud error (`ara_cloud:<code>`);
- *  any other message is returned unchanged. */
-fun onlineErrorMessage(ctx: Context, raw: String): String {
-    val i = raw.indexOf("ara_cloud:")
-    if (i < 0) return raw
-    val res = when (raw.substring(i + "ara_cloud:".length).takeWhile { it.isLetter() || it == '_' }) {
-        "user_quota" -> R.string.online_quota_used
-        "slow_down", "ip_limit", "registration_closed", "busy" -> R.string.online_slow_down
-        "global_cap" -> R.string.online_global_cap
-        "disabled" -> R.string.online_disabled
-        "too_long" -> R.string.online_too_long
-        else -> R.string.online_failed
-    }
-    return ctx.getString(res)
 }
