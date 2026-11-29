@@ -360,7 +360,7 @@ private fun AraApp(
     var termsAccepted by remember { mutableStateOf(readTermsAcceptedPref(ctx)) }
     if (!termsAccepted) {
         TermsDialog(
-            onDismiss = { (ctx as? android.app.Activity)?.finish() },
+            onDismiss = { findActivity(ctx)?.finishAffinity() },
             requireAcceptance = true,
             onAccept = {
                 writeTermsAcceptedPref(ctx, true)
@@ -601,4 +601,13 @@ private fun AraTopBar(
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     }
+}
+
+/** Unwraps ContextWrapper layers to the hosting Activity (a plain cast
+ *  fails when the Compose context is wrapped, which left the terms
+ *  screen's Decline / Back with no way out). */
+private tailrec fun findActivity(c: android.content.Context?): android.app.Activity? = when (c) {
+    is android.app.Activity -> c
+    is android.content.ContextWrapper -> findActivity(c.baseContext)
+    else -> null
 }

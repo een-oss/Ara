@@ -38,7 +38,7 @@ fun TermsDialog(
     onAccept: () -> Unit = {},
 ) {
     Dialog(
-        onDismissRequest = { if (!requireAcceptance) onDismiss() },
+        onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
         // Item 19: page-like dialog, capped at 640dp so it is not
@@ -54,6 +54,15 @@ fun TermsDialog(
                     if (!requireAcceptance) {
                         TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) }
                     }
+                }
+                // Non-Arabic text is a machine translation; say so.
+                if (androidx.compose.ui.platform.LocalConfiguration.current.locales[0].language != "ar") {
+                    Text(
+                        stringResource(R.string.terms_machine_translation),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(bottom = 8.dp),
+                    )
                 }
                 // Item 19: the legal text is selectable/copyable.
                 SelectionContainer {
@@ -96,6 +105,8 @@ private val TERMS_SECTIONS = listOf(
     R.string.terms_s7_title to R.string.terms_s7_body,
     R.string.terms_s8_title to R.string.terms_s8_body,
     R.string.terms_s9_title to R.string.terms_s9_body,
+    R.string.terms_s10_title to R.string.terms_s10_body,
+    R.string.terms_s11_title to R.string.terms_s11_body,
 )
 
 @androidx.compose.ui.tooling.preview.Preview(name = "Terms light EN")
