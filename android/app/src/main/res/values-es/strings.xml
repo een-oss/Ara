@@ -453,4 +453,5 @@
     <string name="online_disabled">ARA Cloud está desactivado por ahora. Usa un modelo del teléfono.</string>
     <string name="online_too_long">El mensaje es demasiado largo para ARA Cloud. Acórtalo e inténtalo de nuevo.</string>
     <string name="online_failed">ARA Cloud no pudo responder ahora. Inténtalo en un momento.</string>
+    <string name="language_unreviewed_note">Los idiomas marcados como traducción automática fueron escritos por una máquina y no los revisó un hablante nativo. La redacción puede ser incorrecta. El texto que falte aparece en inglés.</string>
 </resources>
