@@ -369,32 +369,6 @@ impl AraCore {
 
 #[uniffi::export]
 impl AraCore {
-    fn notes_path(&self, conversation_id: &str) -> PathBuf {
-        let safe: String = conversation_id
-            .chars()
-            .filter(|c| c.is_ascii_alphanumeric() || *c == '-' || *c == '_')
-            .collect();
-        self.home.join("summaries").join(format!("{safe}.txt"))
-    }
-
-    /// (messages covered, notes). Empty when none yet.
-    fn read_notes(&self, conversation_id: &str) -> (usize, String) {
-        let Ok(raw) = std::fs::read_to_string(self.notes_path(conversation_id)) else {
-            return (0, String::new());
-        };
-        let mut it = raw.splitn(2, '\n');
-        let n = it.next().and_then(|x| x.trim().parse::<usize>().ok()).unwrap_or(0);
-        (n, it.next().unwrap_or("").trim().to_string())
-    }
-
-    fn write_notes(&self, conversation_id: &str, covered: usize, notes: &str) {
-        let p = self.notes_path(conversation_id);
-        if let Some(dir) = p.parent() {
-            let _ = std::fs::create_dir_all(dir);
-        }
-        let capped: String = notes.chars().take(NOTES_MAX_CHARS).collect();
-        let _ = std::fs::write(p, format!("{covered}\n{capped}"));
-    }
 
     /// `conversation_key` (T1.8, ADR-018): the 32-byte data-encryption key
     /// the host already unwrapped from its own hardware-backed storage
@@ -1815,6 +1789,33 @@ When the goal is fully achieved, start your reply with DONE: followed by the res
 }
 
 impl AraCore {
+    fn notes_path(&self, conversation_id: &str) -> PathBuf {
+        let safe: String = conversation_id
+            .chars()
+            .filter(|c| c.is_ascii_alphanumeric() || *c == '-' || *c == '_')
+            .collect();
+        self.home.join("summaries").join(format!("{safe}.txt"))
+    }
+
+    /// (messages covered, notes). Empty when none yet.
+    fn read_notes(&self, conversation_id: &str) -> (usize, String) {
+        let Ok(raw) = std::fs::read_to_string(self.notes_path(conversation_id)) else {
+            return (0, String::new());
+        };
+        let mut it = raw.splitn(2, '\n');
+        let n = it.next().and_then(|x| x.trim().parse::<usize>().ok()).unwrap_or(0);
+        (n, it.next().unwrap_or("").trim().to_string())
+    }
+
+    fn write_notes(&self, conversation_id: &str, covered: usize, notes: &str) {
+        let p = self.notes_path(conversation_id);
+        if let Some(dir) = p.parent() {
+            let _ = std::fs::create_dir_all(dir);
+        }
+        let capped: String = notes.chars().take(NOTES_MAX_CHARS).collect();
+        let _ = std::fs::write(p, format!("{covered}\n{capped}"));
+    }
+
     /// Personas from installed role packs (paid add-ons like the Study
     /// Assistant). A pack file only exists after a verified license
     /// activation (`install_addon_pack` refuses otherwise), so presence on
