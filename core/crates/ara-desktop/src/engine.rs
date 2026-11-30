@@ -154,6 +154,16 @@ impl Engine {
 
     /// Local-only bounded skill/tool turn for missions.
     pub fn agent_turn(&self, id: &str, prompt: &str) -> AraResult<String> {
+        self.agent_turn_with(id, prompt, &CancellationToken::new())
+    }
+
+    /// Same, but the user's stop button reaches the generation loop.
+    pub fn agent_turn_with(
+        &self,
+        id: &str,
+        prompt: &str,
+        cancel: &CancellationToken,
+    ) -> AraResult<String> {
         if id == CLOUD_ID {
             return Err(AraError::Unsupported(
                 "Tasks currently require an installed local model".into(),
@@ -170,7 +180,7 @@ impl Engine {
         if self.store.state(spec) != InstallState::Installed {
             return Err(AraError::NotFound("local model not installed".into()));
         }
-        agent_local(&self.store.model_path(id), prompt)
+        agent_local(&self.store.model_path(id), prompt, cancel)
     }
 
     fn chat_cloud(&self, chat: &[ChatMessage], on_text: &mut dyn FnMut(&str)) -> AraResult<()> {
@@ -230,12 +240,16 @@ fn generate_local(_: &Path, _: &[ChatMessage], _: &mut dyn FnMut(&str)) -> AraRe
 }
 
 #[cfg(feature = "llama")]
-fn agent_local(path: &Path, prompt: &str) -> AraResult<String> {
+fn agent_local(path: &Path, prompt: &str, cancel: &CancellationToken) -> AraResult<String> {
     use ara_inference::{llama::LlamaEngine, InferenceEngine, LoadParams};
     let mut model = LlamaEngine.load(path, &LoadParams::default())?;
-    run_agent(&mut *model, prompt)
+    run_agent(&mut *model, prompt, cancel)
 }
-fn run_agent(model: &mut dyn ara_inference::LoadedModel, prompt: &str) -> AraResult<String> {
+fn run_agent(
+    model: &mut dyn ara_inference::LoadedModel,
+    prompt: &str,
+    cancel: &CancellationToken,
+) -> AraResult<String> {
     let tools = pure_tools()?;
     let skills = local_skills();
     let grants = ara_tools::policy::PermissionStore::default();
@@ -248,13 +262,13 @@ fn run_agent(model: &mut dyn ara_inference::LoadedModel, prompt: &str) -> AraRes
             max_tokens: 400,
             ..Default::default()
         },
-        &CancellationToken::new(),
+        cancel,
         &mut |_| {},
     )?;
     Ok(result.text)
 }
 #[cfg(not(feature = "llama"))]
-fn agent_local(_: &Path, _: &str) -> AraResult<String> {
+fn agent_local(_: &Path, _: &str, _: &CancellationToken) -> AraResult<String> {
     Err(AraError::Unsupported(
         "this build has no inference engine".into(),
     ))
@@ -407,9 +421,11 @@ mod tests {
                 })
             }
         }
-        assert!(run_agent(&mut Fake, "Write a short answer")
-            .unwrap()
-            .contains("Local test result"));
+        assert!(
+            run_agent(&mut Fake, "Write a short answer", &CancellationToken::new())
+                .unwrap()
+                .contains("Local test result")
+        );
     }
 
     #[test]

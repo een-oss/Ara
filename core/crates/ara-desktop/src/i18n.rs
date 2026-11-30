@@ -137,9 +137,9 @@ fn desktop(lang: &str, key: &str) -> Option<&'static str> {
         }
         "d_backup_note" => {
             if ar {
-                "نسخة محمولة مشفرة للمحادثات والإعدادات فقط. لا تشمل المهام والجدولة والسجلات. لا تشمل النماذج أو مفتاح ويندوز. اختر عبارة مرور من 12 حرفًا على الأقل؛ لا يمكن استعادتها. الاستعادة تستبدل المحادثات والإعدادات الحالية."
+                "نسخة محمولة مشفرة للمحادثات والمهام والجدولة والإعدادات. لا تشمل النماذج وسجل الخصوصية ومفتاح ويندوز. لا تشمل النماذج أو مفتاح ويندوز. اختر عبارة مرور من 12 حرفًا على الأقل؛ لا يمكن استعادتها. الاستعادة تستبدل المحادثات والإعدادات الحالية."
             } else {
-                "Portable passphrase-encrypted backup of chats and settings only. Tasks, schedules and logs are excluded. Models and the Windows key are excluded. Use at least 12 characters; there is no passphrase recovery. Restore replaces current chats and settings."
+                "Portable passphrase-encrypted backup of chats, tasks, schedules and settings. Models, the privacy log and the Windows key are excluded. Models and the Windows key are excluded. Use at least 12 characters; there is no passphrase recovery. Restore replaces current chats and settings."
             }
         }
         "d_backup_path" => {
@@ -224,6 +224,27 @@ fn desktop(lang: &str, key: &str) -> Option<&'static str> {
                 "التأخير بالدقائق (0 الآن)"
             } else {
                 "Delay minutes (0 now)"
+            }
+        }
+        "d_scheduled_title" => {
+            if ar {
+                "مهام مجدولة"
+            } else {
+                "Scheduled tasks"
+            }
+        }
+        "d_in_minutes" => {
+            if ar {
+                "بعد %1$d دقيقة"
+            } else {
+                "in %1$d min"
+            }
+        }
+        "d_stopping" => {
+            if ar {
+                "جارٍ الإيقاف..."
+            } else {
+                "Stopping..."
             }
         }
         "d_title" => "ARA",

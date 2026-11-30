@@ -5,13 +5,14 @@ use std::path::Path;
 const MAGIC: &[u8] = b"ARAD1";
 const MAX: u64 = 64 * 1024 * 1024;
 
-pub fn export(path: &Path, pass: &str, chats: &str, settings: &str) -> AraResult<()> {
+pub fn export(path: &Path, pass: &str, chats: &str, settings: &str, tasks: &str) -> AraResult<()> {
     if pass.chars().count() < 12 {
         return Err(AraError::InvalidInput(
             "Use a passphrase of at least 12 characters".into(),
         ));
     }
-    let payload = serde_json::json!({"chats": chats, "settings": settings}).to_string();
+    let payload =
+        serde_json::json!({"chats": chats, "settings": settings, "tasks": tasks}).to_string();
     if payload.len() as u64 > MAX - 1024 {
         return Err(AraError::InvalidInput("Backup exceeds 64 MiB".into()));
     }
@@ -35,7 +36,7 @@ pub fn export(path: &Path, pass: &str, chats: &str, settings: &str) -> AraResult
     Ok(())
 }
 
-pub fn restore(path: &Path, pass: &str) -> AraResult<(String, String)> {
+pub fn restore(path: &Path, pass: &str) -> AraResult<(String, String, Option<String>)> {
     use std::io::Read;
     let file = std::fs::File::open(path)?;
     let mut archive = Vec::new();
@@ -71,7 +72,8 @@ pub fn restore(path: &Path, pass: &str) -> AraResult<(String, String)> {
     {
         return Err(AraError::InvalidInput("Invalid settings".into()));
     }
-    Ok((chats.into(), settings.into()))
+    let tasks = data["tasks"].as_str().map(str::to_string);
+    Ok((chats.into(), settings.into(), tasks))
 }
 
 #[cfg(test)]
@@ -81,19 +83,32 @@ mod tests {
     fn portable_roundtrip_and_wrong_passphrase() {
         let dir = tempfile::tempdir().unwrap();
         let file = dir.path().join("archive.arad");
-        export(&file, "test-only passphrase", "[]", "{\"lang\":\"ar\"}").unwrap();
-        let (c, s) = restore(&file, "test-only passphrase").unwrap();
+        export(
+            &file,
+            "test-only passphrase",
+            "[]",
+            "{\"lang\":\"ar\"}",
+            "{\"missions\":\"private task goal\"}",
+        )
+        .unwrap();
+        // The archive is sealed: neither chat text, settings nor task goals sit in it in the clear.
+        let raw = std::fs::read(&file).unwrap();
+        let text = String::from_utf8_lossy(&raw);
+        assert!(!text.contains("private task goal"));
+        assert!(!text.contains("lang"));
+        let (c, s, t) = restore(&file, "test-only passphrase").unwrap();
+        assert!(t.unwrap_or_default().contains("private task goal"));
         assert_eq!(c, "[]");
         assert!(s.contains("ar"));
         assert!(restore(&file, "wrong passphrase").is_err());
-        assert!(export(&file, "test-only passphrase", "[]", "{}").is_err());
+        assert!(export(&file, "test-only passphrase", "[]", "{}", "{}").is_err());
     }
     #[test]
     fn rejects_tamper_and_short_passphrase() {
         let dir = tempfile::tempdir().unwrap();
         let file = dir.path().join("b.arad");
-        assert!(export(&file, "short", "[]", "{}").is_err());
-        export(&file, "test-only passphrase", "[]", "{}").unwrap();
+        assert!(export(&file, "short", "[]", "{}", "{}").is_err());
+        export(&file, "test-only passphrase", "[]", "{}", "{}").unwrap();
         let mut bytes = std::fs::read(&file).unwrap();
         let i = bytes.len() - 1;
         bytes[i] ^= 1;

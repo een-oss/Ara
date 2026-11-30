@@ -75,6 +75,7 @@ pub fn apply_language(app: &App, pref: &str, local_server: bool) {
     t.set_pause_task(tr("d_pause").into());
     t.set_resume_task(tr("d_resume").into());
     t.set_cancel_task(tr("cancel").into());
+    app.set_scheduled_title(tr("d_scheduled_title").into());
     let mut names = vec![SharedString::from(tr("language_system"))];
     names.extend(i18n::LANGS.iter().map(|(_, n, _)| SharedString::from(*n)));
     app.set_lang_names(ModelRc::new(VecModel::from(names)));

@@ -313,6 +313,45 @@ impl MissionStore {
             .map_err(|_| AraError::InvalidInput("mission file is corrupt".into()))
     }
 
+    /// Exact on-disk entries as JSON, for a portable encrypted backup.
+    pub fn export_json(&self) -> AraResult<String> {
+        let mut out = std::collections::BTreeMap::new();
+        if self.dir.exists() {
+            for entry in fs::read_dir(&self.dir)? {
+                let entry = entry?;
+                if entry.file_type()?.is_file() {
+                    let name = entry.file_name().to_string_lossy().to_string();
+                    let raw = self.read_blob(&entry.path())?;
+                    out.insert(name, String::from_utf8_lossy(&raw).to_string());
+                }
+            }
+        }
+        serde_json::to_string(&out).map_err(|e| AraError::Internal(e.to_string()))
+    }
+
+    /// Restores entries from [`export_json`]. Only plain file names are
+    /// accepted; anything else is refused before a byte is written.
+    pub fn import_json(&self, json: &str) -> AraResult<usize> {
+        let entries: std::collections::BTreeMap<String, String> = serde_json::from_str(json)
+            .map_err(|_| AraError::InvalidInput("corrupted task backup".into()))?;
+        fs::create_dir_all(&self.dir)?;
+        let mut count = 0;
+        for (name, body) in entries {
+            let ok_name = !name.is_empty()
+                && name.len() <= 96
+                && name
+                    .chars()
+                    .all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '-')
+                && !name.starts_with('.');
+            if !ok_name || serde_json::from_str::<serde_json::Value>(&body).is_err() {
+                return Err(AraError::InvalidInput("unsafe entry in task backup".into()));
+            }
+            self.write_blob(&self.dir.join(&name), body.as_bytes())?;
+            count += 1;
+        }
+        Ok(count)
+    }
+
     pub fn list(&self) -> AraResult<Vec<Mission>> {
         // After "Delete all data" the folder may be gone: no missions, no error.
         if !self.dir.exists() {

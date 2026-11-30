@@ -46,6 +46,7 @@ struct Chat {
 struct State {
     engine: Arc<Engine>,
     tasks: Arc<tasks::Tasks>,
+    step_cancel: Arc<std::sync::Mutex<Option<ara_core_api::CancellationToken>>>,
     history: history::History,
     chats: Vec<Chat>,
     cur: Option<usize>,
@@ -244,6 +245,14 @@ fn refresh_tasks(app: &App) {
                     .collect::<Vec<_>>(),
             )));
             let i = app.get_selected_task();
+            if missions.is_empty() {
+                app.set_selected_task(-1);
+                app.set_task_final(true);
+                app.set_task_detail("".into());
+            } else if i >= missions.len() as i32 {
+                app.set_selected_task(0);
+            }
+            let i = app.get_selected_task();
             if i >= 0 {
                 if let Some(m) = missions.get(i as usize) {
                     app.set_task_final(m.status.is_final());
@@ -257,11 +266,28 @@ fn refresh_tasks(app: &App) {
         }
         Err(e) => app.set_tasks_status(friendly_error(&e).into()),
     }
-    app.set_scheduled_tasks(
-        with(|st| st.tasks.scheduled())
-            .unwrap_or_else(|e| friendly_error(&e))
-            .into(),
-    );
+    match with(|st| st.tasks.schedules()) {
+        Ok(list) => {
+            let now_ms = tasks::now();
+            app.set_schedules(ModelRc::new(VecModel::from(
+                list.iter()
+                    .map(|t| {
+                        let mins = t.next_fire_ms.saturating_sub(now_ms) / 60_000;
+                        TaskItem {
+                            id: t.id.clone().into(),
+                            title: format!(
+                                "{} · {}",
+                                t.goal.chars().take(40).collect::<String>(),
+                                i18n::fmt(&i18n::tr("d_in_minutes"), &[&mins.to_string()])
+                            )
+                            .into(),
+                        }
+                    })
+                    .collect::<Vec<_>>(),
+            )));
+        }
+        Err(e) => app.set_tasks_status(friendly_error(&e).into()),
+    }
 }
 
 /// Run `f` on the UI thread.
@@ -409,6 +435,7 @@ fn run() -> AraResult<()> {
         *s.borrow_mut() = Some(State {
             engine,
             tasks,
+            step_cancel: Arc::new(std::sync::Mutex::new(None)),
             history,
             chats,
             cur,
@@ -504,7 +531,21 @@ fn run() -> AraResult<()> {
     app.on_task_action(move |action| {
         let Some(app) = w.upgrade() else { return };
         let index = app.get_selected_task();
-        if index < 0 || with(|st| st.busy) {
+        if index < 0 {
+            return;
+        }
+        if with(|st| st.busy) {
+            // Stop/pause reaches the running generation; nothing else is safe mid-step.
+            if action == 0 || action == 2 {
+                with(|st| {
+                    if let Ok(slot) = st.step_cancel.lock() {
+                        if let Some(token) = slot.as_ref() {
+                            token.cancel();
+                        }
+                    }
+                });
+                app.set_tasks_status(i18n::tr("d_stopping").into());
+            }
             return;
         }
         if action == 1 && !selected_model(&app).is_some_and(|m| m.installed && !m.cloud) {
@@ -537,11 +578,19 @@ fn run() -> AraResult<()> {
         refresh_tasks(&app);
     });
     let w = app.as_weak();
-    app.on_cancel_schedule(move |id| {
-        if with(|st| st.busy) {
+    app.on_select_schedule(|_| {});
+    let w = app.as_weak();
+    app.on_cancel_schedule(move |index| {
+        if with(|st| st.busy) || index < 0 {
             return;
         }
-        let result = with(|st| st.tasks.cancel_schedule(&id));
+        let result = with(|st| {
+            let list = st.tasks.schedules()?;
+            let t = list
+                .get(index as usize)
+                .ok_or_else(|| ara_core_api::AraError::NotFound("scheduled task".into()))?;
+            st.tasks.cancel_schedule(&t.id)
+        });
         if let Some(app) = w.upgrade() {
             app.set_tasks_status(
                 result
@@ -595,7 +644,9 @@ fn run() -> AraResult<()> {
             let Some(model) = selected_model(&app).filter(|m| m.installed && !m.cloud) else {
                 let _ = with(|st| st.tasks.pause_without_model());
                 refresh_tasks(&app);
-                app.set_tasks_status("Tasks need an installed local model. Select one, then Resume. / اختر نموذجًا محليًا ثم استأنف المهمة".into());
+                if app.get_tasks_status().is_empty() {
+                    app.set_tasks_status("Tasks need an installed local model. Select one, then Resume. / اختر نموذجًا محليًا ثم استأنف المهمة".into());
+                }
                 return;
             };
             let has_work = with(|st| {
@@ -607,15 +658,24 @@ fn run() -> AraResult<()> {
             if !has_work {
                 return;
             }
-            let (tasks, engine) = with(|st| {
+            let token = ara_core_api::CancellationToken::new();
+            let (tasks, engine, slot) = with(|st| {
                 st.busy = true;
-                (st.tasks.clone(), st.engine.clone())
+                if let Ok(mut slot) = st.step_cancel.lock() {
+                    *slot = Some(token.clone());
+                }
+                (st.tasks.clone(), st.engine.clone(), st.step_cancel.clone())
             });
             refresh(&app, None);
             std::thread::spawn(move || {
-                let result = tasks.tick(&engine, &model.id);
+                let result = tasks.tick(&engine, &model.id, &token);
                 ui(move |app| {
-                    with(|st| st.busy = false);
+                    with(|st| {
+                        st.busy = false;
+                        if let Ok(mut slot) = slot.lock() {
+                            *slot = None;
+                        }
+                    });
                     if let Err(e) = result {
                         app.set_tasks_status(friendly_error(&e).into());
                     }
@@ -694,23 +754,31 @@ fn run() -> AraResult<()> {
         ui(|app| refresh(app, None));
         let chats = with(|st| st.history.load());
         let settings = read_settings().to_string();
+        let task_data = with(|st| st.tasks.export_json()).unwrap_or_else(|_| "{}".into());
         std::thread::spawn(move || {
             let result = if restore {
                 backup::restore(&path, &pass).map(Some)
             } else {
-                backup::export(&path, &pass, &chats, &settings).map(|_| None)
+                backup::export(&path, &pass, &chats, &settings, &task_data).map(|_| None)
             };
             ui(move |app| {
                 with(|st| st.busy = false);
                 match result {
                     Err(e) => app.set_settings_status(friendly_error(&e).into()),
                     Ok(restored) => {
-                        if let Some((chats, settings)) = restored {
+                        if let Some((chats, settings, task_data)) = restored {
                             let saved = with(|st| st.history.save(&chats));
                             if let Err(e) = saved {
                                 app.set_settings_status(friendly_error(&e).into());
                                 refresh(app, None);
                                 return;
+                            }
+                            let tasks_restored = match task_data.as_deref() {
+                                Some(json) => with(|st| st.tasks.import_json(json)),
+                                None => Ok(0),
+                            };
+                            if let Err(e) = tasks_restored {
+                                app.set_settings_status(friendly_error(&e).into());
                             }
                             with(|st| {
                                 st.chats = load_chats(&chats);

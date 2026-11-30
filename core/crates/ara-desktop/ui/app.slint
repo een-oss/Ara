@@ -142,7 +142,11 @@ export component App inherits Window {
     callback create-task(string, string, string, string, bool);
     callback task-action(int);
     callback select-task(int);
-    callback cancel-schedule(string);
+    callback cancel-schedule(int);
+    callback select-schedule(int);
+    in property <[TaskItem]> schedules;
+    in-out property <int> selected-schedule: -1;
+    in property <string> scheduled-title;
     in property <string> tool-result;
     in-out property <int> tool-index: 0;
     callback run-tool(int, string, string, string);
@@ -270,9 +274,12 @@ export component App inherits Window {
                 daily := CheckBox { visible: page == 3; text: Tr.daily-repeat; }
                 if page == 3 : Btn { label: Tr.create-task; enabled: !busy; primary: true; clicked => { create-task(goal.text, task-steps, task-minutes, task-delay, daily.checked); } }
                 if page == 3 : Text { text: tasks-status; color: C.error; wrap: word-wrap; }
-                schedule-id := LineEdit { visible: page == 3; placeholder-text: "Scheduled task ID to cancel"; }
-                if page == 3 : Btn { label: Tr.cancel-task; enabled: !busy; clicked => { cancel-schedule(schedule-id.text); } }
-                if page == 3 : Text { text: scheduled-tasks; color: C.muted; wrap: word-wrap; }
+                if page == 3 && schedules.length > 0 : Text { text: scheduled-title; color: C.text; }
+                if page == 3 : VerticalLayout {
+                    spacing: 6px;
+                    for s[j] in schedules : Btn { label: s.title; enabled: !busy; primary: selected-schedule == j; clicked => { selected-schedule = j; select-schedule(j); } }
+                }
+                if page == 3 && schedules.length > 0 : Btn { label: Tr.cancel-task; enabled: !busy && selected-schedule >= 0; clicked => { cancel-schedule(selected-schedule); } }
                 if page == 3 : VerticalLayout {
                     spacing: 6px;
                     for t[i] in tasks : Btn { label: t.title; enabled: !busy; primary: selected-task == i; clicked => { selected-task = i; select-task(i); } }
