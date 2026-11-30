@@ -311,6 +311,13 @@ fn refresh(app: &App, model_index: Option<usize>) {
             })
             .collect();
         st.visible = visible;
+        app.set_chat_title(
+            st.cur
+                .and_then(|i| st.chats.get(i))
+                .map(|c| c.title.as_str())
+                .unwrap_or("")
+                .into(),
+        );
         app.set_chat_archived(
             st.cur
                 .and_then(|i| st.chats.get(i))

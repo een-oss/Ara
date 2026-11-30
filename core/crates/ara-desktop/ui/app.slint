@@ -186,6 +186,11 @@ component Icon inherits Rectangle {
             : root.kind == 2 ? "M4 7H20M4 12H20M4 17H20M14 5V9M8 10V14M15 15V19"
             : root.kind == 3 ? "M5 6L7 8L10 5M13 7H20M5 14L7 16L10 13M13 15H20"
             : root.kind == 4 ? "M12 3L21 8L12 13L3 8ZM3 13L12 18L21 13"
+            : root.kind == 8 ? "M12 19V5M6 11L12 5L18 11"
+            : root.kind == 9 ? "M20 12A8 8 0 1 1 17.6 6.3M20 4V9H15"
+            : root.kind == 10 ? "M4 10H8L13 6V18L8 14H4ZM16 9A4 4 0 0 1 16 15"
+            : root.kind == 11 ? "M7 7H17V17H7Z"
+            : root.kind == 12 ? "M12 3A3 3 0 0 1 15 6V12A3 3 0 0 1 9 12V6A3 3 0 0 1 12 3ZM6 11A6 6 0 0 0 18 11M12 17V21"
             : root.kind == 7 ? "M9 4H15L14 10L17 13H7L10 10ZM12 13V20"
             : root.kind == 5 ? "M5 8H19L18 20H6ZM9 8V6A3 3 0 0 1 15 6V8"
             : "M4 6H20V18H4ZM7 10L10 12L7 14M12 15H16";
@@ -213,6 +218,43 @@ component RailBtn inherits Rectangle {
         x: Tr.rtl ? -self.width - 6px : parent.width + 14px;
         width: tip.preferred-width + 20px;
         height: 30px;
+        border-radius: 8px;
+        background: C.text;
+        tip := Text { text: root.label; color: #FFFFFF; font-size: 13px; horizontal-alignment: center; vertical-alignment: center; }
+    }
+}
+
+// A small pill with an icon and a label: the composer's secondary actions.
+component Chip inherits Rectangle {
+    in property <int> kind;
+    in property <string> label;
+    in property <bool> enabled: true;
+    in property <bool> active: false;
+    // Icon only, with the name on hover, when the row would not fit.
+    in property <bool> compact: false;
+    out property <length> full-width: ic.width + lbl.preferred-width + 26px;
+    callback clicked();
+    height: 32px;
+    min-width: compact ? 38px : full-width;
+    border-radius: 16px;
+    border-width: 1px;
+    border-color: active ? C.primary : C.line;
+    background: active ? C.container : ta.has-hover && enabled ? C.variant : C.bg;
+    opacity: enabled ? 1.0 : 0.5;
+    HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 12px;
+        spacing: 6px;
+        alignment: center;
+        ic := Icon { kind: root.kind; tint: root.active ? C.primary : C.muted; width: 18px; height: 18px; y: (root.height - 18px) / 2 - 1px; }
+        lbl := Text { visible: !root.compact; width: root.compact ? 0px : self.preferred-width; text: root.label; color: root.active ? C.primary : C.text; font-size: 13px; vertical-alignment: center; }
+    }
+    ta := TouchArea { enabled: root.enabled; clicked => { root.clicked(); } }
+    if root.compact && ta.has-hover : Rectangle {
+        y: -self.height - 6px;
+        x: Tr.rtl ? root.width - self.width : 0px;
+        width: tip.preferred-width + 20px;
+        height: 28px;
         border-radius: 8px;
         background: C.text;
         tip := Text { text: root.label; color: #FFFFFF; font-size: 13px; horizontal-alignment: center; vertical-alignment: center; }
@@ -376,6 +418,8 @@ export component App inherits Window {
     callback pin-chat(int);
     callback chat-filter-changed(string);
     in-out property <string> chat-filter;
+    property <length> chips-room: min(root.width - 271px, 760px) - 24px;
+    in property <string> chat-title;
     callback delete-chat();
     callback archive-chat();
     callback show-archived-chats-changed(bool);
@@ -389,6 +433,45 @@ export component App inherits Window {
             x: Tr.rtl ? 0px : 271px;
             width: parent.width - 271px;
             height: parent.height;
+            // A slim bar: which chat this is, and which mode answers it.
+            Rectangle {
+                height: 44px;
+                background: C.bg;
+                HorizontalLayout {
+                    padding-left: 20px;
+                    padding-right: 20px;
+                    spacing: 12px;
+                    if Tr.rtl : Text {
+                        text: model-names[model-index];
+                        color: C.muted;
+                        font-size: 13px;
+                        overflow: elide;
+                        max-width: 240px;
+                        horizontal-alignment: left;
+                        vertical-alignment: center;
+                    }
+                    Text {
+                        horizontal-stretch: 1;
+                        text: chat-title == "" ? Tr.window-title : chat-title;
+                        color: C.text;
+                        font-size: 15px;
+                        font-weight: 600;
+                        overflow: elide;
+                        horizontal-alignment: Tr.align;
+                        vertical-alignment: center;
+                    }
+                    if !Tr.rtl : Text {
+                        text: model-names[model-index];
+                        color: C.muted;
+                        font-size: 13px;
+                        overflow: elide;
+                        max-width: 240px;
+                        horizontal-alignment: right;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+            Rectangle { height: 1px; background: C.line; }
             ScrollView {
                 min-height: 80px;
                 VerticalLayout {
@@ -544,7 +627,11 @@ export component App inherits Window {
                 background: C.bg;
                 height: 116px;
                 VerticalLayout {
-                    padding: 12px;
+                    padding-top: 12px;
+                    padding-bottom: 12px;
+                    // Same reading width as the messages above.
+                    padding-left: max(12px, (root.width - 271px - 760px) / 2);
+                    padding-right: max(12px, (root.width - 271px - 760px) / 2);
                     spacing: 8px;
                     // One field, with the send control inside it, the way the
                     // current assistant apps do it: the field is the page.
@@ -574,61 +661,39 @@ export component App inherits Window {
                             horizontal-alignment: Tr.align;
                             vertical-alignment: center;
                         }
-                        Btn {
-                            label: busy ? "…" : Tr.send;
-                            primary: true;
-                            enabled: !busy && model-installed;
-                            width: 84px;
-                            height: 36px;
-                            x: Tr.rtl ? 8px : parent.width - 92px;
-                            y: (parent.height - 36px) / 2;
-                            clicked => { send(input-text); input-text = ""; }
+                        // A round send control with an arrow, the way the current apps do it.
+                        Rectangle {
+                            width: 40px;
+                            height: 40px;
+                            border-radius: 20px;
+                            x: Tr.rtl ? 6px : parent.width - 46px;
+                            y: (parent.height - 40px) / 2;
+                            background: (!busy && model-installed) ? C.primary : C.variant;
+                            Icon { kind: busy ? 11 : 8; tint: (!busy && model-installed) ? #FFFFFF : C.muted; width: 20px; height: 20px; x: 10px; y: 10px; }
+                            send-ta := TouchArea { enabled: !busy && model-installed; clicked => { send(input-text); input-text = ""; } }
+                            if send-ta.has-hover : Rectangle {
+                                y: -self.height - 8px;
+                                x: Tr.rtl ? 0px : parent.width - self.width;
+                                width: send-tip.preferred-width + 20px;
+                                height: 28px;
+                                border-radius: 8px;
+                                background: C.text;
+                                send-tip := Text { text: Tr.send; color: #FFFFFF; font-size: 13px; horizontal-alignment: center; vertical-alignment: center; }
+                            }
                         }
                     }
-                    // The rest of the actions are quiet: the field is the point.
+                    // Small chips for the rest: the field is the point.
                     HorizontalLayout {
                         spacing: 8px;
                         alignment: Tr.rtl ? end : start;
-                        Btn {
-                            label: Tr.msg-retry;
-                            quiet: true;
-                            enabled: !busy && model-installed;
-                            width: 96px;
-                            height: 34px;
-                            clicked => { retry(); }
-                        }
-                        Btn {
-                            label: Tr.voice-read;
-                            quiet: true;
-                            enabled: !busy;
-                            width: 116px;
-                            height: 34px;
-                            clicked => { read-aloud(); }
-                        }
-                        Btn {
-                            label: Tr.voice-stop;
-                            quiet: true;
-                            width: 84px;
-                            height: 34px;
-                            clicked => { stop-reading(); }
-                        }
-                        if voice-is-recording : Rectangle {
-                            width: 12px;
-                            background: transparent;
-                            Rectangle {
-                                width: 12px;
-                                height: 12px;
-                                border-radius: 6px;
-                                background: C.error;
-                                y: (parent.height - 12px) / 2;
-                            }
-                        }
-                        Btn {
+                        c1 := Chip { compact: c1.full-width + c2.full-width + c3.full-width + c4.full-width + 24px > chips-room; kind: 9; label: Tr.msg-retry; enabled: !busy && model-installed; clicked => { retry(); } }
+                        c2 := Chip { compact: c1.compact; kind: 10; label: Tr.voice-read; enabled: !busy; clicked => { read-aloud(); } }
+                        c3 := Chip { compact: c1.compact; kind: 11; label: Tr.voice-stop; clicked => { stop-reading(); } }
+                        c4 := Chip {
+                            compact: c1.compact;
+                            kind: 12;
                             label: voice-is-recording ? Tr.voice-recording : Tr.voice-speak;
-                            quiet: !voice-is-recording;
-                            primary: voice-is-recording;
-                            width: voice-is-recording ? 150px : 96px;
-                            height: 34px;
+                            active: voice-is-recording;
                             clicked => { voice-tap(); }
                         }
                     }
