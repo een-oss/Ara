@@ -560,12 +560,15 @@ fn run() -> AraResult<()> {
             };
             let call = ara_tools::ToolCall { tool: id.into(), arguments };
             let tools = engine::pure_tools()?;
-            Ok(serde_json::to_string_pretty(&tools.dispatch(
-                &call,
-                &ara_tools::policy::PermissionStore::default(),
-                false,
-            ))
-            .unwrap_or_default())
+            let dispatch = tools.dispatch(&call, &ara_tools::policy::PermissionStore::default(), false);
+            Ok(match dispatch {
+                ara_tools::Dispatch::Done { output, .. } => {
+                    if let Some(value) = output.get("result") { format!("{}", value.as_str().map(str::to_string).unwrap_or_else(|| value.to_string())) }
+                    else { output.as_object().map(|m| m.iter().map(|(k,v)| format!("{k}: {}", v.as_str().map(str::to_string).unwrap_or_else(|| v.to_string()))).collect::<Vec<_>>().join("\n")).unwrap_or_else(|| output.to_string()) }
+                },
+                ara_tools::Dispatch::Denied { reason, .. } => reason,
+                _ => "Action is unavailable / الإجراء غير متاح".into(),
+            })
         })();
         audit("local_tool_requested");
         if let Some(app) = w.upgrade() {

@@ -349,6 +349,31 @@ mod tests {
         (Engine::open(&dir).unwrap(), dir)
     }
 
+    #[cfg(feature = "llama")]
+    #[test]
+    #[ignore = "requires a verified downloaded model in ARA_SMOKE_HOME"]
+    fn real_local_inference_and_task_coordinator() {
+        let home = std::env::var("ARA_SMOKE_HOME").expect("ARA_SMOKE_HOME");
+        let engine = Engine::open(Path::new(&home)).unwrap();
+        let id = "qwen2.5-0.5b-instruct-q4_k_m";
+        let mut response = String::new();
+        engine
+            .chat(
+                id,
+                &[("user".into(), "Reply with the word hello.".into())],
+                false,
+                &mut |s| response.push_str(s),
+            )
+            .unwrap();
+        assert!(!response.trim().is_empty());
+        println!("chat response: {response}");
+        let result = engine
+            .agent_turn(id, "Reply DONE: followed by the word hello.")
+            .unwrap();
+        assert!(!result.trim().is_empty());
+        println!("coordinator response: {result}");
+    }
+
     #[test]
     fn coordinator_runs_with_a_scripted_local_model() {
         struct Fake;
