@@ -459,6 +459,8 @@ name = "ara-voice"
 version = "0.1.0"
 dependencies = [
  "ara-core-api",
+ "ara-model-manager",
+ "ara-model-registry",
  "windows",
 ]
 

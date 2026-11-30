@@ -12,6 +12,8 @@
 //! blocks, markdown punctuation and link targets first, so the voice does not
 //! read asterisks and URLs aloud.
 
+pub mod packs;
+
 use ara_core_api::{AraError, AraResult};
 
 #[cfg(windows)]
