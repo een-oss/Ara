@@ -30,6 +30,7 @@ export global Tr {
     in property <string> voice-recording;
     in property <string> msg-edit;
     in property <string> msg-regenerate;
+    in property <string> msg-retry;
     in property <string> msg-delete;
     in property <string> msg-copy;
     in property <string> voice-packs;
@@ -199,6 +200,8 @@ export component App inherits Window {
     preferred-height: 700px;
     background: C.bg;
     default-font-family: "Noto Kufi Arabic";
+    // Below this width the composer's actions need two rows instead of one.
+    property <bool> narrow: self.width < 900px;
 
     in property <[ChatItem]> chats;
     in property <[MsgItem]> messages;
@@ -340,7 +343,10 @@ export component App inherits Window {
                     // to press, instead of a lone line in an empty sheet. It takes
                     // the whole page height so it lands in the middle.
                     if messages.length == 0 : VerticalLayout {
-                        height: 420px;
+                        // A short window has less room than this, and a fixed
+                        // block that big pushes the New button under the
+                        // composer. Shrink it so the whole starting state fits.
+                        height: root.height < 640px ? 240px : 420px;
                         alignment: center;
                         spacing: 14px;
                         Text {
@@ -454,71 +460,41 @@ export component App inherits Window {
             }
             if model-cloud : Rectangle {
                 background: C.error-container;
-                height: 34px;
-                Text {
-                    text: Tr.online-banner;
-                    color: C.error;
-                    font-size: 13px;
-                    horizontal-alignment: center;
-                    vertical-alignment: center;
+                // The banner says something serious, so it gets the height its
+                // text needs instead of one fixed line that gets cut off.
+                VerticalLayout {
+                    padding-left: 14px;
+                    padding-right: 14px;
+                    padding-top: 8px;
+                    padding-bottom: 8px;
+                    Text {
+                        text: Tr.online-banner;
+                        wrap: word-wrap;
+                        color: C.error;
+                        font-size: 13px;
+                        horizontal-alignment: center;
+                    }
                 }
             }
             Rectangle {
                 background: C.bg;
-                height: 72px;
-                HorizontalLayout {
-                    padding: 14px;
-                    spacing: 10px;
-                    Btn {
-                        label: busy ? "…" : Tr.send;
-                        primary: true;
-                        enabled: !busy && model-installed;
-                        width: 90px;
-                        clicked => { send(input-text); input-text = ""; }
-                    }
-                    Btn {
-                        label: "Retry / إعادة";
-                        enabled: !busy && model-installed;
-                        width: 110px;
-                        clicked => { retry(); }
-                    }
-                    Btn {
-                        label: Tr.voice-read;
-                        enabled: !busy;
-                        width: 120px;
-                        clicked => { read-aloud(); }
-                    }
-                    Btn {
-                        label: Tr.voice-stop;
-                        width: 80px;
-                        clicked => { stop-reading(); }
-                    }
-                    if voice-is-recording : Rectangle {
-                        width: 12px;
-                        background: transparent;
-                        Rectangle {
-                            width: 12px;
-                            height: 12px;
-                            border-radius: 6px;
-                            background: C.error;
-                            y: (parent.height - 12px) / 2;
-                        }
-                    }
-                    Btn {
-                        label: voice-is-recording ? Tr.voice-recording : Tr.voice-speak;
-                        primary: voice-is-recording;
-                        width: voice-is-recording ? 150px : 90px;
-                        clicked => { voice-tap(); }
-                    }
+                // The field takes a row of its own, full width: it is the one
+                // thing to use on this page. The actions sit under it, and on a
+                // narrow window they split into two rows instead of running off
+                // the edge.
+                height: root.narrow ? 164px : 118px;
+                VerticalLayout {
+                    padding: 10px;
+                    spacing: 8px;
                     Rectangle {
+                        height: 48px;
                         background: C.variant;
                         border-radius: 12px;
                         border-width: 1px;
                         border-color: C.line;
                         input := TextInput {
-                            text <=> root.input-text;
-                            x: 12px;
-                            width: parent.width - 24px;
+                            x: 14px;
+                            width: parent.width - 28px;
                             height: parent.height;
                             font-size: 16px;
                             color: C.text;
@@ -528,13 +504,102 @@ export component App inherits Window {
                             accepted => { if (!busy && model-installed) { send(input-text); input-text = ""; } }
                         }
                         if input-text == "" : Text {
-                            x: 12px;
-                            width: parent.width - 24px;
+                            x: 14px;
+                            width: parent.width - 28px;
                             text: Tr.hint;
                             color: C.muted;
                             font-size: 16px;
                             horizontal-alignment: Tr.align;
                             vertical-alignment: center;
+                        }
+                    }
+                    if root.narrow : VerticalLayout {
+                        spacing: 6px;
+                        HorizontalLayout {
+                            spacing: 6px;
+                            Btn {
+                                label: busy ? "…" : Tr.send;
+                                primary: true;
+                                enabled: !busy && model-installed;
+                                clicked => { send(input-text); input-text = ""; }
+                            }
+                            Btn {
+                                label: Tr.msg-retry;
+                                enabled: !busy && model-installed;
+                                clicked => { retry(); }
+                            }
+                            Btn {
+                                label: Tr.voice-read;
+                                enabled: !busy;
+                                clicked => { read-aloud(); }
+                            }
+                        }
+                        HorizontalLayout {
+                            spacing: 6px;
+                            Btn {
+                                label: Tr.voice-stop;
+                                clicked => { stop-reading(); }
+                            }
+                            if voice-is-recording : Rectangle {
+                                width: 12px;
+                                background: transparent;
+                                Rectangle {
+                                    width: 12px;
+                                    height: 12px;
+                                    border-radius: 6px;
+                                    background: C.error;
+                                    y: (parent.height - 12px) / 2;
+                                }
+                            }
+                            Btn {
+                                label: voice-is-recording ? Tr.voice-recording : Tr.voice-speak;
+                                primary: voice-is-recording;
+                                clicked => { voice-tap(); }
+                            }
+                        }
+                    }
+                    if !root.narrow : HorizontalLayout {
+                        spacing: 8px;
+                        Btn {
+                            label: busy ? "…" : Tr.send;
+                            primary: true;
+                            enabled: !busy && model-installed;
+                            width: 96px;
+                            clicked => { send(input-text); input-text = ""; }
+                        }
+                        Btn {
+                            label: Tr.msg-retry;
+                            enabled: !busy && model-installed;
+                            width: 110px;
+                            clicked => { retry(); }
+                        }
+                        Btn {
+                            label: Tr.voice-read;
+                            enabled: !busy;
+                            width: 124px;
+                            clicked => { read-aloud(); }
+                        }
+                        Btn {
+                            label: Tr.voice-stop;
+                            width: 84px;
+                            clicked => { stop-reading(); }
+                        }
+                        if voice-is-recording : Rectangle {
+                            width: 12px;
+                            background: transparent;
+                            Rectangle {
+                                width: 12px;
+                                height: 12px;
+                                border-radius: 6px;
+                                background: C.error;
+                                y: (parent.height - 12px) / 2;
+                            }
+                        }
+                        Btn {
+                            label: voice-is-recording ? Tr.voice-recording : Tr.voice-speak;
+                            primary: voice-is-recording;
+                            width: voice-is-recording ? 150px : 96px;
+                            clicked => { voice-tap(); }
                         }
                     }
                 }
@@ -579,7 +644,7 @@ export component App inherits Window {
                 }
                 if page == 3 : HorizontalLayout {
                     spacing: 8px;
-                    Btn { label: "Retry / إعادة"; enabled: !busy && selected-task >= 0 && task-retryable; clicked => { task-action(4); } }
+                    Btn { label: Tr.msg-retry; enabled: !busy && selected-task >= 0 && task-retryable; clicked => { task-action(4); } }
                     Btn { label: task-archived ? "Unarchive / إلغاء الأرشفة" : "Archive / أرشفة"; enabled: selected-task >= 0; clicked => { task-action(3); } }
                 }
                 if page == 3 : CheckBox { text: "Show archived / إظهار المؤرشفة"; checked <=> show-archived; toggled => { show-archived-changed(self.checked); } }
