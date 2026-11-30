@@ -19,12 +19,12 @@ jobs:
           workspaces: core
       - name: Build release exe
         working-directory: core
-        run: cargo build -p ara-desktop --release
+        run: cargo build -p ara-desktop --profile desktop
       - name: Launch, wait, screenshot
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force smoke | Out-Null
-          $exe = (Resolve-Path core\target\release\ara-desktop.exe).Path
+          $exe = (Resolve-Path core\target\desktop\ara-desktop.exe).Path
           $p = Start-Process -FilePath $exe -PassThru -RedirectStandardOutput smoke\stdout.log -RedirectStandardError smoke\stderr.log
           Start-Sleep -Seconds 10
           $p.Refresh()

@@ -93,6 +93,13 @@ fn server_error(status: u16, body: &str) -> AraError {
     }
 }
 
+/// True when the proxy says this challenge cannot be used again: it expired,
+/// or its solved answer was already used. A new challenge fixes both.
+fn challenge_is_spent(err: &AraError) -> bool {
+    let d = format!("{err}");
+    d.ends_with("orders:bad_challenge") || d.ends_with("orders:pow_reused")
+}
+
 fn net(e: impl std::fmt::Display) -> AraError {
     AraError::Io(format!("network error: {}", short(&e.to_string())))
 }
@@ -146,8 +153,7 @@ pub fn submit_order(
             return Ok(text);
         }
         let err = server_error(status, &text);
-        let expired = matches!(&err, AraError::InvalidInput(d) if d.ends_with("bad_challenge"));
-        if expired && attempt == 0 {
+        if challenge_is_spent(&err) && attempt == 0 {
             continue;
         }
         return Err(err);
@@ -228,6 +234,19 @@ mod tests {
         assert!(format!("{e}").contains("orders:not_found"));
         let e = server_error(503, "");
         assert!(format!("{e}").contains("orders:busy"));
+    }
+
+    #[test]
+    fn expired_and_reused_challenges_are_retried_with_a_new_one() {
+        for code in ["bad_challenge", "pow_reused"] {
+            let e = server_error(400, &format!(r#"{{"error":"{code}"}}"#));
+            assert!(challenge_is_spent(&e), "{code}");
+        }
+        for code in ["bad_pow", "device_limit", "bad_sent_from"] {
+            let e = server_error(400, &format!(r#"{{"error":"{code}"}}"#));
+            assert!(!challenge_is_spent(&e), "{code}");
+        }
+        assert!(!challenge_is_spent(&server_error(503, "")));
     }
 
     #[test]

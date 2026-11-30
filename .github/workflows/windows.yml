@@ -24,19 +24,22 @@ jobs:
       - name: Tests (ara-cloud, ara-server, desktop client to local server)
         run: cargo test -p ara-cloud -p ara-server
       - name: Build release exe (llama.cpp, MSVC)
-        run: cargo build -p ara-desktop --release
+        run: cargo build -p ara-desktop --profile desktop
       - name: Build release server
-        run: cargo build -p ara-server --release
+        run: cargo build -p ara-server --profile desktop
+      - name: Scan the binaries for key-like strings
+        shell: pwsh
+        run: python ..\scripts\audit_binary_secrets.py target\desktop\ara-desktop.exe target\desktop\ara-server.exe
       - name: Checksum
         shell: pwsh
         run: |
-          Get-FileHash target\release\ara-desktop.exe -Algorithm SHA256 | Format-List
-          Get-FileHash target\release\ara-server.exe -Algorithm SHA256 | Format-List
+          Get-FileHash target\desktop\ara-desktop.exe -Algorithm SHA256 | Format-List
+          Get-FileHash target\desktop\ara-server.exe -Algorithm SHA256 | Format-List
       - uses: actions/upload-artifact@v4
         with:
           name: ara-desktop-windows-x64
-          path: core/target/release/ara-desktop.exe
+          path: core/target/desktop/ara-desktop.exe
       - uses: actions/upload-artifact@v4
         with:
           name: ara-server-windows-x64
-          path: core/target/release/ara-server.exe
+          path: core/target/desktop/ara-server.exe
