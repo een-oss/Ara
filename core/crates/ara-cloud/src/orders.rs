@@ -161,6 +161,51 @@ pub fn submit_order(
     Err(AraError::Io(format!("{ERR_PREFIX}unavailable")))
 }
 
+/// The payment methods the proxy accepts. `GET /order/methods` returns ids
+/// only (`{"methods":[...]}`); labels are the app's own, translated text.
+/// Unknown ids are dropped so a server change cannot show a method the app
+/// has no label for. Any failure falls back to the four built-in ids.
+pub fn parse_methods(body: &str) -> Vec<String> {
+    let listed: Vec<String> = serde_json::from_str::<serde_json::Value>(body)
+        .ok()
+        .and_then(|v| v["methods"].as_array().cloned())
+        .map(|a| {
+            a.iter()
+                .filter_map(|m| m.as_str())
+                .filter(|m| METHODS.contains(m))
+                .map(str::to_string)
+                .collect()
+        })
+        .unwrap_or_default();
+    if listed.is_empty() {
+        METHODS.iter().map(|m| m.to_string()).collect()
+    } else {
+        listed
+    }
+}
+
+/// Fetches the method list. Never fails: offline or on any error the
+/// built-in list is returned.
+pub fn fetch_methods(base_url: &str, policy: NetworkPolicy) -> Vec<String> {
+    let fallback = || parse_methods("");
+    if policy.allow().is_err() {
+        return fallback();
+    }
+    let Ok(base) = crate::validate_base_url(base_url) else {
+        return fallback();
+    };
+    let Ok(resp) = proxy_agent(false).get(&format!("{base}/order/methods")).call() else {
+        return fallback();
+    };
+    if resp.status().as_u16() != 200 {
+        return fallback();
+    }
+    match resp.into_body().read_to_string() {
+        Ok(t) => parse_methods(&t),
+        Err(_) => fallback(),
+    }
+}
+
 /// Asks for an order's state. Returns the proxy's JSON:
 /// `{"status":"pending"|"rejected"|"approved","code":"..."}`.
 pub fn order_status(
@@ -247,6 +292,18 @@ mod tests {
             assert!(!challenge_is_spent(&e), "{code}");
         }
         assert!(!challenge_is_spent(&server_error(503, "")));
+    }
+
+    #[test]
+    fn method_list_keeps_known_ids_and_falls_back() {
+        let all = parse_methods("");
+        assert_eq!(all, ["vodafone_cash", "etisalat_cash", "binance", "other"]);
+        assert_eq!(parse_methods(r#"{"methods":["binance","visa","other"]}"#), ["binance", "other"]);
+        assert_eq!(parse_methods(r#"{"methods":["visa"]}"#), all);
+        assert_eq!(parse_methods("not json"), all);
+        let tok = CancellationToken::new();
+        let _ = tok;
+        assert_eq!(fetch_methods("https://x.invalid", NetworkPolicy::StrictOffline), all);
     }
 
     #[test]
