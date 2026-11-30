@@ -160,29 +160,45 @@ export struct VoicePackItem { id: string, label: string, size: string, installed
 export struct ShDevice { id: string, label: string, controllable: bool, on: bool, action: string }
 export struct EvRow { id: string, label: string, enabled: bool }
 
-component NavBtn inherits Rectangle {
-    in property <string> label;
+// Small line icons drawn as paths, so there is no icon font or asset to ship.
+component Icon inherits Rectangle {
+    in property <int> kind;
+    in property <color> tint: C.muted;
+    width: 22px;
+    height: 22px;
+    background: transparent;
+    Path {
+        width: parent.width;
+        height: parent.height;
+        viewbox-width: 24;
+        viewbox-height: 24;
+        stroke: root.tint;
+        stroke-width: 1.8px;
+        fill: transparent;
+        commands: root.kind == 0 ? "M4 5H20V16H9L4 20Z"
+            : root.kind == 1 ? "M12 3L20 6V12C20 17 16 20 12 21C8 20 4 17 4 12V6Z"
+            : root.kind == 2 ? "M4 7H20M4 12H20M4 17H20M14 5V9M8 10V14M15 15V19"
+            : root.kind == 3 ? "M5 6L7 8L10 5M13 7H20M5 14L7 16L10 13M13 15H20"
+            : root.kind == 4 ? "M12 3L21 8L12 13L3 8ZM3 13L12 18L21 13"
+            : root.kind == 5 ? "M5 8H19L18 20H6ZM9 8V6A3 3 0 0 1 15 6V8"
+            : "M4 6H20V18H4ZM7 10L10 12L7 14M12 15H16";
+    }
+}
+
+component RailBtn inherits Rectangle {
+    in property <int> kind;
     in property <bool> selected: false;
-    in property <bool> enabled: true;
     callback clicked();
-    height: 34px;
+    height: 40px;
     border-radius: 10px;
     background: selected ? C.container : ta.has-hover ? C.variant : transparent;
-    opacity: enabled ? 1.0 : 0.5;
-    Text {
-        text: root.label;
-        color: root.selected ? C.on-container : C.text;
-        font-size: 15px;
-        font-weight: root.selected ? 600 : 400;
-        vertical-alignment: center;
-        horizontal-alignment: Tr.align;
-        x: 14px;
-        width: parent.width - 28px;
+    Icon {
+        kind: root.kind;
+        tint: root.selected ? C.primary : C.muted;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
     }
-    ta := TouchArea {
-        enabled: root.enabled;
-        clicked => { root.clicked(); }
-    }
+    ta := TouchArea { clicked => { root.clicked(); } }
 }
 
 component Btn inherits Rectangle {
@@ -984,9 +1000,28 @@ export component App inherits Window {
             }
         }
         Rectangle { x: Tr.rtl ? parent.width - 271px : 270px; width: 1px; height: parent.height; background: C.line; }
+        // The places to go: a narrow rail of icons, like the current assistant apps.
         Rectangle {
-            x: Tr.rtl ? parent.width - 270px : 0px;
-            width: 270px;
+            x: Tr.rtl ? parent.width - 56px : 0px;
+            width: 56px;
+            height: parent.height;
+            background: C.variant;
+            VerticalLayout {
+                padding: 8px;
+                spacing: 4px;
+                alignment: start;
+                RailBtn { kind: 0; selected: page == 0; clicked => { page = 0; } }
+                RailBtn { kind: 1; selected: page == 1; clicked => { page = 1; } }
+                RailBtn { kind: 2; selected: page == 2; clicked => { page = 2; } }
+                RailBtn { kind: 3; selected: page == 3; clicked => { page = 3; } }
+                RailBtn { kind: 4; selected: page == 4; clicked => { page = 4; } }
+                RailBtn { kind: 5; selected: page == 5; clicked => { page = 5; } }
+                RailBtn { kind: 6; selected: page == 6; clicked => { page = 6; } }
+            }
+        }
+        Rectangle {
+            x: Tr.rtl ? parent.width - 270px : 56px;
+            width: 214px;
             height: parent.height;
             background: C.bg;
             VerticalLayout {
@@ -1047,16 +1082,6 @@ export component App inherits Window {
                         // Room on the scrollbar side so it never sits on the text.
                         padding-right: Tr.rtl ? 0px : 10px;
                         padding-left: Tr.rtl ? 10px : 0px;
-                        VerticalLayout {
-                            spacing: 0px;
-                            NavBtn { label: Tr.tab-chat; selected: page == 0; clicked => { page = 0; } }
-                            NavBtn { label: Tr.tab-security; selected: page == 1; clicked => { page = 1; } }
-                            NavBtn { label: Tr.tab-settings; selected: page == 2; clicked => { page = 2; } }
-                            NavBtn { label: Tr.tab-tasks; selected: page == 3; clicked => { page = 3; } }
-                            NavBtn { label: Tr.tab-skills; selected: page == 4; clicked => { page = 4; } }
-                            NavBtn { label: Tr.store-title; selected: page == 5; clicked => { page = 5; } }
-                            NavBtn { label: Tr.term-title; selected: page == 6; clicked => { page = 6; } }
-                        }
                         for c[i] in chats : Rectangle {
                             height: 34px;
                             border-radius: 10px;

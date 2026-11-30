@@ -860,10 +860,6 @@ fn start_send(app: &App, text: String) {
 
 /// The Skills page text and the persona list, in the language that is chosen now.
 fn refresh_skills(app: &App) {
-    let tools = match engine::pure_tools() {
-        Ok(t) => t,
-        Err(_) => return,
-    };
     let skill_text = engine::local_skills()
         .iter()
         .map(|s| {
@@ -882,7 +878,7 @@ fn refresh_skills(app: &App) {
             .map(|p| slint::SharedString::from(if i18n::current().starts_with("ar") { p.name_ar.clone() } else { p.name_en.clone() }))
             .collect::<Vec<_>>(),
     )));
-    app.set_skills_text(format!("{}\n\n{}\n\n{}", i18n::tr("d_skills_intro"), tools.manifests().map(|m| format!("{}: {}", m.id, m.description)).collect::<Vec<_>>().join("\n"), skill_text).into());
+    app.set_skills_text(format!("{}\n\n{}", i18n::tr("d_skills_intro"), skill_text).into());
 }
 
 fn run() -> AraResult<()> {
