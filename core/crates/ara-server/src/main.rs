@@ -12,6 +12,7 @@ mod audit;
 mod orders;
 mod quota;
 mod secrets;
+mod twofa;
 
 use quota::{Deny, Limits, Quota};
 use ring::hmac;
@@ -45,6 +46,8 @@ struct App {
     fails: Mutex<std::collections::HashMap<String, (u64, u32)>>,
     orders: orders::Orders,
     audit: audit::Audit,
+    otp_secret: Option<Vec<u8>>,
+    otp_last: std::sync::Mutex<Option<u64>>,
 }
 
 /// One extra upstream from `ARA_PROVIDERS_FILE`.
@@ -296,6 +299,13 @@ fn admin(app: &App, mut req: Request, path: &str, ip: &str) {
         e.1 += 1;
         return err(req, 401, "unauthorized");
     }
+    if let Some(secret) = app.otp_secret.as_ref() {
+        let supplied = header(&req, "x-ara-otp");
+        let mut last = app.otp_last.lock().unwrap();
+        if !twofa::verify(secret, &supplied, &mut last) {
+            return err(req, 401, "otp_required");
+        }
+    }
     app.fails.lock().unwrap().remove(ip);
     match (req.method().clone(), path) {
         (Method::Get, "/admin/api/stats") => {
@@ -328,6 +338,9 @@ fn admin(app: &App, mut req: Request, path: &str, ip: &str) {
                 200,
                 json!({"ok": true, "kill": app.kill.load(Ordering::Relaxed), "require_reg": app.require_reg.load(Ordering::Relaxed)}),
             )
+        }
+        (Method::Get, "/admin/api/2fa") => {
+            reply(req, 200, json!({"enabled": app.otp_secret.is_some()}))
         }
         (Method::Get, "/admin/api/audit") => {
             // Newest first; the query string carries the limit.
@@ -625,6 +638,10 @@ fn main() {
         fails: Default::default(),
         orders: orders::Orders::new(Some(format!("{state}.orders").into())),
         audit: audit::Audit::new(Some(format!("{state}.audit").into())),
+        otp_secret: env("ARA_ADMIN_TOTP_SECRET")
+            .and_then(|s| twofa::decode_base32(&s))
+            .filter(|b| b.len() >= 10),
+        otp_last: std::sync::Mutex::new(None),
     });
     let server = Arc::new(Server::http(&bind).unwrap_or_else(|e| {
         eprintln!("cannot listen on {bind}: {e}");
@@ -707,6 +724,8 @@ mod tests {
             fails: Default::default(),
             orders: orders::Orders::new(None),
             audit: audit::Audit::new(None),
+            otp_secret: None,
+            otp_last: std::sync::Mutex::new(None),
         };
         let c = app.challenge();
         let id = "abcdefghijklmnop";
