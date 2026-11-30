@@ -115,7 +115,11 @@ fn refresh(app: &App, model_index: Option<usize>) {
             .iter()
             .enumerate()
             .map(|(i, c)| ChatItem {
-                title: if c.title.is_empty() { "محادثة".into() } else { c.title.as_str().into() },
+                title: if c.title.is_empty() {
+                    "محادثة".into()
+                } else {
+                    c.title.as_str().into()
+                },
                 selected: st.cur == Some(i),
             })
             .collect();
@@ -139,11 +143,19 @@ fn refresh(app: &App, model_index: Option<usize>) {
         app.set_status(SharedString::from(st.status.as_str()));
         app.set_failed_status(st.status_failed);
         let models = st.engine.models();
-        let idx = model_index.unwrap_or(app.get_model_index().max(0) as usize).min(models.len().saturating_sub(1));
+        let idx = model_index
+            .unwrap_or(app.get_model_index().max(0) as usize)
+            .min(models.len().saturating_sub(1));
         app.set_model_names(ModelRc::new(VecModel::from(
             models
                 .iter()
-                .map(|m| SharedString::from(if m.installed || m.cloud { m.name.clone() } else { format!("{} ({:.1} GB)", m.name, m.size_gb) }))
+                .map(|m| {
+                    SharedString::from(if m.installed || m.cloud {
+                        m.name.clone()
+                    } else {
+                        format!("{} ({:.1} GB)", m.name, m.size_gb)
+                    })
+                })
                 .collect::<Vec<_>>(),
         )));
         app.set_model_index(idx as i32);
@@ -163,7 +175,12 @@ fn ui(f: impl FnOnce(&App) + Send + 'static) {
 }
 
 fn selected_model(app: &App) -> Option<engine::ModelInfo> {
-    with(|st| st.engine.models().get(app.get_model_index().max(0) as usize).cloned())
+    with(|st| {
+        st.engine
+            .models()
+            .get(app.get_model_index().max(0) as usize)
+            .cloned()
+    })
 }
 
 fn start_send(app: &App, text: String) {
@@ -171,7 +188,9 @@ fn start_send(app: &App, text: String) {
     if text.is_empty() {
         return;
     }
-    let Some(model) = selected_model(app) else { return };
+    let Some(model) = selected_model(app) else {
+        return;
+    };
     let text = match with(|st| st.gate.request(text, model.cloud)) {
         Decision::Send(t) => t,
         Decision::AskConsent => {
@@ -182,7 +201,13 @@ fn start_send(app: &App, text: String) {
     };
     let (engine, history_msgs) = with(|st| {
         if st.cur.is_none() {
-            st.chats.insert(0, Chat { title: String::new(), msgs: vec![] });
+            st.chats.insert(
+                0,
+                Chat {
+                    title: String::new(),
+                    msgs: vec![],
+                },
+            );
             st.cur = Some(0);
         }
         let i = st.cur.unwrap();
@@ -190,10 +215,22 @@ fn start_send(app: &App, text: String) {
         if c.title.is_empty() {
             c.title = text.chars().take(40).collect();
         }
-        c.msgs.push(Msg { role: "user".into(), content: text.clone(), failed: false });
-        let h: Vec<(String, String)> =
-            c.msgs.iter().filter(|m| !m.failed).map(|m| (m.role.clone(), m.content.clone())).collect();
-        c.msgs.push(Msg { role: "assistant".into(), content: String::new(), failed: false });
+        c.msgs.push(Msg {
+            role: "user".into(),
+            content: text.clone(),
+            failed: false,
+        });
+        let h: Vec<(String, String)> = c
+            .msgs
+            .iter()
+            .filter(|m| !m.failed)
+            .map(|m| (m.role.clone(), m.content.clone()))
+            .collect();
+        c.msgs.push(Msg {
+            role: "assistant".into(),
+            content: String::new(),
+            failed: false,
+        });
         st.busy = true;
         st.status = String::new();
         st.status_failed = false;
@@ -226,7 +263,8 @@ fn start_send(app: &App, text: String) {
                                     m.failed = true;
                                     m.content = friendly_error(&e);
                                 } else {
-                                    m.content.push_str(&format!("\n[توقف: {}]", friendly_error(&e)));
+                                    m.content
+                                        .push_str(&format!("\n[توقف: {}]", friendly_error(&e)));
                                 }
                             }
                         }
@@ -263,7 +301,13 @@ fn run() -> AraResult<()> {
     let app = App::new().map_err(|e| ara_core_api::AraError::Internal(e.to_string()))?;
     APP.with(|a| *a.borrow_mut() = Some(app.as_weak()));
     // Prefer an installed local model first.
-    let first = with(|st| st.engine.models().iter().position(|m| m.installed).unwrap_or(0));
+    let first = with(|st| {
+        st.engine
+            .models()
+            .iter()
+            .position(|m| m.installed)
+            .unwrap_or(0)
+    });
     refresh(&app, Some(first));
 
     let w = app.as_weak();
@@ -322,7 +366,9 @@ fn run() -> AraResult<()> {
     let w = app.as_weak();
     app.on_download(move || {
         let Some(app) = w.upgrade() else { return };
-        let Some(model) = selected_model(&app) else { return };
+        let Some(model) = selected_model(&app) else {
+            return;
+        };
         let engine = with(|st| {
             st.busy = true;
             st.status = "بدء التنزيل...".into();
@@ -356,7 +402,8 @@ fn run() -> AraResult<()> {
             });
         });
     });
-    app.run().map_err(|e| ara_core_api::AraError::Internal(e.to_string()))
+    app.run()
+        .map_err(|e| ara_core_api::AraError::Internal(e.to_string()))
 }
 
 fn main() {

@@ -33,7 +33,13 @@ fn snap(win: &MinimalSoftwareWindow, path: &str) {
 
 fn msgs(v: &[(&str, bool, bool)]) -> ModelRc<MsgItem> {
     ModelRc::new(VecModel::from(
-        v.iter().map(|(t, m, f)| MsgItem { text: (*t).into(), mine: *m, failed: *f }).collect::<Vec<_>>(),
+        v.iter()
+            .map(|(t, m, f)| MsgItem {
+                text: (*t).into(),
+                mine: *m,
+                failed: *f,
+            })
+            .collect::<Vec<_>>(),
     ))
 }
 
@@ -45,9 +51,18 @@ fn main() {
     app.show().unwrap();
     win.set_size(slint::PhysicalSize::new(W, H));
     app.set_chats(ModelRc::new(VecModel::from(vec![
-        ChatItem { title: "ما هي عاصمة مصر؟".into(), selected: true },
-        ChatItem { title: "اقتراح اسم للمشروع".into(), selected: false },
-        ChatItem { title: "Explain Rust lifetimes".into(), selected: false },
+        ChatItem {
+            title: "ما هي عاصمة مصر؟".into(),
+            selected: true,
+        },
+        ChatItem {
+            title: "اقتراح اسم للمشروع".into(),
+            selected: false,
+        },
+        ChatItem {
+            title: "Explain Rust lifetimes".into(),
+            selected: false,
+        },
     ])));
     app.set_model_names(ModelRc::new(VecModel::from(vec![
         "IBM Granite 3.3 2B".into(),
@@ -64,13 +79,23 @@ fn main() {
     snap(&win, &format!("{out}/1-populated.png"));
 
     // 2. loading (empty assistant bubble, busy), with download status
-    app.set_messages(msgs(&[("اشرح لي ownership في Rust ببساطة", true, false), ("", false, false)]));
+    app.set_messages(msgs(&[
+        ("اشرح لي ownership في Rust ببساطة", true, false),
+        ("", false, false),
+    ]));
     app.set_busy(true);
     snap(&win, &format!("{out}/2-loading.png"));
 
     // 3. error bubble + failed status
     app.set_busy(false);
-    app.set_messages(msgs(&[("مرحبا", true, false), ("استخدمت إجابات اليوم عبر الإنترنت. جرّب غدًا أو استخدم نموذجًا على جهازك.", false, true)]));
+    app.set_messages(msgs(&[
+        ("مرحبا", true, false),
+        (
+            "استخدمت إجابات اليوم عبر الإنترنت. جرّب غدًا أو استخدم نموذجًا على جهازك.",
+            false,
+            true,
+        ),
+    ]));
     app.set_status("فشل التنزيل: لا يوجد اتصال بالإنترنت".into());
     app.set_failed_status(true);
     snap(&win, &format!("{out}/3-error.png"));

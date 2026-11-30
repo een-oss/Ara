@@ -71,13 +71,22 @@ impl Engine {
             .cloned()
             .ok_or_else(|| AraError::NotFound(format!("model {id}")))?;
         let mut last = u64::MAX;
-        self.store.download(&spec, &StoragePolicy::default(), &CancellationToken::new(), &mut |p| {
-            let pct = if p.total > 0 { p.downloaded * 100 / p.total } else { 0 };
-            if pct != last {
-                last = pct;
-                progress(pct);
-            }
-        })?;
+        self.store.download(
+            &spec,
+            &StoragePolicy::default(),
+            &CancellationToken::new(),
+            &mut |p| {
+                let pct = if p.total > 0 {
+                    p.downloaded * 100 / p.total
+                } else {
+                    0
+                };
+                if pct != last {
+                    last = pct;
+                    progress(pct);
+                }
+            },
+        )?;
         Ok(())
     }
 
@@ -94,7 +103,10 @@ impl Engine {
         if id == CLOUD_ID && !cloud_consent {
             return Err(AraError::Unsupported(CONSENT_REQUIRED.into()));
         }
-        let _one_at_a_time = self.busy.lock().map_err(|_| AraError::Internal("lock".into()))?;
+        let _one_at_a_time = self
+            .busy
+            .lock()
+            .map_err(|_| AraError::Internal("lock".into()))?;
         let chat: Vec<ChatMessage> = msgs
             .iter()
             .filter_map(|(r, c)| {
@@ -113,7 +125,10 @@ impl Engine {
         if id == CLOUD_ID {
             return self.chat_cloud(&chat, on_text);
         }
-        let spec = self.registry.get(id).ok_or_else(|| AraError::NotFound(format!("model {id}")))?;
+        let spec = self
+            .registry
+            .get(id)
+            .ok_or_else(|| AraError::NotFound(format!("model {id}")))?;
         if self.store.state(spec) != InstallState::Installed {
             return Err(AraError::NotFound("النموذج غير منزّل".into()));
         }
@@ -129,27 +144,51 @@ impl Engine {
         let info = Arc::new(Mutex::new(ProxyInfo::default()));
         let mut m = if self.cloud_url.starts_with("http://") {
             // Self-hosted ara-server on this PC (loopback only, checked by the core).
-            ProxyModel::new_local(&self.cloud_url, &self.install_id, NetworkPolicy::Online, info)?
+            ProxyModel::new_local(
+                &self.cloud_url,
+                &self.install_id,
+                NetworkPolicy::Online,
+                info,
+            )?
         } else {
-            ProxyModel::new(&self.cloud_url, &self.install_id, NetworkPolicy::Online, info)?
+            ProxyModel::new(
+                &self.cloud_url,
+                &self.install_id,
+                NetworkPolicy::Online,
+                info,
+            )?
         };
-        m.generate_chat(chat, &GenerationParams::default(), &CancellationToken::new(), on_text)?;
+        m.generate_chat(
+            chat,
+            &GenerationParams::default(),
+            &CancellationToken::new(),
+            on_text,
+        )?;
         Ok(())
     }
 }
 
 #[cfg(feature = "llama")]
-fn generate_local(path: &Path, chat: &[ChatMessage], on_text: &mut dyn FnMut(&str)) -> AraResult<()> {
+fn generate_local(
+    path: &Path,
+    chat: &[ChatMessage],
+    on_text: &mut dyn FnMut(&str),
+) -> AraResult<()> {
     use ara_inference::{llama::LlamaEngine, InferenceEngine, LoadParams};
     let mut model = LlamaEngine.load(path, &LoadParams::default())?;
-    let params = GenerationParams { max_tokens: 512, ..Default::default() };
+    let params = GenerationParams {
+        max_tokens: 512,
+        ..Default::default()
+    };
     model.generate_chat(chat, &params, &CancellationToken::new(), on_text)?;
     Ok(())
 }
 
 #[cfg(not(feature = "llama"))]
 fn generate_local(_: &Path, _: &[ChatMessage], _: &mut dyn FnMut(&str)) -> AraResult<()> {
-    Err(AraError::Internal("this build has no inference engine".into()))
+    Err(AraError::Internal(
+        "this build has no inference engine".into(),
+    ))
 }
 
 /// Stable random id for ARA Cloud quotas. Not linked to a name or account.
@@ -181,8 +220,12 @@ pub fn friendly_error(e: &AraError) -> String {
             .collect();
         return match code.as_str() {
             "user_quota" => "استخدمت إجابات اليوم عبر الإنترنت. جرّب غدًا أو استخدم نموذجًا على جهازك.",
-            "slow_down" | "ip_limit" | "registration_closed" | "busy" => "طلبات كثيرة. انتظر دقيقة وجرّب تاني.",
-            "global_cap" => "سعة الإجابات عبر الإنترنت لليوم خلصت. جرّب بكرة أو استخدم نموذجًا على جهازك.",
+            "slow_down" | "ip_limit" | "registration_closed" | "busy" => {
+                "طلبات كثيرة. انتظر دقيقة وجرّب تاني."
+            }
+            "global_cap" => {
+                "سعة الإجابات عبر الإنترنت لليوم خلصت. جرّب بكرة أو استخدم نموذجًا على جهازك."
+            }
             "disabled" => "ARA Cloud متوقف حاليًا. استخدم نموذجًا على جهازك.",
             "too_long" => "الرسالة طويلة جدًا على ARA Cloud. اختصرها وجرّب تاني.",
             _ => "ARA Cloud ما قدرش يرد دلوقتي. جرّب كمان شوية.",
@@ -200,7 +243,11 @@ mod tests {
     use super::*;
 
     fn engine() -> (Engine, std::path::PathBuf) {
-        let dir = std::env::temp_dir().join(format!("ara-eng-{}-{:?}", std::process::id(), std::thread::current().id()));
+        let dir = std::env::temp_dir().join(format!(
+            "ara-eng-{}-{:?}",
+            std::process::id(),
+            std::thread::current().id()
+        ));
         std::fs::create_dir_all(&dir).unwrap();
         (Engine::open(&dir).unwrap(), dir)
     }
@@ -212,7 +259,9 @@ mod tests {
         // be a network error, not the consent error.
         e.cloud_url = "https://127.0.0.1:1".into();
         let mut got = String::new();
-        let r = e.chat(CLOUD_ID, &[("user".into(), "hi".into())], false, &mut |t| got.push_str(t));
+        let r = e.chat(CLOUD_ID, &[("user".into(), "hi".into())], false, &mut |t| {
+            got.push_str(t)
+        });
         let err = r.unwrap_err().to_string();
         assert!(err.contains(CONSENT_REQUIRED), "{err}");
         assert!(got.is_empty());
@@ -231,10 +280,14 @@ mod tests {
 
     #[test]
     fn friendly_errors_are_arabic_not_codes() {
-        let q = friendly_error(&AraError::InsufficientResources("ara_cloud:user_quota".into()));
+        let q = friendly_error(&AraError::InsufficientResources(
+            "ara_cloud:user_quota".into(),
+        ));
         assert!(q.contains("إجابات اليوم") && !q.contains("ara_cloud"));
         let o = friendly_error(&AraError::Io("ara_cloud:upstream_failed".into()));
         assert!(!o.contains("ara_cloud"));
-        assert!(friendly_error(&AraError::Unsupported(CONSENT_REQUIRED.into())).contains("موافقتك"));
+        assert!(
+            friendly_error(&AraError::Unsupported(CONSENT_REQUIRED.into())).contains("موافقتك")
+        );
     }
 }

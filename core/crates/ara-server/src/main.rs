@@ -16,7 +16,10 @@ use quota::{Deny, Limits, Quota};
 use ring::hmac;
 use serde_json::{json, Value};
 use std::io::Read;
-use std::sync::{atomic::{AtomicBool, Ordering}, Arc, Mutex};
+use std::sync::{
+    atomic::{AtomicBool, Ordering},
+    Arc, Mutex,
+};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tiny_http::{Header, Method, Request, Response, Server};
 
@@ -49,7 +52,10 @@ fn envn(k: &str, d: u64) -> u64 {
     env(k).and_then(|v| v.parse().ok()).unwrap_or(d)
 }
 fn now_s() -> u64 {
-    SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0)
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0)
 }
 fn hex(b: &[u8]) -> String {
     b.iter().map(|x| format!("{x:02x}")).collect()
@@ -92,7 +98,10 @@ impl App {
         if !(0..900).contains(&age) || !ct_eq(sig, &self.sign(t)) {
             return Err("bad_challenge");
         }
-        let h = ring::digest::digest(&ring::digest::SHA256, format!("{c}:{id}:{nonce}").as_bytes());
+        let h = ring::digest::digest(
+            &ring::digest::SHA256,
+            format!("{c}:{id}:{nonce}").as_bytes(),
+        );
         if zero_bits(h.as_ref()) < self.pow_bits {
             return Err("bad_pow");
         }
@@ -120,13 +129,26 @@ fn validate(body: &Value) -> Option<(Vec<Value>, u64, f64)> {
     if total > 12000 || !has_user {
         return None;
     }
-    let mt = body.get("max_tokens").and_then(|v| v.as_f64()).filter(|v| *v >= 1.0).unwrap_or(800.0).floor().min(1000.0) as u64;
-    let t = body.get("temperature").and_then(|v| v.as_f64()).unwrap_or(0.7).clamp(0.0, 1.5);
+    let mt = body
+        .get("max_tokens")
+        .and_then(|v| v.as_f64())
+        .filter(|v| *v >= 1.0)
+        .unwrap_or(800.0)
+        .floor()
+        .min(1000.0) as u64;
+    let t = body
+        .get("temperature")
+        .and_then(|v| v.as_f64())
+        .unwrap_or(0.7)
+        .clamp(0.0, 1.5);
     Some((out, mt, t))
 }
 
 fn call_provider(p: &Provider, msgs: &[Value], mt: u64, t: f64) -> Option<String> {
-    let agent: ureq::Agent = ureq::Agent::config_builder().timeout_global(Some(Duration::from_secs(45))).build().into();
+    let agent: ureq::Agent = ureq::Agent::config_builder()
+        .timeout_global(Some(Duration::from_secs(45)))
+        .build()
+        .into();
     let body = json!({"model": p.model, "messages": msgs, "max_tokens": mt, "temperature": t});
     let mut r = agent
         .post(&p.url)
@@ -136,7 +158,10 @@ fn call_provider(p: &Provider, msgs: &[Value], mt: u64, t: f64) -> Option<String
         .ok()?;
     let txt = r.body_mut().read_to_string().ok()?;
     let v: Value = serde_json::from_str(&txt).ok()?;
-    v["choices"][0]["message"]["content"].as_str().filter(|s| !s.is_empty()).map(|s| s.to_string())
+    v["choices"][0]["message"]["content"]
+        .as_str()
+        .filter(|s| !s.is_empty())
+        .map(|s| s.to_string())
 }
 
 fn hdr(k: &str, v: &str) -> Header {
@@ -155,22 +180,36 @@ fn err(req: Request, status: u16, e: &str) {
 }
 
 fn header(req: &Request, name: &str) -> String {
-    req.headers().iter().find(|h| h.field.as_str().as_str().eq_ignore_ascii_case(name)).map(|h| h.value.as_str().to_string()).unwrap_or_default()
+    req.headers()
+        .iter()
+        .find(|h| h.field.as_str().as_str().eq_ignore_ascii_case(name))
+        .map(|h| h.value.as_str().to_string())
+        .unwrap_or_default()
 }
 
 fn client_ip(app: &App, req: &Request) -> String {
     if app.trust_proxy {
         let x = header(req, "x-forwarded-for");
-        if let Some(f) = x.split(',').next().map(|s| s.trim()).filter(|s| !s.is_empty()) {
+        if let Some(f) = x
+            .split(',')
+            .next()
+            .map(|s| s.trim())
+            .filter(|s| !s.is_empty())
+        {
             return f.to_string();
         }
     }
-    req.remote_addr().map(|a| a.ip().to_string()).unwrap_or_else(|| "unknown".into())
+    req.remote_addr()
+        .map(|a| a.ip().to_string())
+        .unwrap_or_else(|| "unknown".into())
 }
 
 fn read_body(req: &mut Request, max: usize) -> Option<Vec<u8>> {
     let mut buf = vec![];
-    req.as_reader().take(max as u64 + 1).read_to_end(&mut buf).ok()?;
+    req.as_reader()
+        .take(max as u64 + 1)
+        .read_to_end(&mut buf)
+        .ok()?;
     (buf.len() <= max).then_some(buf)
 }
 
@@ -204,11 +243,17 @@ fn admin(app: &App, mut req: Request, path: &str, ip: &str) {
             let mut s = app.quota.stats();
             s["kill"] = json!(app.kill.load(Ordering::Relaxed));
             s["require_reg"] = json!(app.require_reg.load(Ordering::Relaxed));
-            s["providers"] = json!(app.providers.iter().map(|p| json!({"id": p.name, "model": p.model, "cap": p.cap})).collect::<Vec<_>>());
+            s["providers"] = json!(app
+                .providers
+                .iter()
+                .map(|p| json!({"id": p.name, "model": p.model, "cap": p.cap}))
+                .collect::<Vec<_>>());
             reply(req, 200, s)
         }
         (Method::Post, "/admin/api/flags") => {
-            let Some(b) = read_body(&mut req, 1024).and_then(|b| serde_json::from_slice::<Value>(&b).ok()) else {
+            let Some(b) =
+                read_body(&mut req, 1024).and_then(|b| serde_json::from_slice::<Value>(&b).ok())
+            else {
                 return err(req, 400, "bad_json");
             };
             if let Some(k) = b["kill"].as_bool() {
@@ -217,7 +262,11 @@ fn admin(app: &App, mut req: Request, path: &str, ip: &str) {
             if let Some(k) = b["require_reg"].as_bool() {
                 app.require_reg.store(k, Ordering::Relaxed);
             }
-            reply(req, 200, json!({"ok": true, "kill": app.kill.load(Ordering::Relaxed), "require_reg": app.require_reg.load(Ordering::Relaxed)}))
+            reply(
+                req,
+                200,
+                json!({"ok": true, "kill": app.kill.load(Ordering::Relaxed), "require_reg": app.require_reg.load(Ordering::Relaxed)}),
+            )
         }
         _ => orders::admin(app, req, path),
     }
@@ -270,7 +319,11 @@ fn handle(app: &App, mut req: Request) {
     };
 
     if is_reg {
-        let (id, c, nonce) = (body["id"].as_str().unwrap_or(""), body["c"].as_str().unwrap_or(""), body["nonce"].as_str().unwrap_or(""));
+        let (id, c, nonce) = (
+            body["id"].as_str().unwrap_or(""),
+            body["c"].as_str().unwrap_or(""),
+            body["nonce"].as_str().unwrap_or(""),
+        );
         if !valid_id(id) || c.is_empty() || nonce.is_empty() || nonce.len() > 32 {
             return err(req, 400, "bad_register");
         }
@@ -290,10 +343,27 @@ fn handle(app: &App, mut req: Request) {
     let Some((msgs, mt, t)) = validate(&body) else {
         return err(req, 400, "bad_messages");
     };
-    let used = match app.quota.reserve(&id, &ip, app.require_reg.load(Ordering::Relaxed), &app.limits) {
+    let used = match app.quota.reserve(
+        &id,
+        &ip,
+        app.require_reg.load(Ordering::Relaxed),
+        &app.limits,
+    ) {
         Ok(u) => u,
-        Err(Deny::UserQuota) => return reply(req, 429, json!({"error": "user_quota", "limit": app.limits.user_daily})),
-        Err(d) => return err(req, if d == Deny::Unregistered { 401 } else { 429 }, d.code()),
+        Err(Deny::UserQuota) => {
+            return reply(
+                req,
+                429,
+                json!({"error": "user_quota", "limit": app.limits.user_daily}),
+            )
+        }
+        Err(d) => {
+            return err(
+                req,
+                if d == Deny::Unregistered { 401 } else { 429 },
+                d.code(),
+            )
+        }
     };
     for p in &app.providers {
         if !app.quota.provider_slot(p.name, p.cap) {
@@ -301,7 +371,11 @@ fn handle(app: &App, mut req: Request) {
         }
         if let Some(text) = call_provider(p, &msgs, mt, t) {
             let rem = app.limits.user_daily.saturating_sub(used);
-            return reply(req, 200, json!({"text": text, "provider": p.name, "remaining": rem}));
+            return reply(
+                req,
+                200,
+                json!({"text": text, "provider": p.name, "remaining": rem}),
+            );
         }
     }
     app.quota.refund(&id);
@@ -311,7 +385,9 @@ fn handle(app: &App, mut req: Request) {
 fn random_hex(n: usize) -> String {
     use ring::rand::SecureRandom;
     let mut b = vec![0u8; n];
-    ring::rand::SystemRandom::new().fill(&mut b).expect("system randomness");
+    ring::rand::SystemRandom::new()
+        .fill(&mut b)
+        .expect("system randomness");
     hex(&b)
 }
 
@@ -327,7 +403,9 @@ fn main() {
     }
     if std::env::args().nth(1).as_deref() == Some("--show-admin-token") {
         let state = env("ARA_STATE").unwrap_or_else(|| "ara-server-state.json".into());
-        match secrets::load(std::path::Path::new(&format!("{state}.secrets"))).and_then(|t| t.lines().next().map(String::from)) {
+        match secrets::load(std::path::Path::new(&format!("{state}.secrets")))
+            .and_then(|t| t.lines().next().map(String::from))
+        {
             Some(t) => println!("{t}"),
             None => {
                 eprintln!("No generated admin token found (it is only created for a local bind).");
@@ -363,20 +441,57 @@ fn main() {
                     eprintln!("Could not store the generated secrets safely. Set ARA_ADMIN_TOKEN and ARA_REG_SECRET instead.");
                     std::process::exit(2);
                 }
-                eprintln!("First run: secrets created in {} (protected for this user)", f.display());
+                eprintln!(
+                    "First run: secrets created in {} (protected for this user)",
+                    f.display()
+                );
             }
         }
     }
     let mut providers = vec![];
     for (name, url, kenv, menv, dm, cenv, dc) in [
-        ("groq", GROQ_URL, "GROQ_KEY", "GROQ_MODEL", "openai/gpt-oss-120b", "CAP_GROQ", 800),
-        ("openrouter", "https://openrouter.ai/api/v1/chat/completions", "OR_KEY", "OR_MODEL", "openrouter/free", "CAP_OR", 45),
-        ("gemini", "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", "GEMINI_KEY", "GEMINI_MODEL", "gemini-3.5-flash-lite", "CAP_GEMINI", 150),
+        (
+            "groq",
+            GROQ_URL,
+            "GROQ_KEY",
+            "GROQ_MODEL",
+            "openai/gpt-oss-120b",
+            "CAP_GROQ",
+            800,
+        ),
+        (
+            "openrouter",
+            "https://openrouter.ai/api/v1/chat/completions",
+            "OR_KEY",
+            "OR_MODEL",
+            "openrouter/free",
+            "CAP_OR",
+            45,
+        ),
+        (
+            "gemini",
+            "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+            "GEMINI_KEY",
+            "GEMINI_MODEL",
+            "gemini-3.5-flash-lite",
+            "CAP_GEMINI",
+            150,
+        ),
     ] {
         if let Some(key) = env(kenv) {
             // GROQ_URL lets tests point groq at a fake upstream; it is a trusted env setting.
-            let url = if name == "groq" { env("GROQ_URL").unwrap_or(url.into()) } else { url.to_string() };
-            providers.push(Provider { name, url, key, model: env(menv).unwrap_or(dm.into()), cap: envn(cenv, dc) });
+            let url = if name == "groq" {
+                env("GROQ_URL").unwrap_or(url.into())
+            } else {
+                url.to_string()
+            };
+            providers.push(Provider {
+                name,
+                url,
+                key,
+                model: env(menv).unwrap_or(dm.into()),
+                cap: envn(cenv, dc),
+            });
         }
     }
     let d = Limits::default();
@@ -405,7 +520,10 @@ fn main() {
         eprintln!("cannot listen on {bind}: {e}");
         std::process::exit(1);
     }));
-    eprintln!("ara-server listening on http://{bind} with {} provider(s)", app.providers.len());
+    eprintln!(
+        "ara-server listening on http://{bind} with {} provider(s)",
+        app.providers.len()
+    );
     let mut hs = vec![];
     for _ in 0..8 {
         let (s, a) = (server.clone(), app.clone());
@@ -431,7 +549,10 @@ mod tests {
         assert!(validate(&json!({"messages":[]})).is_none());
         let long = "x".repeat(6001);
         assert!(validate(&json!({"messages":[{"role":"user","content": long}]})).is_none());
-        let (_, mt, t) = validate(&json!({"messages":[{"role":"user","content":"a"}],"max_tokens":99999,"temperature":9})).unwrap();
+        let (_, mt, t) = validate(
+            &json!({"messages":[{"role":"user","content":"a"}],"max_tokens":99999,"temperature":9}),
+        )
+        .unwrap();
         assert_eq!((mt, t), (1000, 1.5));
     }
     #[test]
@@ -444,18 +565,34 @@ mod tests {
     #[test]
     fn challenge_signature_and_pow() {
         let app = App {
-            quota: Quota::new(None, b"t"), limits: Limits::default(),
+            quota: Quota::new(None, b"t"),
+            limits: Limits::default(),
             reg_key: hmac::Key::new(hmac::HMAC_SHA256, b"secretsecretsecretsecretsecret"),
-            admin_token: "x".repeat(24), pow_bits: 8, providers: vec![], kill: AtomicBool::new(false),
-            require_reg: AtomicBool::new(false), trust_proxy: false, fails: Default::default(), orders: orders::Orders::new(None),
+            admin_token: "x".repeat(24),
+            pow_bits: 8,
+            providers: vec![],
+            kill: AtomicBool::new(false),
+            require_reg: AtomicBool::new(false),
+            trust_proxy: false,
+            fails: Default::default(),
+            orders: orders::Orders::new(None),
         };
         let c = app.challenge();
         let id = "abcdefghijklmnop";
-        let nonce = (0u64..).map(|n| n.to_string()).find(|n| {
-            zero_bits(ring::digest::digest(&ring::digest::SHA256, format!("{c}:{id}:{n}").as_bytes()).as_ref()) >= 8
-        }).unwrap();
+        let nonce = (0u64..)
+            .map(|n| n.to_string())
+            .find(|n| {
+                zero_bits(
+                    ring::digest::digest(&ring::digest::SHA256, format!("{c}:{id}:{n}").as_bytes())
+                        .as_ref(),
+                ) >= 8
+            })
+            .unwrap();
         assert!(app.check_pow(&c, id, &nonce).is_ok());
-        assert_eq!(app.check_pow("1.deadbeef", id, &nonce), Err("bad_challenge"));
+        assert_eq!(
+            app.check_pow("1.deadbeef", id, &nonce),
+            Err("bad_challenge")
+        );
         assert_eq!(app.check_pow(&c, id, "zzzzzzzzzz"), Err("bad_pow"));
     }
 }

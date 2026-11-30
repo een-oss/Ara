@@ -18,7 +18,14 @@ pub struct Limits {
 
 impl Default for Limits {
     fn default() -> Self {
-        Self { per_min: 8, user_daily: 5, ip_daily: 60, global_daily: 1200, ip_new_ids: 8, reg_daily: 300 }
+        Self {
+            per_min: 8,
+            user_daily: 5,
+            ip_daily: 60,
+            global_daily: 1200,
+            ip_new_ids: 8,
+            reg_daily: 300,
+        }
     }
 }
 
@@ -56,7 +63,10 @@ pub struct Quota {
 
 fn today() -> String {
     // UTC date from the system clock, no external crate.
-    let secs = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
+    let secs = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
     let z = (secs / 86400) as i64 + 719_468;
     let era = z.div_euclid(146_097);
     let doe = z.rem_euclid(146_097);
@@ -85,7 +95,12 @@ impl Quota {
                 }
             }
         }
-        Self { inner: Mutex::new(map), day: Mutex::new(day), file, salt: salt.to_vec() }
+        Self {
+            inner: Mutex::new(map),
+            day: Mutex::new(day),
+            file,
+            salt: salt.to_vec(),
+        }
     }
 
     /// Installs and IPs are never stored as given: only a salted hash.
@@ -93,7 +108,10 @@ impl Quota {
         let mut c = ring::digest::Context::new(&ring::digest::SHA256);
         c.update(&self.salt);
         c.update(x.as_bytes());
-        c.finish().as_ref()[..10].iter().map(|b| format!("{b:02x}")).collect()
+        c.finish().as_ref()[..10]
+            .iter()
+            .map(|b| format!("{b:02x}"))
+            .collect()
     }
 
     fn with<R>(&self, now_day: &str, f: impl FnOnce(&mut BTreeMap<String, u64>) -> R) -> R {
@@ -149,7 +167,15 @@ impl Quota {
     pub fn reserve(&self, id: &str, ip: &str, require_reg: bool, l: &Limits) -> Result<u64, Deny> {
         self.reserve_at(&today(), minute_now(), id, ip, require_reg, l)
     }
-    pub fn reserve_at(&self, day: &str, minute: u64, id: &str, ip: &str, require_reg: bool, l: &Limits) -> Result<u64, Deny> {
+    pub fn reserve_at(
+        &self,
+        day: &str,
+        minute: u64,
+        id: &str,
+        ip: &str,
+        require_reg: bool,
+        l: &Limits,
+    ) -> Result<u64, Deny> {
         let (id, ip) = (self.h(id), self.h(ip));
         let (id, ip) = (id.as_str(), ip.as_str());
         self.with(day, |m| {
@@ -243,11 +269,17 @@ impl Quota {
 }
 
 fn now_secs() -> u64 {
-    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0)
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0)
 }
 
 fn minute_now() -> u64 {
-    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs() / 60).unwrap_or(0)
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs() / 60)
+        .unwrap_or(0)
 }
 
 #[cfg(test)]
@@ -255,7 +287,10 @@ mod tests {
     use super::*;
     const D: &str = "2026-11-30";
     fn lim() -> Limits {
-        Limits { per_min: 100, ..Default::default() }
+        Limits {
+            per_min: 100,
+            ..Default::default()
+        }
     }
 
     #[test]
@@ -263,11 +298,20 @@ mod tests {
         let q = Quota::new(None, b"t");
         let l = lim();
         for n in 1..=5 {
-            assert_eq!(q.reserve_at(D, 1, "installaaaaaaaaaa1", "1.1.1.1", false, &l), Ok(n));
+            assert_eq!(
+                q.reserve_at(D, 1, "installaaaaaaaaaa1", "1.1.1.1", false, &l),
+                Ok(n)
+            );
         }
-        assert_eq!(q.reserve_at(D, 1, "installaaaaaaaaaa1", "1.1.1.1", false, &l), Err(Deny::UserQuota));
+        assert_eq!(
+            q.reserve_at(D, 1, "installaaaaaaaaaa1", "1.1.1.1", false, &l),
+            Err(Deny::UserQuota)
+        );
         // Another install is unaffected.
-        assert_eq!(q.reserve_at(D, 1, "installbbbbbbbbbb2", "1.1.1.1", false, &l), Ok(1));
+        assert_eq!(
+            q.reserve_at(D, 1, "installbbbbbbbbbb2", "1.1.1.1", false, &l),
+            Ok(1)
+        );
     }
 
     #[test]
@@ -275,49 +319,99 @@ mod tests {
         let q = Quota::new(None, b"t");
         let l = lim();
         for i in 0..8 {
-            assert!(q.reserve_at(D, 1, &format!("farm-id-number-{i:04}"), "9.9.9.9", false, &l).is_ok());
+            assert!(q
+                .reserve_at(
+                    D,
+                    1,
+                    &format!("farm-id-number-{i:04}"),
+                    "9.9.9.9",
+                    false,
+                    &l
+                )
+                .is_ok());
         }
-        assert_eq!(q.reserve_at(D, 1, "farm-id-number-9999", "9.9.9.9", false, &l), Err(Deny::IpLimit));
+        assert_eq!(
+            q.reserve_at(D, 1, "farm-id-number-9999", "9.9.9.9", false, &l),
+            Err(Deny::IpLimit)
+        );
     }
 
     #[test]
     fn per_minute_limit_and_new_minute_resets() {
         let q = Quota::new(None, b"t");
-        let l = Limits { per_min: 2, ip_new_ids: 100, ..Default::default() };
-        assert!(q.reserve_at(D, 7, "idddddddddddddd01", "2.2.2.2", false, &l).is_ok());
-        assert!(q.reserve_at(D, 7, "idddddddddddddd02", "2.2.2.2", false, &l).is_ok());
-        assert_eq!(q.reserve_at(D, 7, "idddddddddddddd03", "2.2.2.2", false, &l), Err(Deny::SlowDown));
-        assert!(q.reserve_at(D, 8, "idddddddddddddd03", "2.2.2.2", false, &l).is_ok());
+        let l = Limits {
+            per_min: 2,
+            ip_new_ids: 100,
+            ..Default::default()
+        };
+        assert!(q
+            .reserve_at(D, 7, "idddddddddddddd01", "2.2.2.2", false, &l)
+            .is_ok());
+        assert!(q
+            .reserve_at(D, 7, "idddddddddddddd02", "2.2.2.2", false, &l)
+            .is_ok());
+        assert_eq!(
+            q.reserve_at(D, 7, "idddddddddddddd03", "2.2.2.2", false, &l),
+            Err(Deny::SlowDown)
+        );
+        assert!(q
+            .reserve_at(D, 8, "idddddddddddddd03", "2.2.2.2", false, &l)
+            .is_ok());
     }
 
     #[test]
     fn registration_required_blocks_unregistered_and_allows_registered() {
         let q = Quota::new(None, b"t");
         let l = lim();
-        assert_eq!(q.reserve_at(D, 1, "regggggggggggggg1", "3.3.3.3", true, &l), Err(Deny::Unregistered));
-        q.register_on(D, "regggggggggggggg1", "3.3.3.3", &l).unwrap();
-        assert!(q.reserve_at(D, 1, "regggggggggggggg1", "3.3.3.3", true, &l).is_ok());
+        assert_eq!(
+            q.reserve_at(D, 1, "regggggggggggggg1", "3.3.3.3", true, &l),
+            Err(Deny::Unregistered)
+        );
+        q.register_on(D, "regggggggggggggg1", "3.3.3.3", &l)
+            .unwrap();
+        assert!(q
+            .reserve_at(D, 1, "regggggggggggggg1", "3.3.3.3", true, &l)
+            .is_ok());
     }
 
     #[test]
     fn global_cap_stops_everyone() {
         let q = Quota::new(None, b"t");
-        let l = Limits { global_daily: 2, per_min: 100, ip_new_ids: 100, ..Default::default() };
-        assert!(q.reserve_at(D, 1, "gloooooooooooooa1", "4.4.4.4", false, &l).is_ok());
-        assert!(q.reserve_at(D, 1, "gloooooooooooooa2", "4.4.4.4", false, &l).is_ok());
-        assert_eq!(q.reserve_at(D, 1, "gloooooooooooooa3", "4.4.4.4", false, &l), Err(Deny::GlobalCap));
+        let l = Limits {
+            global_daily: 2,
+            per_min: 100,
+            ip_new_ids: 100,
+            ..Default::default()
+        };
+        assert!(q
+            .reserve_at(D, 1, "gloooooooooooooa1", "4.4.4.4", false, &l)
+            .is_ok());
+        assert!(q
+            .reserve_at(D, 1, "gloooooooooooooa2", "4.4.4.4", false, &l)
+            .is_ok());
+        assert_eq!(
+            q.reserve_at(D, 1, "gloooooooooooooa3", "4.4.4.4", false, &l),
+            Err(Deny::GlobalCap)
+        );
     }
 
     #[test]
     fn new_day_resets_counters_but_keeps_registrations() {
         let q = Quota::new(None, b"t");
         let l = lim();
-        q.register_on(D, "keepppppppppppp01", "5.5.5.5", &l).unwrap();
+        q.register_on(D, "keepppppppppppp01", "5.5.5.5", &l)
+            .unwrap();
         for _ in 0..5 {
-            q.reserve_at(D, 1, "keepppppppppppp01", "5.5.5.5", true, &l).unwrap();
+            q.reserve_at(D, 1, "keepppppppppppp01", "5.5.5.5", true, &l)
+                .unwrap();
         }
-        assert_eq!(q.reserve_at(D, 1, "keepppppppppppp01", "5.5.5.5", true, &l), Err(Deny::UserQuota));
-        assert!(q.reserve_at("2026-12-01", 2, "keepppppppppppp01", "5.5.5.5", true, &l).is_ok());
+        assert_eq!(
+            q.reserve_at(D, 1, "keepppppppppppp01", "5.5.5.5", true, &l),
+            Err(Deny::UserQuota)
+        );
+        assert!(q
+            .reserve_at("2026-12-01", 2, "keepppppppppppp01", "5.5.5.5", true, &l)
+            .is_ok());
     }
 
     #[test]
@@ -327,10 +421,14 @@ mod tests {
         let l = lim();
         {
             let q = Quota::new(Some(f.clone()), b"t");
-            q.reserve_at(&today(), 1, "persistttttttttt01", "6.6.6.6", false, &l).unwrap();
+            q.reserve_at(&today(), 1, "persistttttttttt01", "6.6.6.6", false, &l)
+                .unwrap();
         }
         let q2 = Quota::new(Some(f.clone()), b"t");
-        assert_eq!(q2.reserve_at(&today(), 1, "persistttttttttt01", "6.6.6.6", false, &l), Ok(2));
+        assert_eq!(
+            q2.reserve_at(&today(), 1, "persistttttttttt01", "6.6.6.6", false, &l),
+            Ok(2)
+        );
         let _ = std::fs::remove_file(&f);
     }
 
@@ -338,18 +436,37 @@ mod tests {
     fn registration_expires_after_30_days_not_before() {
         let q = Quota::new(None, b"t");
         let l = lim();
-        q.register_on(D, "oldddddddddddddd01", "7.7.7.7", &l).unwrap();
-        q.register_on(D, "freshhhhhhhhhhhh01", "7.7.7.7", &l).unwrap();
+        q.register_on(D, "oldddddddddddddd01", "7.7.7.7", &l)
+            .unwrap();
+        q.register_on(D, "freshhhhhhhhhhhh01", "7.7.7.7", &l)
+            .unwrap();
         let old = format!("reg:{}", q.h("oldddddddddddddd01"));
         let young = format!("reg:{}", q.h("freshhhhhhhhhhhh01"));
-        q.inner.lock().unwrap().insert(old.clone(), now_secs() - 31 * 86400);
-        q.inner.lock().unwrap().insert(young.clone(), now_secs() - 29 * 86400);
+        q.inner
+            .lock()
+            .unwrap()
+            .insert(old.clone(), now_secs() - 31 * 86400);
+        q.inner
+            .lock()
+            .unwrap()
+            .insert(young.clone(), now_secs() - 29 * 86400);
         // A day change prunes only the expired registration; the client can register again.
-        assert!(q.reserve_at("2026-12-02", 5, "x-trigger-reset-0001", "8.8.8.8", false, &l).is_ok());
+        assert!(q
+            .reserve_at(
+                "2026-12-02",
+                5,
+                "x-trigger-reset-0001",
+                "8.8.8.8",
+                false,
+                &l
+            )
+            .is_ok());
         let m = q.inner.lock().unwrap();
         assert!(!m.contains_key(&old) && m.contains_key(&young));
         drop(m);
-        assert!(q.register_on("2026-12-02", "oldddddddddddddd01", "7.7.7.7", &l).is_ok());
+        assert!(q
+            .register_on("2026-12-02", "oldddddddddddddd01", "7.7.7.7", &l)
+            .is_ok());
     }
 
     #[test]
@@ -357,9 +474,20 @@ mod tests {
         let f = std::env::temp_dir().join(format!("ara-quota-raw-{}.json", std::process::id()));
         let _ = std::fs::remove_file(&f);
         let q = Quota::new(Some(f.clone()), b"salt");
-        q.reserve_at(&today(), 1, "rawidddddddddddd01", "203.0.113.77", false, &lim()).unwrap();
+        q.reserve_at(
+            &today(),
+            1,
+            "rawidddddddddddd01",
+            "203.0.113.77",
+            false,
+            &lim(),
+        )
+        .unwrap();
         let t = std::fs::read_to_string(&f).unwrap();
-        assert!(!t.contains("203.0.113.77") && !t.contains("rawidddddddddddd01"), "{t}");
+        assert!(
+            !t.contains("203.0.113.77") && !t.contains("rawidddddddddddd01"),
+            "{t}"
+        );
         let _ = std::fs::remove_file(&f);
     }
 
