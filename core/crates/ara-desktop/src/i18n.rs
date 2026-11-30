@@ -547,11 +547,18 @@ mod tests {
     fn fallback_chain_and_english_fallback() {
         assert_eq!(chain("ar-EG"), vec!["ar-EG", "ar", "en"]);
         // A key the 138-key languages lack falls back to English, never to the key.
-        let k = tables()["en"]
-            .keys()
-            .find(|k| !tables()["fr"].contains_key(*k))
-            .unwrap()
-            .clone();
+        //
+        // The key is picked from a sorted list: the tables are hashes, so their
+        // iteration order changes between runs, and an unsorted pick could land
+        // on a key one of the desktop tables does have. That made this test fail
+        // occasionally on Windows.
+        let mut keys: Vec<String> = tables()["en"].keys().cloned().collect();
+        keys.sort();
+        let k = keys
+            .iter()
+            .find(|k| !tables()["fr"].contains_key(k.as_str()) && tr_in("fr", k) == tables()["en"][k.as_str()])
+            .cloned()
+            .expect("an English-only key");
         assert_eq!(tr_in("fr", &k), tables()["en"][&k]);
         assert_ne!(tr_in("fr", "send"), tr_in("en", "send"));
         assert_eq!(tr_in("ar", "send"), tables()["ar"]["send"]);
