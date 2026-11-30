@@ -466,7 +466,11 @@ pub fn admin(app: &App, mut req: Request, path: &str) {
                 Ok(())
             });
             match r {
-                Ok(()) => reply(req, 200, json!({"ok": true})),
+                Ok(()) => {
+                    app.audit
+                        .append("orders/decide", &format!("id={id} status={st}"));
+                    reply(req, 200, json!({"ok": true}))
+                }
                 Err(e) => err(req, if e == "not_found" { 404 } else { 400 }, e),
             }
         }
@@ -485,6 +489,10 @@ pub fn admin(app: &App, mut req: Request, path: &str) {
                 });
                 before - l.len()
             });
+            app.audit.append(
+                "orders/delete",
+                &format!("id={id} device={dev} deleted={n}"),
+            );
             reply(req, 200, json!({"ok": true, "deleted": n}))
         }
         (Method::Post, "/admin/api/orders/pubkey") => {
@@ -499,6 +507,7 @@ pub fn admin(app: &App, mut req: Request, path: &str) {
             match parse_pub(raw) {
                 Some(k) => {
                     app.orders.set_pubkey(Some(k));
+                    app.audit.append("orders/pubkey", "set");
                     reply(req, 200, json!({"ok": true, "pubkey_set": true}))
                 }
                 None => err(req, 400, "bad_pubkey"),

@@ -423,6 +423,7 @@ dependencies = [
  "ring",
  "serde",
  "serde_json",
+ "tempfile",
  "tiny_http",
  "ureq",
  "windows-sys 0.59.0",

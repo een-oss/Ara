@@ -16,11 +16,12 @@ serde = { workspace = true, features = ["derive"] }
 tiny_http = "0.12"
 ureq = { version = "=3.5.1", default-features = false, features = ["rustls"] }
 ring = "=0.17.14"
-
-[dev-dependencies]
 ara-cloud = { path = "../ara-cloud", default-features = false }
 ara-inference = { path = "../ara-inference", default-features = false }
 ara-core-api.workspace = true
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_Security_Cryptography"] }
+
+[dev-dependencies]
+tempfile = "3"

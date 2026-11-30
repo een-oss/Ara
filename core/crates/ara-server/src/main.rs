@@ -8,6 +8,7 @@
 //! refuses to start without ARA_ADMIN_TOKEN (24+ chars) and ARA_REG_SECRET
 //! (24+ chars); chat text is never logged or stored.
 
+mod audit;
 mod orders;
 mod quota;
 mod secrets;
@@ -43,6 +44,7 @@ struct App {
     trust_proxy: bool,
     fails: Mutex<std::collections::HashMap<String, (u64, u32)>>,
     orders: orders::Orders,
+    audit: audit::Audit,
 }
 
 /// One extra upstream from `ARA_PROVIDERS_FILE`.
@@ -315,15 +317,28 @@ fn admin(app: &App, mut req: Request, path: &str, ip: &str) {
             };
             if let Some(k) = b["kill"].as_bool() {
                 app.kill.store(k, Ordering::Relaxed);
+                app.audit.append("flags", &format!("kill={k}"));
             }
             if let Some(k) = b["require_reg"].as_bool() {
                 app.require_reg.store(k, Ordering::Relaxed);
+                app.audit.append("flags", &format!("require_reg={k}"));
             }
             reply(
                 req,
                 200,
                 json!({"ok": true, "kill": app.kill.load(Ordering::Relaxed), "require_reg": app.require_reg.load(Ordering::Relaxed)}),
             )
+        }
+        (Method::Get, "/admin/api/audit") => {
+            // Newest first; the query string carries the limit.
+            let limit = req
+                .url()
+                .split("limit=")
+                .nth(1)
+                .and_then(|v| v.split('&').next())
+                .and_then(|v| v.parse::<usize>().ok())
+                .unwrap_or(50);
+            reply(req, 200, json!({"entries": app.audit.tail(limit)}))
         }
         _ => orders::admin(app, req, path),
     }
@@ -609,6 +624,7 @@ fn main() {
         trust_proxy: env("ARA_TRUST_PROXY").as_deref() == Some("1"),
         fails: Default::default(),
         orders: orders::Orders::new(Some(format!("{state}.orders").into())),
+        audit: audit::Audit::new(Some(format!("{state}.audit").into())),
     });
     let server = Arc::new(Server::http(&bind).unwrap_or_else(|e| {
         eprintln!("cannot listen on {bind}: {e}");
@@ -690,6 +706,7 @@ mod tests {
             trust_proxy: false,
             fails: Default::default(),
             orders: orders::Orders::new(None),
+            audit: audit::Audit::new(None),
         };
         let c = app.challenge();
         let id = "abcdefghijklmnop";
