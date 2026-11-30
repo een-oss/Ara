@@ -17,6 +17,7 @@ mod i18n_desktop;
 mod keystore;
 mod locale_files;
 mod md;
+mod providers;
 mod security;
 mod tasks;
 mod ui_text;
