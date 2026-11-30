@@ -1,0 +1,38 @@
+name: Voice whisper build (non-blocking)
+
+# Compile check for ara-voice --features whisper. Never blocks anything.
+on:
+  push:
+    branches: ['feature/windows*']
+    paths: ['core/crates/ara-voice/**', '.github/workflows/voice-whisper.yml']
+  workflow_dispatch:
+
+jobs:
+  whisper:
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: core
+      - name: Linux deps (libclang, cmake, alsa)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libclang-dev clang cmake libasound2-dev pkg-config
+      - name: Windows deps (LLVM, cmake)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          choco install llvm -y --no-progress
+          "LIBCLANG_PATH=C:\Program Files\LLVM\bin" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+      - name: Build ara-voice with whisper
+        working-directory: core
+        run: cargo build -p ara-voice --features whisper
+      - name: Test ara-voice with whisper
+        working-directory: core
+        run: cargo test -p ara-voice --features whisper
