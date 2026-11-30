@@ -56,6 +56,8 @@ export global Tr {
     in property <string> order-rejected;
     in property <string> order-sending;
     in property <string> order-err;
+    in property <string> currency-label;
+    in property <string> currency-auto;
     in property <string> theme-title;
     in property <string> theme-light;
     in property <string> theme-dark;
@@ -358,6 +360,8 @@ export component App inherits Window {
     in-out property <int> store-method-index: 0;
     in property <bool> store-order-pending: false;
     in-out property <bool> store-order-armed: false;
+    in-out property <int> store-currency-index: 0;
+    callback store-currency-changed(int);
     callback store-copy-id();
     callback store-submit(int, int, string, string, string);
     callback store-check();
@@ -809,6 +813,12 @@ export component App inherits Window {
                         horizontal-alignment: Tr.align;
                     }
                 }
+                if page == 5 : HorizontalLayout {
+                    spacing: 12px;
+                    alignment: Tr.rtl ? end : start;
+                    Text { text: Tr.currency-label; color: C.text; vertical-alignment: center; }
+                    ComboBox { model: [Tr.currency-auto, "EGP", "USD"]; current-index <=> store-currency-index; selected => { store-currency-changed(store-currency-index); } }
+                }
                 if page == 5 && store-items.length == 0 : Text { text: Tr.store-empty; color: C.muted; wrap: word-wrap; horizontal-alignment: Tr.align; }
                 if page == 5 : Text { text: Tr.store-addon; color: C.text; horizontal-alignment: Tr.align; }
                 if page == 5 : ComboBox { model: store-addon-names; current-index <=> store-addon-index; }
@@ -1156,20 +1166,6 @@ export component App inherits Window {
                         font-size: 24px;
                         font-weight: 700;
                         vertical-alignment: center;
-                    }
-                    // The mark carries its own dark ground, so it is shown as a
-                    // rounded app icon rather than a square tile dropped on white.
-                    Rectangle {
-                        width: 38px;
-                        height: 38px;
-                        border-radius: 10px;
-                        clip: true;
-                        Image {
-                            source: @image-url("logo.png");
-                            width: parent.width;
-                            height: parent.height;
-                            image-fit: cover;
-                        }
                     }
                 }
                 Btn { label: "+ " + Tr.new-chat; primary: true; enabled: !busy; clicked => { new-chat(); } }
