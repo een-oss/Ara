@@ -26,7 +26,7 @@ use serde_json::{json, Value};
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 use std::cell::RefCell;
 use std::path::PathBuf;
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 slint::include_modules!();
 
@@ -55,8 +55,9 @@ struct State {
 
 thread_local! {
     static STATE: RefCell<Option<State>> = const { RefCell::new(None) };
-    static APP: RefCell<Option<slint::Weak<App>>> = const { RefCell::new(None) };
 }
+
+static APP: OnceLock<slint::Weak<App>> = OnceLock::new();
 
 fn with<R>(f: impl FnOnce(&mut State) -> R) -> R {
     STATE.with(|s| f(s.borrow_mut().as_mut().expect("state")))
@@ -222,8 +223,7 @@ fn refresh(app: &App, model_index: Option<usize>) {
 
 /// Run `f` on the UI thread.
 fn ui(f: impl FnOnce(&App) + Send + 'static) {
-    let weak = APP.with(|a| a.borrow().clone());
-    if let Some(w) = weak {
+    if let Some(w) = APP.get() {
         let _ = w.upgrade_in_event_loop(move |a| f(&a));
     }
 }
@@ -374,7 +374,7 @@ fn run() -> AraResult<()> {
         })
     });
     let app = App::new().map_err(|e| ara_core_api::AraError::Internal(e.to_string()))?;
-    APP.with(|a| *a.borrow_mut() = Some(app.as_weak()));
+    let _ = APP.set(app.as_weak());
     // Prefer an installed local model first.
     let first = with(|st| {
         st.engine
@@ -612,6 +612,9 @@ fn run() -> AraResult<()> {
     });
     let w = app.as_weak();
     app.on_select_chat(move |i| {
+        if with(|st| st.busy || i < 0 || i as usize >= st.chats.len()) {
+            return;
+        }
         with(|st| st.cur = Some(i as usize));
         if let Some(app) = w.upgrade() {
             refresh(&app, None);
@@ -635,6 +638,9 @@ fn run() -> AraResult<()> {
     });
     let w = app.as_weak();
     app.on_model_changed(move |i| {
+        if with(|st| st.busy) {
+            return;
+        }
         with(|st| st.gate.abandon());
         if let Some(app) = w.upgrade() {
             refresh(&app, Some(i.max(0) as usize));

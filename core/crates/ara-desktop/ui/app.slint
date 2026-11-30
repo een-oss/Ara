@@ -282,6 +282,7 @@ export component App inherits Window {
                 Btn { label: "+ " + Tr.new-chat; primary: true; enabled: !busy; clicked => { new-chat(); } }
                 ComboBox {
                     model: model-names;
+                    enabled: !busy;
                     current-index <=> model-index;
                     selected => { model-changed(model-index); }
                 }
