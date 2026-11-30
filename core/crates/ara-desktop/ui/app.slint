@@ -605,24 +605,6 @@ export component App inherits Window {
                 height: 1px;
                 background: C.line;
             }
-            if model-cloud : Rectangle {
-                background: C.error-container;
-                // The banner says something serious, so it gets the height its
-                // text needs instead of one fixed line that gets cut off.
-                VerticalLayout {
-                    padding-left: 14px;
-                    padding-right: 14px;
-                    padding-top: 8px;
-                    padding-bottom: 8px;
-                    Text {
-                        text: Tr.online-banner;
-                        wrap: word-wrap;
-                        color: C.error;
-                        font-size: 13px;
-                        horizontal-alignment: center;
-                    }
-                }
-            }
             Rectangle {
                 background: C.bg;
                 height: 116px;
