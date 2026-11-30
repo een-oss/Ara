@@ -72,7 +72,7 @@ export global Tr {
 
 export struct ChatItem { title: string, selected: bool }
 export struct TaskItem { id: string, title: string }
-export struct MsgItem { text: string, mine: bool, failed: bool }
+export struct MsgItem { text: string, mine: bool, failed: bool, mono: bool }
 
 component Btn inherits Rectangle {
     in property <string> label;
@@ -201,6 +201,7 @@ export component App inherits Window {
                                         text: m.text == "" ? "…" : m.text;
                                         color: m.failed ? C.error : m.mine ? C.on-container : C.text;
                                         font-size: 16px;
+                                        font-family: m.mono ? "monospace" : "";
                                         wrap: word-wrap;
                                         horizontal-alignment: Tr.align;
                                     }

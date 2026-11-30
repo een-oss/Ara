@@ -15,6 +15,7 @@ mod history;
 mod i18n;
 mod keystore;
 mod locale_files;
+mod md;
 mod security;
 mod tasks;
 mod ui_text;
@@ -208,10 +209,14 @@ fn refresh(app: &App, model_index: Option<usize>) {
             .map(|c| {
                 c.msgs
                     .iter()
-                    .map(|m| MsgItem {
-                        text: m.content.as_str().into(),
-                        mine: m.role == "user",
-                        failed: m.failed,
+                    .map(|m| {
+                        let (text, mono) = md::render(&m.content);
+                        MsgItem {
+                            text: text.as_str().into(),
+                            mine: m.role == "user",
+                            failed: m.failed,
+                            mono,
+                        }
                     })
                     .collect()
             })

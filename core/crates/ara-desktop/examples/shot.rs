@@ -41,10 +41,16 @@ fn snap(win: &MinimalSoftwareWindow, path: &str) {
 fn msgs(v: &[(&str, bool, bool)]) -> ModelRc<MsgItem> {
     ModelRc::new(VecModel::from(
         v.iter()
-            .map(|(t, m, f)| MsgItem {
-                text: (*t).into(),
-                mine: *m,
-                failed: *f,
+            .map(|(t, m, f)| {
+                // Fixture text only; the app uses the real renderer in md.rs.
+                let mono = t.contains("```");
+                let text = t.replace("```", "");
+                MsgItem {
+                    text: text.as_str().into(),
+                    mine: *m,
+                    failed: *f,
+                    mono,
+                }
             })
             .collect::<Vec<_>>(),
     ))
