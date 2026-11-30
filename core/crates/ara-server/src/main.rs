@@ -24,7 +24,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tiny_http::{Header, Method, Request, Response, Server};
 
 struct Provider {
-    name: &'static str,
+    name: String,
     url: String,
     key: String,
     model: String,
@@ -43,6 +43,63 @@ struct App {
     trust_proxy: bool,
     fails: Mutex<std::collections::HashMap<String, (u64, u32)>>,
     orders: orders::Orders,
+}
+
+/// One extra upstream from `ARA_PROVIDERS_FILE`.
+struct ProviderSpec {
+    name: String,
+    url: String,
+    key_env: String,
+    model: String,
+    cap: u64,
+}
+
+/// Parses and validates extra providers. Anything that could send traffic in
+/// the clear, collide with a built-in name, or leave the cap unset is refused.
+fn parse_providers(json: &str) -> Result<Vec<ProviderSpec>, String> {
+    let value: serde_json::Value =
+        serde_json::from_str(json).map_err(|e| format!("not valid JSON: {e}"))?;
+    let list = value
+        .as_array()
+        .ok_or_else(|| "expected a list of providers".to_string())?;
+    let mut out = Vec::new();
+    for (i, item) in list.iter().enumerate() {
+        let field = |key: &str| {
+            item[key]
+                .as_str()
+                .map(str::to_string)
+                .filter(|v| !v.is_empty())
+                .ok_or_else(|| format!("provider {}: missing {key}", i + 1))
+        };
+        let name = field("name")?;
+        if !name
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
+            || name.len() > 32
+        {
+            return Err(format!(
+                "provider {name}: use letters, digits, - and _ only"
+            ));
+        }
+        let url = field("url")?;
+        if !url.starts_with("https://") {
+            return Err(format!("provider {name}: url must start with https://"));
+        }
+        let key_env = field("key_env")?;
+        let model = field("model")?;
+        let cap = item["cap"]
+            .as_u64()
+            .filter(|c| *c > 0 && *c <= 1_000_000)
+            .ok_or_else(|| format!("provider {name}: cap must be 1..1000000"))?;
+        out.push(ProviderSpec {
+            name,
+            url,
+            key_env,
+            model,
+            cap,
+        });
+    }
+    Ok(out)
 }
 
 fn env(k: &str) -> Option<String> {
@@ -246,7 +303,7 @@ fn admin(app: &App, mut req: Request, path: &str, ip: &str) {
             s["providers"] = json!(app
                 .providers
                 .iter()
-                .map(|p| json!({"id": p.name, "model": p.model, "cap": p.cap}))
+                .map(|p| json!({"id": p.name.clone(), "model": p.model.clone(), "cap": p.cap}))
                 .collect::<Vec<_>>());
             reply(req, 200, s)
         }
@@ -366,7 +423,7 @@ fn handle(app: &App, mut req: Request) {
         }
     };
     for p in &app.providers {
-        if !app.quota.provider_slot(p.name, p.cap) {
+        if !app.quota.provider_slot(&p.name, p.cap) {
             continue;
         }
         if let Some(text) = call_provider(p, &msgs, mt, t) {
@@ -374,7 +431,7 @@ fn handle(app: &App, mut req: Request) {
             return reply(
                 req,
                 200,
-                json!({"text": text, "provider": p.name, "remaining": rem}),
+                json!({"text": text, "provider": p.name.clone(), "remaining": rem}),
             );
         }
     }
@@ -486,12 +543,49 @@ fn main() {
                 url.to_string()
             };
             providers.push(Provider {
-                name,
+                name: name.to_string(),
                 url,
                 key,
                 model: env(menv).unwrap_or(dm.into()),
                 cap: envn(cenv, dc),
             });
+        }
+    }
+    // Operators can add their own OpenAI-compatible upstreams without rebuilding.
+    // The file names the key's environment variable; it never holds the key.
+    if let Some(path) = env("ARA_PROVIDERS_FILE") {
+        match std::fs::read_to_string(&path)
+            .map_err(|e| format!("{path}: {e}"))
+            .and_then(|text| parse_providers(&text))
+        {
+            Ok(specs) => {
+                for spec in specs {
+                    if providers.iter().any(|p| p.name == spec.name) {
+                        eprintln!("providers: {} already defined, skipping", spec.name);
+                        continue;
+                    }
+                    match env(&spec.key_env) {
+                        Some(key) => {
+                            eprintln!(
+                                "providers: added {} -> {} ({})",
+                                spec.name, spec.url, spec.model
+                            );
+                            providers.push(Provider {
+                                name: spec.name,
+                                url: spec.url,
+                                key,
+                                model: spec.model,
+                                cap: spec.cap,
+                            });
+                        }
+                        None => eprintln!(
+                            "providers: {} skipped, {} is not set",
+                            spec.name, spec.key_env
+                        ),
+                    }
+                }
+            }
+            Err(e) => eprintln!("providers: {e}"),
         }
     }
     let d = Limits::default();
@@ -540,6 +634,26 @@ fn main() {
 
 #[cfg(test)]
 mod tests {
+    use super::*;
+    #[test]
+    fn custom_providers_are_validated() {
+        let ok = r#"[{"name":"mine","url":"https://api.example.com/v1/chat/completions","key_env":"MINE_KEY","model":"llama-3.1-8b","cap":200}]"#;
+        let specs = parse_providers(ok).unwrap();
+        assert_eq!(specs.len(), 1);
+        assert_eq!(specs[0].name, "mine");
+        assert_eq!(specs[0].key_env, "MINE_KEY");
+        // Anything that could send the user's prompt in the clear is refused.
+        let plain = ok.replace("https://", "http://");
+        assert!(parse_providers(&plain).is_err());
+        // A missing or silly cap is refused rather than defaulting to unlimited.
+        assert!(parse_providers(&ok.replace("\"cap\":200", "\"cap\":0")).is_err());
+        assert!(parse_providers(&ok.replace(",\"cap\":200", "")).is_err());
+        // Names are used in logs and quota keys, so keep them boring.
+        assert!(parse_providers(&ok.replace("\"mine\"", "\"../etc\"")).is_err());
+        assert!(parse_providers("{}").is_err());
+        assert!(parse_providers(&ok.replace("\"key_env\":\"MINE_KEY\",", "")).is_err());
+    }
+
     use super::*;
     #[test]
     fn validate_rules() {
