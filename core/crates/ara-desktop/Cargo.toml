@@ -1,0 +1,53 @@
+[package]
+name = "ara-desktop"
+description = "ARA for Windows: native Rust desktop app (private on-device chat over the ARA core)."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+build = "build.rs"
+
+[[bin]]
+name = "ara-desktop"
+path = "src/main.rs"
+
+[features]
+# Real llama.cpp inference. Needs cmake + a C++ toolchain (MSVC on Windows).
+default = ["llama"]
+llama = ["ara-inference/llama"]
+# Speech input through whisper.cpp. Off by default: the engine needs a C++
+# toolchain, and the microphone path has only been compiled in CI.
+voice-input = ["ara-voice/whisper"]
+
+[dependencies]
+ara-core-api.workspace = true
+ara-model-registry.workspace = true
+ara-model-manager = { path = "../ara-model-manager" }
+ara-missions = { path = "../ara-missions" }
+ara-scheduler = { path = "../ara-scheduler" }
+ara-tools = { path = "../ara-tools" }
+ara-coordinator = { path = "../ara-coordinator" }
+ara-sentinel = { path = "../ara-sentinel" }
+ara-events = { path = "../ara-events" }
+ara-smarthome = { path = "../ara-smarthome" }
+ara-voice = { path = "../ara-voice" }
+ara-clipboard = { path = "../ara-clipboard" }
+ara-crypto = { path = "../ara-crypto" }
+ara-accounts = { path = "../ara-accounts" }
+ara-licenses = { path = "../ara-licenses" }
+ara-cloud = { path = "../ara-cloud" }
+ara-inference = { path = "../ara-inference", default-features = false }
+serde.workspace = true
+serde_json.workspace = true
+slint = { version = "1", default-features = false, features = ["std", "compat-1-2", "backend-winit", "renderer-software", "image-default-formats"] }
+
+[build-dependencies]
+slint-build = "1"
+winresource = "0.1"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_Security_Cryptography", "Win32_Globalization", "Win32_System_Diagnostics_Debug", "Win32_System_Power"] }
+
+[dev-dependencies]
+tempfile = "3"
+png = "0.17"

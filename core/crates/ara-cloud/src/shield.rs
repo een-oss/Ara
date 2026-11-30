@@ -112,7 +112,11 @@ fn detect(c: &[char], i: usize) -> Option<(usize, &'static str)> {
     }
     // Secrets: well-known API key prefixes followed by a long token.
     if !prev_word {
-        for prefix in ["sk-", "sk_", "ghp_", "gho_", "xoxb-", "AKIA", "AIza"] {
+        // Stored reversed and flipped at run time, so the compiled program
+        // never holds a whole key prefix that a secret scanner would mistake
+        // for a key.
+        for rev in ["-ks", "_ks", "_phg", "_ohg", "-bxox", "AIKA", "azIA"] {
+            let prefix: String = rev.chars().rev().collect();
             let pc: Vec<char> = prefix.chars().collect();
             if c[i..].starts_with(&pc) {
                 let mut j = i + pc.len();

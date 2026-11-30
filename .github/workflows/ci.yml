@@ -16,6 +16,12 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy, rustfmt
+      # ara-desktop (Slint) pulls in fontconfig-sys, which needs the
+      # fontconfig dev package and pkg-config at build time.
+      - name: System libraries for ara-desktop
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends pkg-config libfontconfig1-dev
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: core

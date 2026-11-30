@@ -28,6 +28,16 @@ pub struct OrderInput {
     pub note: String,
 }
 
+/// The proxy address: https, or plain http on this same machine (127.0.0.1
+/// or [::1] with a port) for a self-hosted ara-server and for tests.
+fn order_base(url: &str) -> AraResult<String> {
+    if url.trim().starts_with("http://") {
+        crate::validate_loopback_url(url)
+    } else {
+        crate::validate_base_url(url)
+    }
+}
+
 fn bad(code: &str) -> AraError {
     AraError::InvalidInput(format!("{ERR_PREFIX}{code}"))
 }
@@ -93,12 +103,19 @@ fn server_error(status: u16, body: &str) -> AraError {
     }
 }
 
+/// True when the proxy says this challenge cannot be used again: it expired,
+/// or its solved answer was already used. A new challenge fixes both.
+fn challenge_is_spent(err: &AraError) -> bool {
+    let d = format!("{err}");
+    d.ends_with("orders:bad_challenge") || d.ends_with("orders:pow_reused")
+}
+
 fn net(e: impl std::fmt::Display) -> AraError {
     AraError::Io(format!("network error: {}", short(&e.to_string())))
 }
 
 fn get_challenge(base: &str) -> AraResult<(String, u32)> {
-    let resp = proxy_agent().get(&format!("{base}/challenge")).call().map_err(net)?;
+    let resp = proxy_agent(false).get(&format!("{base}/challenge")).call().map_err(net)?;
     let status = resp.status().as_u16();
     let text = resp.into_body().read_to_string().map_err(net)?;
     if status != 200 {
@@ -120,7 +137,7 @@ pub fn submit_order(
 ) -> AraResult<String> {
     policy.allow()?;
     validate(input)?;
-    let base = crate::validate_base_url(base_url)?;
+    let base = order_base(base_url)?;
     for attempt in 0..2 {
         let (c, d) = get_challenge(&base)?;
         let nonce = solve_pow(&c, &input.device_id, d, cancel)?;
@@ -135,7 +152,7 @@ pub fn submit_order(
             "c": c,
             "nonce": nonce,
         });
-        let resp = proxy_agent()
+        let resp = proxy_agent(false)
             .post(&format!("{base}/order"))
             .header("Content-Type", "application/json")
             .send(body.to_string())
@@ -146,13 +163,57 @@ pub fn submit_order(
             return Ok(text);
         }
         let err = server_error(status, &text);
-        let expired = matches!(&err, AraError::InvalidInput(d) if d.ends_with("bad_challenge"));
-        if expired && attempt == 0 {
+        if challenge_is_spent(&err) && attempt == 0 {
             continue;
         }
         return Err(err);
     }
     Err(AraError::Io(format!("{ERR_PREFIX}unavailable")))
+}
+
+/// The payment methods the proxy accepts. `GET /order/methods` returns ids
+/// only (`{"methods":[...]}`); labels are the app's own, translated text.
+/// Unknown ids are dropped so a server change cannot show a method the app
+/// has no label for. Any failure falls back to the four built-in ids.
+pub fn parse_methods(body: &str) -> Vec<String> {
+    let listed: Vec<String> = serde_json::from_str::<serde_json::Value>(body)
+        .ok()
+        .and_then(|v| v["methods"].as_array().cloned())
+        .map(|a| {
+            a.iter()
+                .filter_map(|m| m.as_str())
+                .filter(|m| METHODS.contains(m))
+                .map(str::to_string)
+                .collect()
+        })
+        .unwrap_or_default();
+    if listed.is_empty() {
+        METHODS.iter().map(|m| m.to_string()).collect()
+    } else {
+        listed
+    }
+}
+
+/// Fetches the method list. Never fails: offline or on any error the
+/// built-in list is returned.
+pub fn fetch_methods(base_url: &str, policy: NetworkPolicy) -> Vec<String> {
+    let fallback = || parse_methods("");
+    if policy.allow().is_err() {
+        return fallback();
+    }
+    let Ok(base) = order_base(base_url) else {
+        return fallback();
+    };
+    let Ok(resp) = proxy_agent(false).get(&format!("{base}/order/methods")).call() else {
+        return fallback();
+    };
+    if resp.status().as_u16() != 200 {
+        return fallback();
+    }
+    match resp.into_body().read_to_string() {
+        Ok(t) => parse_methods(&t),
+        Err(_) => fallback(),
+    }
 }
 
 /// Asks for an order's state. Returns the proxy's JSON:
@@ -170,8 +231,8 @@ pub fn order_status(
     if order_id.is_empty() || order_id.len() > 24 || !order_id.chars().all(|c| c.is_ascii_alphanumeric()) {
         return Err(bad("bad_request"));
     }
-    let base = crate::validate_base_url(base_url)?;
-    let resp = proxy_agent()
+    let base = order_base(base_url)?;
+    let resp = proxy_agent(false)
         .get(&format!("{base}/order/status?device_id={device_id}&order_id={order_id}"))
         .call()
         .map_err(net)?;
@@ -228,6 +289,103 @@ mod tests {
         assert!(format!("{e}").contains("orders:not_found"));
         let e = server_error(503, "");
         assert!(format!("{e}").contains("orders:busy"));
+    }
+
+    #[test]
+    fn expired_and_reused_challenges_are_retried_with_a_new_one() {
+        for code in ["bad_challenge", "pow_reused"] {
+            let e = server_error(400, &format!(r#"{{"error":"{code}"}}"#));
+            assert!(challenge_is_spent(&e), "{code}");
+        }
+        for code in ["bad_pow", "device_limit", "bad_sent_from"] {
+            let e = server_error(400, &format!(r#"{{"error":"{code}"}}"#));
+            assert!(!challenge_is_spent(&e), "{code}");
+        }
+        assert!(!challenge_is_spent(&server_error(503, "")));
+    }
+
+    #[test]
+    fn method_list_keeps_known_ids_and_falls_back() {
+        let all = parse_methods("");
+        assert_eq!(all, ["vodafone_cash", "etisalat_cash", "binance", "other"]);
+        assert_eq!(parse_methods(r#"{"methods":["binance","visa","other"]}"#), ["binance", "other"]);
+        assert_eq!(parse_methods(r#"{"methods":["visa"]}"#), all);
+        assert_eq!(parse_methods("not json"), all);
+        assert_eq!(fetch_methods("https://x.invalid", NetworkPolicy::StrictOffline), all);
+    }
+
+    /// Local stand-in for the proxy: answers by path, closes every
+    /// connection, and records "METHOD path body" for each request.
+    fn fake_proxy(order_replies: Vec<(u16, &'static str)>) -> (String, std::sync::Arc<std::sync::Mutex<Vec<String>>>) {
+        use std::io::{Read, Write};
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}", l.local_addr().unwrap());
+        let log = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+        let log2 = log.clone();
+        std::thread::spawn(move || {
+            let mut orders = order_replies.into_iter();
+            let mut challenges = 0;
+            for conn in l.incoming() {
+                let Ok(mut c) = conn else { return };
+                let mut req = Vec::new();
+                let mut buf = [0u8; 4096];
+                loop {
+                    let n = c.read(&mut buf).unwrap_or(0);
+                    if n == 0 {
+                        break;
+                    }
+                    req.extend_from_slice(&buf[..n]);
+                    let t = String::from_utf8_lossy(&req).to_string();
+                    if let Some(h) = t.find("\r\n\r\n") {
+                        let len = t
+                            .lines()
+                            .find_map(|l| l.to_ascii_lowercase().strip_prefix("content-length:").map(|v| v.trim().parse::<usize>().unwrap()))
+                            .unwrap_or(0);
+                        if req.len() >= h + 4 + len {
+                            break;
+                        }
+                    }
+                }
+                let text = String::from_utf8_lossy(&req).to_string();
+                let first = text.lines().next().unwrap_or("").to_string();
+                let body = text.split("\r\n\r\n").nth(1).unwrap_or("").to_string();
+                log2.lock().unwrap().push(format!("{first} {body}"));
+                let (status, reply) = if first.starts_with("GET /challenge") {
+                    challenges += 1;
+                    (200, format!(r#"{{"c":"chal{challenges}","d":4}}"#))
+                } else if first.starts_with("POST /order") {
+                    let (s, r) = orders.next().unwrap_or((503, "{}"));
+                    (s, r.to_string())
+                } else if first.starts_with("GET /order/status") {
+                    (200, r#"{"status":"approved","code":"CODE-1"}"#.to_string())
+                } else {
+                    (404, "{}".to_string())
+                };
+                let _ = c.write_all(
+                    format!("HTTP/1.1 {status} X\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{reply}", reply.len()).as_bytes(),
+                );
+            }
+        });
+        (url, log)
+    }
+
+    #[test]
+    fn order_flow_against_a_fake_proxy_uses_a_new_challenge_per_post() {
+        let (url, log) = fake_proxy(vec![
+            (400, r#"{"error":"pow_reused"}"#),
+            (200, r#"{"order_id":"ord1","status":"pending"}"#),
+        ]);
+        let tok = CancellationToken::new();
+        let out = submit_order(&url, &ok(), NetworkPolicy::Online, &tok).unwrap();
+        assert!(out.contains("ord1") && out.contains("pending"));
+        let seen = log.lock().unwrap().clone();
+        let posts: Vec<&String> = seen.iter().filter(|l| l.starts_with("POST /order")).collect();
+        assert_eq!(posts.len(), 2, "{seen:?}");
+        assert!(posts[0].contains("\"c\":\"chal1\"") && posts[1].contains("\"c\":\"chal2\""), "{posts:?}");
+        assert_eq!(seen.iter().filter(|l| l.starts_with("GET /challenge")).count(), 2);
+        let st = order_status(&url, &ok().device_id, "ord1", NetworkPolicy::Online).unwrap();
+        assert!(st.contains("approved") && st.contains("CODE-1"));
+        assert!(submit_order(&url, &ok(), NetworkPolicy::StrictOffline, &tok).is_err());
     }
 
     #[test]

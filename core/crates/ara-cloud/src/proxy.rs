@@ -38,6 +38,7 @@ pub const ERR_PREFIX: &str = "ara_cloud:";
 
 pub struct ProxyModel {
     url: String,
+    local: bool,
     install_id: String,
     policy: NetworkPolicy,
     info: Arc<Mutex<ProxyInfo>>,
@@ -55,7 +56,23 @@ impl ProxyModel {
         if id.chars().count() < 16 || !id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_') {
             return Err(AraError::InvalidInput("invalid install id".into()));
         }
-        Ok(Self { url, install_id: id.to_string(), policy, info })
+        Ok(Self { url, local: false, install_id: id.to_string(), policy, info })
+    }
+}
+
+impl ProxyModel {
+    /// Same as `new`, for an ara-server on this machine (http on loopback only).
+    pub fn new_local(
+        url: &str,
+        install_id: &str,
+        policy: NetworkPolicy,
+        info: Arc<Mutex<ProxyInfo>>,
+    ) -> AraResult<Self> {
+        let url = crate::validate_loopback_url(url)?;
+        let mut m = Self::new("https://placeholder.invalid", install_id, policy, info)?;
+        m.url = url;
+        m.local = true;
+        Ok(m)
     }
 }
 
@@ -64,9 +81,9 @@ impl ProxyModel {
     /// with a fresh challenge when the first one expired (`bad_challenge`).
     pub fn register(&self, cancel: &CancellationToken) -> AraResult<()> {
         self.policy.allow()?;
-        match register_once(&self.url, &self.install_id, cancel) {
+        match register_once(&self.url, self.local, &self.install_id, cancel) {
             Err(AraError::Io(d)) if d.contains("bad_challenge") => {
-                register_once(&self.url, &self.install_id, cancel)
+                register_once(&self.url, self.local, &self.install_id, cancel)
             }
             other => other,
         }
@@ -194,8 +211,8 @@ fn register_error(status: u16, body: &str) -> AraError {
 }
 
 /// One registration round: GET /challenge, solve, POST /register.
-fn register_once(base: &str, install_id: &str, cancel: &CancellationToken) -> AraResult<()> {
-    let a = proxy_agent();
+fn register_once(base: &str, local: bool, install_id: &str, cancel: &CancellationToken) -> AraResult<()> {
+    let a = proxy_agent(local);
     let resp = a
         .get(&format!("{base}/challenge"))
         .call()
@@ -228,8 +245,13 @@ fn register_once(base: &str, install_id: &str, cancel: &CancellationToken) -> Ar
     }
 }
 
-pub(crate) fn proxy_agent() -> ureq::Agent {
-    ureq::Agent::config_builder()
+/// `local` = a self-hosted server on this PC. That connection must go
+/// straight to the loopback socket: no system proxy (it would receive the chat
+/// text) and no redirects (a redirect could send the request elsewhere).
+pub(crate) fn proxy_agent(local: bool) -> ureq::Agent {
+    let b = ureq::Agent::config_builder();
+    let b = if local { b.proxy(None).max_redirects(0) } else { b };
+    b
         .timeout_connect(Some(std::time::Duration::from_secs(20)))
         .timeout_recv_response(Some(std::time::Duration::from_secs(60)))
         .http_status_as_error(false)
@@ -272,7 +294,7 @@ impl LoadedModel for ProxyModel {
             .collect();
         let body = serde_json::json!({ "messages": msgs });
         let send = |url: &str, id: &str| -> AraResult<(u16, String)> {
-            let resp = proxy_agent()
+            let resp = proxy_agent(self.local)
                 .post(url)
                 .header("x-install-id", id)
                 .header("Content-Type", "application/json")

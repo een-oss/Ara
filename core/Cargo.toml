@@ -24,6 +24,16 @@ codegen-units = 1
 # AGP strips the packaged .so files.
 strip = "debuginfo"
 
+# Windows desktop and server releases. Same as release, but a crash ends the
+# process instead of unwinding, and symbol names are stripped, so the exe
+# carries less to read. The Android library keeps the plain release profile
+# above (uniffi needs its symbols). This makes reading the binary harder; it
+# does not make it unreadable.
+[profile.desktop]
+inherits = "release"
+panic = "abort"
+strip = "symbols"
+
 # Keep dev builds small (llama.cpp debug info alone is several GB).
 [profile.dev]
 debug = "line-tables-only"

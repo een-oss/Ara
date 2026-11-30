@@ -1,0 +1,45 @@
+name: Windows desktop
+
+on:
+  push:
+    branches: ['feature/windows*']
+  pull_request:
+    paths: ['core/**', '.github/workflows/windows.yml']
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: core
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: core
+      - name: Tests (desktop crate, UI compile, no inference engine)
+        run: cargo test -p ara-desktop --no-default-features
+      - name: Tests (ara-cloud, ara-server, desktop client to local server)
+        run: cargo test -p ara-cloud -p ara-server
+      - name: Build release exe (llama.cpp, MSVC)
+        run: cargo build -p ara-desktop --profile desktop
+      - name: Build release server
+        run: cargo build -p ara-server --profile desktop
+      - name: Scan the binaries for key-like strings
+        shell: pwsh
+        run: python ..\scripts\audit_binary_secrets.py target\desktop\ara-desktop.exe target\desktop\ara-server.exe
+      - name: Checksum
+        shell: pwsh
+        run: |
+          Get-FileHash target\desktop\ara-desktop.exe -Algorithm SHA256 | Format-List
+          Get-FileHash target\desktop\ara-server.exe -Algorithm SHA256 | Format-List
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ara-desktop-windows-x64
+          path: core/target/desktop/ara-desktop.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ara-server-windows-x64
+          path: core/target/desktop/ara-server.exe

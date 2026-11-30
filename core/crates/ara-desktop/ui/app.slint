@@ -1,0 +1,1395 @@
+import "./fonts/NotoKufiArabic-Regular.ttf";
+import "./fonts/NotoKufiArabic-Bold.ttf";
+import { ScrollView, ComboBox, CheckBox, LineEdit, Palette } from "std-widgets.slint";
+
+// Palette: android/app/.../Theme.kt (light scheme).
+export global C {
+    // Set from the saved Theme setting; light is the default.
+    in-out property <bool> dark: false;
+    out property <color> primary: dark ? #8B5CF6 : #7C3AED;
+    out property <color> container: dark ? #2E2347 : #F3E8FF;
+    out property <color> on-container: dark ? #EADDFF : #2E1065;
+    out property <color> bg: dark ? #15121C : #FFFFFF;
+    out property <color> text: dark ? #EDEAF4 : #111827;
+    out property <color> muted: dark ? #A6A1B5 : #4B5563;
+    out property <color> variant: dark ? #201C2C : #F4F4F6;
+    out property <color> line: dark ? #342F45 : #E5E7EB;
+    out property <color> error: dark ? #F2B8B5 : #B3261E;
+    out property <color> error-container: dark ? #4A1F1E : #F9DEDC;
+    out property <color> scrim: dark ? #000000AA : #00000066;
+    changed dark => { Palette.color-scheme = dark ? ColorScheme.dark : ColorScheme.light; }
+}
+
+// Text shown in the UI, filled by Rust from the language files.
+export global Tr {
+    in property <bool> rtl: true;
+    out property <TextHorizontalAlignment> align: rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+    in property <string> window-title;
+    in property <string> new-chat;
+    in property <string> send;
+    in property <string> voice-title;
+    in property <string> voice-note;
+    in property <string> voice-read;
+    in property <string> voice-speak;
+    in property <string> voice-recording;
+    in property <string> msg-edit;
+    in property <string> msg-regenerate;
+    in property <string> msg-retry;
+    in property <string> msg-archive;
+    in property <string> msg-unarchive;
+    in property <string> show-archived;
+    in property <string> chat-search;
+    in property <string> buy-title;
+    in property <string> device-id-label;
+    in property <string> copy-id;
+    in property <string> method;
+    in property <string> m-other;
+    in property <string> sent-from;
+    in property <string> contact-opt;
+    in property <string> note-opt;
+    in property <string> submit-order;
+    in property <string> order-confirm;
+    in property <string> order-send-now;
+    in property <string> check-status;
+    in property <string> order-review;
+    in property <string> order-approved;
+    in property <string> order-rejected;
+    in property <string> order-sending;
+    in property <string> order-err;
+    in property <string> clip-chip;
+    in property <string> currency-label;
+    in property <string> currency-auto;
+    in property <string> theme-title;
+    in property <string> theme-light;
+    in property <string> theme-dark;
+    in property <string> grp-pinned;
+    in property <string> grp-today;
+    in property <string> grp-yesterday;
+    in property <string> grp-week;
+    in property <string> grp-earlier;
+    in property <string> tools-title;
+    in property <string> tool-calc;
+    in property <string> tool-units;
+    in property <string> tool-date;
+    in property <string> tool-text;
+    in property <string> tool-expr;
+    in property <string> tool-value;
+    in property <string> tool-date-field;
+    in property <string> tool-text-field;
+    in property <string> tool-from-unit;
+    in property <string> tool-to-unit;
+    in property <string> tool-date-hint;
+    in property <string> tool-run;
+
+    in property <string> msg-delete;
+    in property <string> msg-copy;
+    in property <string> voice-packs;
+    in property <string> voice-packs-note;
+    in property <string> voice-install;
+    in property <string> voice-installed;
+    in property <string> voice-failed;
+    in property <string> voice-stop;
+    in property <string> delete-chat;
+    in property <string> download-model;
+    in property <string> hint;
+    in property <string> empty;
+    in property <string> online-banner;
+    in property <string> encrypted;
+    in property <string> consent-title;
+    in property <string> consent-body;
+    in property <string> consent-accept;
+    in property <string> consent-cancel;
+    in property <string> language-title;
+    in property <string> tab-chat;
+    in property <string> tab-security;
+    in property <string> tab-settings;
+    in property <string> security-title;
+    in property <string> security-note;
+    in property <string> run-scan;
+    in property <string> strict-title;
+    in property <string> strict-note;
+    in property <string> backup-title;
+    in property <string> backup-note;
+    in property <string> backup-path;
+    in property <string> export-data;
+    in property <string> import-data;
+    in property <string> delete-data;
+    in property <string> wipe-title;
+    in property <string> wipe-body;
+    in property <string> wipe-cancel;
+    in property <string> wipe-accept;
+    in property <string> store-title;
+    in property <string> store-note;
+    in property <string> store-refresh;
+    in property <string> store-activate;
+    in property <string> store-code;
+    in property <string> store-addon;
+    in property <string> store-owned;
+    in property <string> store-empty;
+    in property <string> hub-title;
+    in property <string> hub-note;
+    in property <string> hub-name;
+    in property <string> hub-url;
+    in property <string> hub-model;
+    in property <string> hub-key;
+    in property <string> hub-add;
+    in property <string> hub-allow;
+    in property <string> hub-remove;
+    in property <string> acc-title;
+    in property <string> acc-note;
+    in property <string> acc-github-token;
+    in property <string> acc-telegram-token;
+    in property <string> acc-chat-id;
+    in property <string> acc-connect;
+    in property <string> acc-disconnect;
+    in property <string> acc-allow;
+    in property <string> acc-cancel;
+    in property <string> sh-title;
+    in property <string> sh-note;
+    in property <string> sh-url;
+    in property <string> sh-token;
+    in property <string> sh-http;
+    in property <string> sh-connect;
+    in property <string> sh-disconnect;
+    in property <string> sh-refresh;
+    in property <string> sh-turn-on;
+    in property <string> sh-turn-off;
+    in property <string> sh-confirm-yes;
+    in property <string> sh-cancel;
+    in property <string> ev-title;
+    in property <string> ev-note;
+    in property <string> ev-on;
+    in property <string> privacy-title;
+    in property <string> privacy-note;
+    in property <string> restore-confirm;
+    in property <string> tab-tasks;
+    in property <string> tab-skills;
+    in property <string> about-title;
+    in property <string> about-tagline;
+    in property <string> about-version;
+    in property <string> about-privacy;
+    in property <string> about-ceos;
+    in property <string> about-ceo1;
+    in property <string> about-ceo2;
+    in property <string> about-licenses;
+    in property <string> term-title;
+    in property <string> term-note;
+    in property <string> term-run;
+    in property <string> term-hint;
+    in property <string> term-confirm-title;
+    in property <string> term-no-undo;
+    in property <string> tasks-note;
+    in property <string> goal-hint;
+    in property <string> create-task;
+    in property <string> pause-task;
+    in property <string> resume-task;
+    in property <string> cancel-task;
+    in property <string> max-steps;
+    in property <string> max-minutes;
+    in property <string> delay-minutes;
+    in property <string> daily-repeat;
+
+}
+
+export struct ChatItem { title: string, selected: bool, group: int, first: bool, pinned: bool }
+export struct TaskItem { id: string, title: string }
+export struct MsgItem { text: string, mine: bool, failed: bool, mono: bool }
+export struct HubItem { id: string, label: string, allowed: bool }
+export struct StoreItem { id: string, label: string, owned: bool }
+export struct VoicePackItem { id: string, label: string, size: string, installed: bool }
+
+export struct ShDevice { id: string, label: string, controllable: bool, on: bool, action: string }
+export struct EvRow { id: string, label: string, enabled: bool }
+
+// Small line icons drawn as paths, so there is no icon font or asset to ship.
+component Icon inherits Rectangle {
+    in property <int> kind;
+    in property <color> tint: C.muted;
+    width: 22px;
+    height: 22px;
+    background: transparent;
+    Path {
+        width: parent.width;
+        height: parent.height;
+        viewbox-width: 24;
+        viewbox-height: 24;
+        stroke: root.tint;
+        stroke-width: 1.8px;
+        fill: transparent;
+        commands: root.kind == 0 ? "M4 5H20V16H9L4 20Z"
+            : root.kind == 1 ? "M12 3L20 6V12C20 17 16 20 12 21C8 20 4 17 4 12V6Z"
+            : root.kind == 2 ? "M4 7H20M4 12H20M4 17H20M14 5V9M8 10V14M15 15V19"
+            : root.kind == 3 ? "M5 6L7 8L10 5M13 7H20M5 14L7 16L10 13M13 15H20"
+            : root.kind == 4 ? "M12 3L21 8L12 13L3 8ZM3 13L12 18L21 13"
+            : root.kind == 8 ? "M12 19V5M6 11L12 5L18 11"
+            : root.kind == 9 ? "M20 12A8 8 0 1 1 17.6 6.3M20 4V9H15"
+            : root.kind == 10 ? "M4 10H8L13 6V18L8 14H4ZM16 9A4 4 0 0 1 16 15"
+            : root.kind == 11 ? "M7 7H17V17H7Z"
+            : root.kind == 12 ? "M12 3A3 3 0 0 1 15 6V12A3 3 0 0 1 9 12V6A3 3 0 0 1 12 3ZM6 11A6 6 0 0 0 18 11M12 17V21"
+            : root.kind == 14 ? "M12 3A9 9 0 1 0 12 21A9 9 0 1 0 12 3ZM12 11V17M12 7V8"
+            : root.kind == 13 ? "M8 4H16V7H8ZM6 6H18V20H6ZM9 12H15M9 16H13"
+            : root.kind == 7 ? "M9 4H15L14 10L17 13H7L10 10ZM12 13V20"
+            : root.kind == 5 ? "M5 8H19L18 20H6ZM9 8V6A3 3 0 0 1 15 6V8"
+            : "M4 6H20V18H4ZM7 10L10 12L7 14M12 15H16";
+    }
+}
+
+component RailBtn inherits Rectangle {
+    in property <int> kind;
+    in property <bool> selected: false;
+    in property <string> label;
+    callback clicked();
+    height: 40px;
+    border-radius: 10px;
+    background: selected ? C.container : ta.has-hover ? C.variant : transparent;
+    Icon {
+        kind: root.kind;
+        tint: root.selected ? C.primary : C.muted;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+    }
+    ta := TouchArea { clicked => { root.clicked(); } }
+    // Name of the place, shown beside the icon on hover.
+    if ta.has-hover : Rectangle {
+        y: (parent.height - self.height) / 2;
+        x: Tr.rtl ? -self.width - 6px : parent.width + 14px;
+        width: tip.preferred-width + 20px;
+        height: 30px;
+        border-radius: 8px;
+        background: C.text;
+        tip := Text { text: root.label; color: C.bg; font-size: 13px; horizontal-alignment: center; vertical-alignment: center; }
+    }
+}
+
+// A small pill with an icon and a label: the composer's secondary actions.
+component Chip inherits Rectangle {
+    in property <int> kind;
+    in property <string> label;
+    in property <bool> enabled: true;
+    in property <bool> active: false;
+    // Icon only, with the name on hover, when the row would not fit.
+    in property <bool> compact: false;
+    out property <length> full-width: ic.width + lbl.preferred-width + 26px;
+    callback clicked();
+    height: 32px;
+    min-width: compact ? 38px : full-width;
+    border-radius: 16px;
+    border-width: 1px;
+    border-color: active ? C.primary : C.line;
+    background: active ? C.container : ta.has-hover && enabled ? C.variant : C.bg;
+    opacity: enabled ? 1.0 : 0.5;
+    HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 12px;
+        spacing: 6px;
+        alignment: center;
+        ic := Icon { kind: root.kind; tint: root.active ? C.primary : C.muted; width: 18px; height: 18px; y: (root.height - 18px) / 2 - 1px; }
+        lbl := Text { visible: !root.compact; width: root.compact ? 0px : self.preferred-width; text: root.label; color: root.active ? C.primary : C.text; font-size: 13px; vertical-alignment: center; }
+    }
+    ta := TouchArea { enabled: root.enabled; clicked => { root.clicked(); } }
+    if root.compact && ta.has-hover : Rectangle {
+        y: -self.height - 6px;
+        x: Tr.rtl ? root.width - self.width : 0px;
+        width: tip.preferred-width + 20px;
+        height: 28px;
+        border-radius: 8px;
+        background: C.text;
+        tip := Text { text: root.label; color: C.bg; font-size: 13px; horizontal-alignment: center; vertical-alignment: center; }
+    }
+}
+
+component Btn inherits Rectangle {
+    in property <string> label;
+    in property <bool> primary: false;
+    // Text-only: for actions that must not compete with the screen's one main
+    // action (delete, archive, the per-message buttons).
+    in property <bool> quiet: false;
+    in property <bool> enabled: true;
+    callback clicked();
+    height: 40px;
+    // Never narrower than its own label, whatever the language.
+    min-width: lbl.preferred-width + 28px;
+    border-radius: 12px;
+    background: !enabled ? C.variant : primary ? C.primary : quiet ? transparent : C.bg;
+    border-width: primary || quiet ? 0px : 1px;
+    border-color: C.line;
+    opacity: enabled ? 1.0 : 0.5;
+    lbl := Text {
+        text: root.label;
+        color: !root.enabled ? C.muted : root.primary ? #FFFFFF : quiet ? C.muted : C.text;
+        font-size: 15px;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    TouchArea { enabled: root.enabled; clicked => { root.clicked(); } }
+}
+
+export component App inherits Window {
+    icon: @image-url("icon.png");
+    title: Tr.window-title;
+    min-width: 760px;
+    min-height: 520px;
+    preferred-width: 1100px;
+    preferred-height: 700px;
+    background: C.bg;
+    default-font-family: "Noto Kufi Arabic";
+    // Below this width the composer's actions need two rows instead of one.
+    property <bool> narrow: self.width < 900px;
+
+    in property <[ChatItem]> chats;
+    in property <[MsgItem]> messages;
+    in property <[string]> model-names;
+    in-out property <int> model-index: 0;
+    in property <bool> model-installed;
+    in property <bool> model-cloud;
+    in property <string> status;
+    // The chat input text, owned here so a transcript can be placed in it for review.
+    in-out property <string> input-text;
+    in-out property <string> terminal-line;
+    in property <string> terminal-output;
+    in property <bool> voice-is-recording;
+    in property <string> terminal-pending;
+    in property <bool> terminal-needs-ok;
+    in property <bool> busy;
+    in property <bool> show-consent: false;
+    in property <bool> failed-status: false;
+    in property <[string]> lang-names;
+    in-out property <int> lang-index: 0;
+    callback lang-changed(int);
+    in-out property <int> theme-index: 0;
+    callback theme-changed(int);
+    in-out property <int> page: 0;
+    callback open-link(int);
+    in property <bool> strict-offline;
+    in property <string> security-report;
+    in property <string> settings-status;
+    in property <string> privacy-log;
+    in property <[StoreItem]> store-items;
+    in property <[string]> store-addon-names;
+    in-out property <int> store-addon-index: 0;
+    in property <string> store-status;
+    in property <string> store-device-id;
+    in property <[string]> store-method-names;
+    in-out property <int> store-method-index: 0;
+    in property <bool> store-order-pending: false;
+    in-out property <bool> store-order-armed: false;
+    in-out property <int> store-currency-index: 0;
+    callback store-currency-changed(int);
+    callback store-copy-id();
+    callback store-submit(int, int, string, string, string);
+    callback store-check();
+    callback store-refresh();
+    callback store-activate(int, string);
+    in property <[HubItem]> hub-providers;
+    in property <string> hub-status;
+    callback hub-add(string, string, string, string);
+    callback hub-allow(string, bool);
+    callback hub-remove(string);
+    in property <bool> account-github-connected: false;
+    in property <bool> account-telegram-connected: false;
+    in property <string> account-github-label;
+    in property <string> account-telegram-label;
+    in property <string> account-status;
+    in property <string> account-consent;
+    callback account-connect(string, string, string);
+    callback account-consent-answer(bool);
+    callback account-disconnect(string);
+    in property <bool> sh-connected: false;
+    in property <string> sh-url-label;
+    in property <[ShDevice]> sh-devices;
+    in property <[VoicePackItem]> voice-packs-items;
+    in property <string> voice-pack-status;
+    in property <string> sh-status;
+    in property <string> sh-confirm;
+    callback sh-connect(string, string);
+    callback sh-toggle(string, bool);
+    callback sh-confirm-answer(bool);
+    callback sh-refresh();
+    callback sh-disconnect();
+    in property <[EvRow]> ev-rows;
+    in property <[string]> ev-kind-names;
+    in-out property <int> ev-kind-index: 0;
+    in property <string> ev-status;
+    in property <string> ev-confirm;
+    callback ev-create(int, string, string, string);
+    callback ev-confirm-answer(bool);
+    callback ev-toggle(string, bool);
+    callback ev-delete(string);
+    in-out property <bool> show-wipe: false;
+    callback strict-changed(bool);
+    callback scan();
+    callback backup(bool, string, string);
+    callback wipe();
+    in property <[TaskItem]> tasks;
+    in property <bool> chat-archived: false;
+    in-out property <bool> show-archived-chats: false;
+    in property <[string]> personas;
+    in-out property <int> persona-index: 0;
+    in property <bool> task-final: false;
+    in property <bool> task-archived: false;
+    in property <bool> task-retryable: false;
+    in-out property <bool> show-archived: false;
+    in property <string> task-detail;
+    in property <string> scheduled-tasks;
+    in property <string> skills-text;
+    in property <string> tasks-status;
+    in-out property <int> selected-task: -1;
+    private property <string> task-steps: "20";
+    private property <string> task-minutes: "30";
+    private property <string> task-delay: "0";
+    private property <string> tool-b-value;
+    private property <string> tool-c-value;
+    callback create-task(string, string, string, string, bool, int);
+    callback task-action(int);
+    callback show-archived-changed(bool);
+    callback select-task(int);
+    callback cancel-schedule(int);
+    callback select-schedule(int);
+    in property <[TaskItem]> schedules;
+    in-out property <int> selected-schedule: -1;
+    in property <string> scheduled-title;
+    in property <string> tool-result;
+    in-out property <int> tool-index: 0;
+    callback run-tool(int, string, string, string);
+
+    callback send(string);
+    callback clip-ask();
+    callback retry();
+    callback read-aloud();
+    callback voice-tap();
+    callback message-action(int, int);
+    // Which message's buttons are open, or -1 for none.
+    in-out property <int> open-message-actions: -1;
+    callback voice-install(string);
+    callback terminal-run();
+    callback terminal-confirm();
+    callback terminal-cancel();
+    callback stop-reading();
+    callback new-chat();
+    callback select-chat(int);
+    callback pin-chat(int);
+    callback chat-filter-changed(string);
+    in-out property <string> chat-filter;
+    property <length> chips-room: min(root.width - 271px, 760px) - 24px;
+    in property <string> chat-title;
+    callback delete-chat();
+    callback archive-chat();
+    callback show-archived-chats-changed(bool);
+    callback download();
+    callback model-changed(int);
+    callback consent-answer(bool);
+
+    Rectangle {
+        // Sidebar on the right for right-to-left languages, on the left otherwise.
+        if page == 0 : VerticalLayout {
+            x: Tr.rtl ? 0px : 271px;
+            width: parent.width - 271px;
+            height: parent.height;
+            // A slim bar: which chat this is, and which mode answers it.
+            Rectangle {
+                height: 44px;
+                background: C.bg;
+                HorizontalLayout {
+                    padding-left: 20px;
+                    padding-right: 20px;
+                    spacing: 12px;
+                    if Tr.rtl : Text {
+                        text: model-names[model-index];
+                        color: C.muted;
+                        font-size: 13px;
+                        overflow: elide;
+                        max-width: 240px;
+                        horizontal-alignment: left;
+                        vertical-alignment: center;
+                    }
+                    Text {
+                        horizontal-stretch: 1;
+                        text: chat-title == "" ? Tr.window-title : chat-title;
+                        color: C.text;
+                        font-size: 15px;
+                        font-weight: 600;
+                        overflow: elide;
+                        horizontal-alignment: Tr.align;
+                        vertical-alignment: center;
+                    }
+                    if !Tr.rtl : Text {
+                        text: model-names[model-index];
+                        color: C.muted;
+                        font-size: 13px;
+                        overflow: elide;
+                        max-width: 240px;
+                        horizontal-alignment: right;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+            Rectangle { height: 1px; background: C.line; }
+            ScrollView {
+                min-height: 80px;
+                VerticalLayout {
+                    padding: 24px;
+                    spacing: 12px;
+                    alignment: center;
+                    // The starting state: what this page is for and the one thing
+                    // to press, instead of a lone line in an empty sheet. It takes
+                    // the whole page height so it lands in the middle.
+                    if messages.length == 0 : VerticalLayout {
+                        // A short window has less room than this, and a fixed
+                        // block that big pushes the New button under the
+                        // composer. Shrink it so the whole starting state fits.
+                        height: root.height < 640px ? 240px : 420px;
+                        alignment: center;
+                        spacing: 14px;
+                        Text {
+                            text: Tr.window-title;
+                            color: C.primary;
+                            font-size: 24px;
+                            font-weight: 600;
+                            horizontal-alignment: center;
+                        }
+                        HorizontalLayout {
+                            alignment: center;
+                            Text {
+                                width: 420px;
+                                text: Tr.empty;
+                                color: C.muted;
+                                font-size: 15px;
+                                horizontal-alignment: center;
+                                wrap: word-wrap;
+                            }
+                        }
+                        HorizontalLayout {
+                            alignment: center;
+                            Btn {
+                                label: Tr.new-chat;
+                                primary: true;
+                                width: 180px;
+                                clicked => { new-chat(); }
+                            }
+                        }
+                    }
+                    for m[i] in messages : HorizontalLayout {
+                        alignment: center;
+                        VerticalLayout {
+                        // A reading column, not the full window width.
+                        width: min(760px, root.width - 320px);
+                        spacing: 6px;
+                        HorizontalLayout {
+                            alignment: m.mine ? end : start;
+                            spacing: 4px;
+                            Rectangle {
+                                max-width: 720px;
+                                background: m.failed ? C.error-container : m.mine ? C.container : transparent;
+                                border-radius: m.mine || m.failed ? 16px : 0px;
+                                VerticalLayout {
+                                    padding-left: m.mine || m.failed ? 14px : 0px;
+                                    padding-right: m.mine || m.failed ? 14px : 0px;
+                                    padding-top: m.mine || m.failed ? 10px : 0px;
+                                    padding-bottom: m.mine || m.failed ? 10px : 0px;
+                                    Text {
+                                        text: m.text == "" ? "…" : m.text;
+                                        color: m.failed ? C.error : m.mine ? C.on-container : C.text;
+                                        font-size: 15px;
+                                        font-family: m.mono ? "DejaVu Sans Mono" : "";
+                                        wrap: word-wrap;
+                                        horizontal-alignment: Tr.align;
+                                    }
+                                }
+                            }
+                            Rectangle {
+                                width: 26px;
+                                background: transparent;
+                                Text {
+                                    text: "⋯";
+                                    color: open-message-actions == i ? C.primary : C.muted;
+                                    font-size: 20px;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
+                                }
+                                TouchArea {
+                                    clicked => {
+                                        open-message-actions = open-message-actions == i ? -1 : i;
+                                    }
+                                }
+                            }
+                        }
+                        if open-message-actions == i : HorizontalLayout {
+                            alignment: m.mine ? end : start;
+                            spacing: 6px;
+                            if m.mine : Btn {
+                                label: Tr.msg-edit;
+                                quiet: true;
+                                clicked => {
+                                    open-message-actions = -1;
+                                    message-action(i, 0);
+                                }
+                            }
+                            if !m.mine && i == messages.length - 1 : Btn {
+                                label: Tr.msg-regenerate;
+                                quiet: true;
+                                clicked => {
+                                    open-message-actions = -1;
+                                    message-action(i, 2);
+                                }
+                            }
+                            Btn {
+                                label: Tr.msg-copy;
+                                quiet: true;
+                                clicked => {
+                                    open-message-actions = -1;
+                                    message-action(i, 3);
+                                }
+                            }
+                            Btn {
+                                label: Tr.msg-delete;
+                                quiet: true;
+                                clicked => {
+                                    open-message-actions = -1;
+                                    message-action(i, 1);
+                                }
+                            }
+                        }
+                    }
+                    }
+                }
+            }
+            Rectangle {
+                height: 1px;
+                background: C.line;
+            }
+            Rectangle {
+                background: C.bg;
+                // 116px for one line; taller when a pasted block grows the field.
+                height: composer-col.preferred-height;
+                composer-col := VerticalLayout {
+                    padding-top: 12px;
+                    padding-bottom: 12px;
+                    // Same reading width as the messages above.
+                    padding-left: max(12px, (root.width - 271px - 760px) / 2);
+                    padding-right: max(12px, (root.width - 271px - 760px) / 2);
+                    spacing: 8px;
+                    // One field, with the send control inside it, the way the
+                    // current assistant apps do it: the field is the page.
+                    Rectangle {
+                        // Grows with what is typed or pasted (up to 160px) so
+                        // a copied block can be read before it is sent.
+                        height: min(160px, max(52px, input.preferred-height + 24px));
+                        background: C.bg;
+                        border-radius: 16px;
+                        border-width: 1px;
+                        border-color: C.line;
+                        input := TextInput {
+                            x: 16px;
+                            y: 12px;
+                            width: parent.width - 76px;
+                            height: parent.height - 24px;
+                            font-size: 15px;
+                            color: C.text;
+                            horizontal-alignment: Tr.align;
+                            wrap: word-wrap;
+                            single-line: false;
+                            text <=> input-text;
+                            // Enter sends, Shift+Enter adds a line.
+                            key-pressed(e) => {
+                                if (e.text == Key.Return && !e.modifiers.shift) {
+                                    if (!busy && model-installed) { send(input-text); input-text = ""; }
+                                    return accept;
+                                }
+                                return reject;
+                            }
+                        }
+                        if input-text == "" : Text {
+                            x: 16px;
+                            width: parent.width - 76px;
+                            text: Tr.hint;
+                            color: C.muted;
+                            font-size: 15px;
+                            horizontal-alignment: Tr.align;
+                            vertical-alignment: center;
+                        }
+                        // A round send control with an arrow, the way the current apps do it.
+                        Rectangle {
+                            width: 40px;
+                            height: 40px;
+                            border-radius: 20px;
+                            x: Tr.rtl ? 6px : parent.width - 46px;
+                            y: (parent.height - 40px) / 2;
+                            background: (!busy && model-installed) ? C.primary : C.variant;
+                            Icon { kind: busy ? 11 : 8; tint: (!busy && model-installed) ? #FFFFFF : C.muted; width: 20px; height: 20px; x: 10px; y: 10px; }
+                            send-ta := TouchArea { enabled: !busy && model-installed; clicked => { send(input-text); input-text = ""; } }
+                            if send-ta.has-hover : Rectangle {
+                                y: -self.height - 8px;
+                                x: Tr.rtl ? 0px : parent.width - self.width;
+                                width: send-tip.preferred-width + 20px;
+                                height: 28px;
+                                border-radius: 8px;
+                                background: C.text;
+                                send-tip := Text { text: Tr.send; color: C.bg; font-size: 13px; horizontal-alignment: center; vertical-alignment: center; }
+                            }
+                        }
+                    }
+                    // Small chips for the rest: the field is the point.
+                    HorizontalLayout {
+                        spacing: 8px;
+                        alignment: Tr.rtl ? end : start;
+                        c1 := Chip { compact: c1.full-width + c2.full-width + c3.full-width + c4.full-width + c5.full-width + 32px > chips-room; kind: 9; label: Tr.msg-retry; enabled: !busy && model-installed; clicked => { retry(); } }
+                        c2 := Chip { compact: c1.compact; kind: 10; label: Tr.voice-read; enabled: !busy; clicked => { read-aloud(); } }
+                        c3 := Chip { compact: c1.compact; kind: 11; label: Tr.voice-stop; clicked => { stop-reading(); } }
+                        c4 := Chip {
+                            compact: c1.compact;
+                            kind: 12;
+                            label: voice-is-recording ? Tr.voice-recording : Tr.voice-speak;
+                            active: voice-is-recording;
+                            clicked => { voice-tap(); }
+                        }
+                        c5 := Chip { compact: c1.compact; kind: 13; label: Tr.clip-chip; enabled: !busy; clicked => { clip-ask(); } }
+                    }
+                }
+            }
+        }
+        if page != 0 : ScrollView {
+            x: Tr.rtl ? 0px : 271px;
+            width: parent.width - 271px;
+            height: parent.height;
+            VerticalLayout {
+                padding: 28px; spacing: 16px; alignment: start;
+                if page == 7 : Text { text: Tr.about-title; font-size: 22px; font-weight: 600; color: C.text; horizontal-alignment: Tr.align; }
+                if page == 7 : Text { text: "ARA"; font-size: 32px; font-weight: 700; color: C.primary; horizontal-alignment: Tr.align; }
+                if page == 7 : Text { text: Tr.about-tagline; font-size: 16px; color: C.text; wrap: word-wrap; horizontal-alignment: Tr.align; }
+                if page == 7 : Text { text: Tr.about-version; color: C.muted; horizontal-alignment: Tr.align; }
+                if page == 7 : Text { text: Tr.about-privacy; wrap: word-wrap; color: C.muted; horizontal-alignment: Tr.align; }
+                if page == 7 : Text { text: Tr.device-id-label; color: C.muted; horizontal-alignment: Tr.align; }
+                if page == 7 : Text { text: store-device-id; color: C.text; font-family: "DejaVu Sans Mono"; wrap: word-wrap; horizontal-alignment: Tr.align; }
+                if page == 7 : Text { text: Tr.about-ceos; color: C.muted; horizontal-alignment: Tr.align; }
+                if page == 7 : HorizontalLayout { spacing: 8px; Text { text: Tr.about-ceo1; color: C.text; vertical-alignment: center; } Btn { label: "Facebook"; width: 110px; clicked => { open-link(0); } } }
+                if page == 7 : HorizontalLayout { spacing: 8px; Text { text: Tr.about-ceo2; color: C.text; vertical-alignment: center; } Btn { label: "Facebook"; width: 110px; clicked => { open-link(1); } } }
+                if page == 7 : HorizontalLayout { spacing: 8px; Text { text: "ARA"; color: C.text; vertical-alignment: center; } Btn { label: "Facebook"; width: 110px; clicked => { open-link(2); } } }
+                if page == 7 : Text { text: Tr.about-licenses; font-size: 16px; font-weight: 600; color: C.text; horizontal-alignment: Tr.align; }
+                if page == 7 : Text { text: "llama.cpp (MIT)\nSlint\nRust crates (MIT / Apache-2.0)\nNoto Kufi Arabic (SIL OFL 1.1)\nDejaVu Sans Mono (Bitstream Vera)"; wrap: word-wrap; color: C.muted; horizontal-alignment: Tr.align; }
+                if page == 3 : Text { text: Tr.tab-tasks; font-size: 22px; font-weight: 600; color: C.text; horizontal-alignment: Tr.align; }
+                if page == 3 : Text { text: Tr.tasks-note; color: C.muted; wrap: word-wrap; horizontal-alignment: Tr.align; }
+                goal := LineEdit { visible: page == 3; placeholder-text: Tr.goal-hint; horizontal-alignment: Tr.align; }
+                if page == 3 : HorizontalLayout {
+                    spacing: 8px;
+                    VerticalLayout { Text { text: Tr.max-steps; color: C.muted; } LineEdit { text <=> task-steps; } }
+                    VerticalLayout { Text { text: Tr.max-minutes; color: C.muted; } LineEdit { text <=> task-minutes; } }
+                    VerticalLayout { Text { text: Tr.delay-minutes; color: C.muted; } LineEdit { text <=> task-delay; } }
+                }
+                daily := CheckBox { visible: page == 3; text: Tr.daily-repeat; }
+                if page == 3 : ComboBox { model: personas; current-index <=> persona-index; }
+                if page == 3 : Btn { label: Tr.create-task; enabled: !busy; primary: true; clicked => { create-task(goal.text, task-steps, task-minutes, task-delay, daily.checked, persona-index); } }
+                if page == 3 : Text { text: tasks-status; color: C.error; wrap: word-wrap; }
+                if page == 3 && schedules.length > 0 : Text { text: scheduled-title; color: C.text; }
+                if page == 3 : VerticalLayout {
+                    spacing: 6px;
+                    for s[j] in schedules : Btn { label: s.title; enabled: !busy; primary: selected-schedule == j; clicked => { selected-schedule = j; select-schedule(j); } }
+                }
+                if page == 3 && schedules.length > 0 : Btn { label: Tr.cancel-task; enabled: !busy && selected-schedule >= 0; clicked => { cancel-schedule(selected-schedule); } }
+                if page == 3 : VerticalLayout {
+                    spacing: 6px;
+                    for t[i] in tasks : Btn { label: t.title; enabled: !busy; primary: selected-task == i; clicked => { selected-task = i; select-task(i); } }
+                }
+                if page == 3 : HorizontalLayout {
+                    spacing: 8px;
+                    // Stopping stays possible while a step is running: that is the
+                    // only moment it matters.
+                    Btn { label: Tr.pause-task; enabled: selected-task >= 0 && !task-final; clicked => { task-action(0); } }
+                    Btn { label: Tr.resume-task; enabled: !busy && selected-task >= 0 && !task-final; clicked => { task-action(1); } }
+                    Btn { label: Tr.cancel-task; enabled: selected-task >= 0 && !task-final; clicked => { task-action(2); } }
+                }
+                if page == 3 : HorizontalLayout {
+                    spacing: 8px;
+                    Btn { label: Tr.msg-retry; enabled: !busy && selected-task >= 0 && task-retryable; clicked => { task-action(4); } }
+                    Btn { label: task-archived ? Tr.msg-unarchive : Tr.msg-archive; enabled: selected-task >= 0; clicked => { task-action(3); } }
+                }
+                if page == 3 : CheckBox { text: Tr.show-archived; checked <=> show-archived; toggled => { show-archived-changed(self.checked); } }
+                if page == 3 : Text { text: task-detail; wrap: word-wrap; color: C.text; horizontal-alignment: Tr.align; }
+                if page == 4 : Text { text: Tr.tab-skills; font-size: 22px; font-weight: 600; color: C.text; horizontal-alignment: Tr.align; }
+                if page == 4 : Rectangle {
+                    background: C.bg;
+                    border-radius: 14px;
+                    border-width: 1px;
+                    border-color: C.line;
+                    VerticalLayout {
+                        padding: 16px;
+                        spacing: 10px;
+                        Text { text: Tr.tools-title; font-size: 14px; font-weight: 600; color: C.text; horizontal-alignment: Tr.align; }
+                        ComboBox { model: [Tr.tool-calc, Tr.tool-units, Tr.tool-date, Tr.tool-text]; current-index <=> tool-index; }
+                        Text { text: tool-index == 0 ? Tr.tool-expr : tool-index == 1 ? Tr.tool-value : tool-index == 2 ? Tr.tool-date-field : Tr.tool-text-field; font-size: 12px; color: C.muted; horizontal-alignment: Tr.align; }
+                        tool-a := LineEdit { text: "2+2"; horizontal-alignment: Tr.align; }
+                        if tool-index == 1 : VerticalLayout {
+                            spacing: 6px;
+                            Text { text: Tr.tool-from-unit; font-size: 12px; color: C.muted; horizontal-alignment: Tr.align; }
+                            LineEdit { text <=> tool-b-value; placeholder-text: "km"; }
+                        }
+                        if tool-index == 1 : VerticalLayout {
+                            spacing: 6px;
+                            Text { text: Tr.tool-to-unit; font-size: 12px; color: C.muted; horizontal-alignment: Tr.align; }
+                            LineEdit { text <=> tool-c-value; placeholder-text: "m"; }
+                        }
+                        if tool-index == 2 : Text { text: Tr.tool-date-hint; font-size: 12px; color: C.muted; horizontal-alignment: Tr.align; }
+                        HorizontalLayout {
+                            alignment: Tr.rtl ? end : start;
+                            Btn { label: Tr.tool-run; primary: true; width: 168px; clicked => { run-tool(tool-index, tool-a.text, tool-b-value, tool-c-value); } }
+                        }
+                    }
+                }
+                if page == 4 : Text { text: tool-result; color: C.text; wrap: word-wrap; }
+                if page == 4 : Text { text: skills-text; font-size: 13px; color: C.muted; wrap: word-wrap; horizontal-alignment: Tr.align; }
+                if page == 5 : Text { text: Tr.store-title; font-size: 22px; font-weight: 600; color: C.text; horizontal-alignment: Tr.align; }
+                if page == 5 : Text { text: Tr.store-note; wrap: word-wrap; color: C.muted; horizontal-alignment: Tr.align; }
+                if page == 5 : HorizontalLayout {
+                    spacing: 12px;
+                    alignment: Tr.rtl ? end : start;
+                    Btn { label: Tr.store-refresh; enabled: !busy; clicked => { store-refresh(); } }
+                }
+                if page == 5 : VerticalLayout {
+                    spacing: 4px;
+                    for it in store-items : Text {
+                        text: it.label;
+                        color: it.owned ? C.primary : C.text;
+                        wrap: word-wrap;
+                        horizontal-alignment: Tr.align;
+                    }
+                }
+                if page == 5 : HorizontalLayout {
+                    spacing: 12px;
+                    alignment: Tr.rtl ? end : start;
+                    Text { text: Tr.currency-label; color: C.text; vertical-alignment: center; }
+                    ComboBox { model: [Tr.currency-auto, "EGP", "USD"]; current-index <=> store-currency-index; selected => { store-currency-changed(store-currency-index); } }
+                }
+                if page == 5 && store-items.length == 0 : Text { text: Tr.store-empty; color: C.muted; wrap: word-wrap; horizontal-alignment: Tr.align; }
+                if page == 5 : Text { text: Tr.store-addon; color: C.text; horizontal-alignment: Tr.align; }
+                if page == 5 : ComboBox { model: store-addon-names; current-index <=> store-addon-index; }
+                store-code := LineEdit { visible: page == 5; placeholder-text: Tr.store-code; horizontal-alignment: Tr.align; }
+                if page == 5 : HorizontalLayout {
+                    spacing: 12px;
+                    alignment: Tr.rtl ? end : start;
+                    Btn {
+                        label: Tr.store-activate;
+                        enabled: !busy && store-addon-names.length > 0;
+                        clicked => { store-activate(store-addon-index, store-code.text); store-code.text = ""; }
+                    }
+                }
+                if page == 5 : Text { text: Tr.buy-title; font-size: 20px; color: C.primary; horizontal-alignment: Tr.align; }
+                if page == 5 : Text { text: Tr.device-id-label; color: C.muted; horizontal-alignment: Tr.align; }
+                if page == 5 : HorizontalLayout {
+                    spacing: 12px;
+                    alignment: Tr.rtl ? end : start;
+                    Text { text: store-device-id; color: C.text; font-family: "DejaVu Sans Mono"; vertical-alignment: center; }
+                    Btn { label: Tr.copy-id; quiet: true; clicked => { store-copy-id(); } }
+                }
+                if page == 5 : Text { text: Tr.method; color: C.text; horizontal-alignment: Tr.align; }
+                if page == 5 : ComboBox { model: store-method-names; current-index <=> store-method-index; selected => { store-order-armed = false; } }
+                sent-from-in := LineEdit { visible: page == 5; placeholder-text: Tr.sent-from; horizontal-alignment: Tr.align; edited => { store-order-armed = false; } }
+                contact-in := LineEdit { visible: page == 5; placeholder-text: Tr.contact-opt; horizontal-alignment: Tr.align; }
+                note-in := LineEdit { visible: page == 5; placeholder-text: Tr.note-opt; horizontal-alignment: Tr.align; }
+                if page == 5 && store-order-armed : Text { text: Tr.order-confirm; wrap: word-wrap; color: C.error; horizontal-alignment: Tr.align; }
+                if page == 5 : HorizontalLayout {
+                    spacing: 12px;
+                    alignment: Tr.rtl ? end : start;
+                    Btn {
+                        label: store-order-armed ? Tr.order-send-now : Tr.submit-order;
+                        primary: true;
+                        enabled: !busy && store-addon-names.length > 0 && sent-from-in.text != "";
+                        clicked => {
+                            if (!store-order-armed) { store-order-armed = true; }
+                            else {
+                                store-order-armed = false;
+                                store-submit(store-addon-index, store-method-index, sent-from-in.text, contact-in.text, note-in.text);
+                            }
+                        }
+                    }
+                    Btn { label: Tr.check-status; enabled: !busy && store-order-pending; clicked => { store-check(); } }
+                }
+                if page == 5 : Text { text: store-status; color: C.text; wrap: word-wrap; horizontal-alignment: Tr.align; }
+                if page == 1 : Text { text: Tr.security-title; font-size: 22px; font-weight: 600; color: C.text; horizontal-alignment: Tr.align; }
+                if page == 1 : Text { text: Tr.security-note; wrap: word-wrap; color: C.muted; horizontal-alignment: Tr.align; }
+                if page == 1 : Btn { label: Tr.run-scan; primary: true; enabled: !busy; clicked => { scan(); } }
+                if page == 1 : Text { text: security-report; wrap: word-wrap; color: C.text; horizontal-alignment: Tr.align; }
+                if page == 1 : Text { text: Tr.privacy-title; font-size: 20px; color: C.primary; }
+                if page == 1 : Text { text: Tr.privacy-note; wrap: word-wrap; color: C.muted; }
+                if page == 1 : Text { text: privacy-log; wrap: word-wrap; color: C.text; }
+                if page == 2 : Text { text: Tr.tab-settings; font-size: 22px; font-weight: 600; color: C.text; horizontal-alignment: Tr.align; }
+                if page == 6 : Text { text: Tr.term-title; font-size: 22px; font-weight: 600; color: C.text; horizontal-alignment: Tr.align; }
+                if page == 6 : Text { text: Tr.term-note; horizontal-alignment: Tr.align; wrap: word-wrap; color: C.muted; }
+                if page == 6 : Text { text: Tr.term-no-undo; horizontal-alignment: Tr.align; wrap: word-wrap; color: C.muted; }
+                if page == 6 : HorizontalLayout {
+                    spacing: 8px;
+                    Rectangle {
+                        background: C.variant;
+                        border-radius: 12px;
+                        border-width: 1px;
+                        border-color: C.line;
+                        height: 44px;
+                        horizontal-stretch: 1;
+                        min-width: 240px;
+                        term := TextInput {
+                            text <=> root.terminal-line;
+                            x: 12px;
+                            width: parent.width - 24px;
+                            height: parent.height;
+                            font-size: 16px;
+                            color: C.text;
+                            horizontal-alignment: Tr.align;
+                            vertical-alignment: center;
+                            single-line: true;
+                            accepted => { terminal-run(); }
+                        }
+                        if terminal-line == "" : Text {
+                            x: 12px;
+                            width: parent.width - 24px;
+                            text: Tr.term-hint;
+                            color: C.muted;
+                            font-size: 16px;
+                            horizontal-alignment: Tr.align;
+                            vertical-alignment: center;
+                        }
+                    }
+                    Btn { label: Tr.term-run; primary: true; width: 90px; clicked => { terminal-run(); } }
+                }
+                if page == 6 && terminal-needs-ok : Rectangle {
+                    background: C.container;
+                    border-radius: 12px;
+                    border-width: 1px;
+                    border-color: C.line;
+                    VerticalLayout {
+                        padding: 12px;
+                        spacing: 8px;
+                        Text { text: Tr.term-confirm-title; color: C.on-container; font-size: 16px; horizontal-alignment: Tr.align; }
+                        Text { text: terminal-pending; color: C.on-container; font-size: 14px; font-family: "DejaVu Sans Mono"; wrap: word-wrap; horizontal-alignment: Tr.align; }
+                        HorizontalLayout {
+                            spacing: 8px;
+                            Btn { label: Tr.term-run; primary: true; width: 90px; clicked => { terminal-confirm(); } }
+                            Btn { label: Tr.cancel-task; width: 90px; clicked => { terminal-cancel(); } }
+                        }
+                    }
+                }
+                if page == 6 : Rectangle {
+                    background: C.variant;
+                    border-radius: 12px;
+                    border-width: 1px;
+                    border-color: C.line;
+                    min-height: 240px;
+                    VerticalLayout {
+                        padding: 12px;
+                        Text {
+                            text: terminal-output == "" ? " " : terminal-output;
+                            color: C.text;
+                            font-size: 14px;
+                            font-family: "DejaVu Sans Mono";
+                            wrap: word-wrap;
+                            horizontal-alignment: Tr.align;
+                        }
+                    }
+                }
+                if page == 2 : Text { text: Tr.language-title; color: C.text; horizontal-alignment: Tr.align; }
+                if page == 2 : ComboBox { model: lang-names; current-index <=> lang-index; selected => { lang-changed(lang-index); } }
+                if page == 2 : Text { text: Tr.theme-title; color: C.text; horizontal-alignment: Tr.align; }
+                if page == 2 : ComboBox { model: [Tr.theme-light, Tr.theme-dark]; current-index <=> theme-index; selected => { theme-changed(theme-index); } }
+                if page == 2 : Text { text: Tr.voice-title; font-size: 20px; color: C.primary; horizontal-alignment: Tr.align; }
+                if page == 2 : Text { text: Tr.voice-note; horizontal-alignment: Tr.align; wrap: word-wrap; color: C.muted; }
+                if page == 2 : Text { text: Tr.voice-packs; color: C.text; horizontal-alignment: Tr.align; }
+                if page == 2 : Text { text: Tr.voice-packs-note; horizontal-alignment: Tr.align; wrap: word-wrap; color: C.muted; }
+                if page == 2 : VerticalLayout {
+                    spacing: 8px;
+                    for p in voice-packs-items : HorizontalLayout {
+                        spacing: 10px;
+                        Text { text: p.label; color: C.text; vertical-alignment: center; }
+                        Text { text: p.size; color: C.muted; vertical-alignment: center; }
+                        Btn { label: p.installed ? Tr.voice-installed : Tr.voice-install; enabled: !p.installed; clicked => { voice-install(p.id); } }
+                    }
+                }
+                if page == 2 : Text { text: voice-pack-status; horizontal-alignment: Tr.align; wrap: word-wrap; color: C.text; }
+                if page == 2 : HorizontalLayout {
+                    alignment: Tr.rtl ? end : start;
+                    CheckBox { text: Tr.strict-title; checked: strict-offline; enabled: !busy; toggled => { strict-changed(self.checked); } }
+                }
+                if page == 2 : Text { text: Tr.strict-note; horizontal-alignment: Tr.align; wrap: word-wrap; color: C.muted; }
+                if page == 2 && !strict-offline : Text { text: Tr.hub-title; horizontal-alignment: Tr.align; font-size: 20px; color: C.primary; }
+                if page == 2 && !strict-offline : Text { text: Tr.hub-note; horizontal-alignment: Tr.align; wrap: word-wrap; color: C.muted; }
+                hub-name := LineEdit { visible: page == 2 && !strict-offline; placeholder-text: Tr.hub-name; horizontal-alignment: Tr.align; }
+                hub-url := LineEdit { visible: page == 2 && !strict-offline; placeholder-text: Tr.hub-url; horizontal-alignment: Tr.align; }
+                hub-model := LineEdit { visible: page == 2 && !strict-offline; placeholder-text: Tr.hub-model; horizontal-alignment: Tr.align; }
+                hub-key := LineEdit { visible: page == 2 && !strict-offline; placeholder-text: Tr.hub-key; horizontal-alignment: Tr.align; input-type: password; }
+                if page == 2 && !strict-offline : HorizontalLayout {
+                    spacing: 12px;
+                    alignment: Tr.rtl ? end : start;
+                    Btn {
+                        label: Tr.hub-add;
+                        enabled: !busy;
+                        clicked => {
+                            hub-add(hub-name.text, hub-url.text, hub-model.text, hub-key.text);
+                            hub-key.text = "";
+                        }
+                    }
+                }
+                if page == 2 && !strict-offline : VerticalLayout {
+                    spacing: 6px;
+                    for p in hub-providers : HorizontalLayout {
+                        spacing: 10px;
+                        alignment: Tr.rtl ? end : start;
+                        Text { text: p.label; color: C.text; vertical-alignment: center; }
+                        CheckBox { text: Tr.hub-allow; checked: p.allowed; toggled => { hub-allow(p.id, self.checked); } }
+                        Btn { label: Tr.hub-remove; enabled: !busy; clicked => { hub-remove(p.id); } }
+                    }
+                }
+                if page == 2 && !strict-offline : Text { text: hub-status; horizontal-alignment: Tr.align; wrap: word-wrap; color: C.text; }
+                if page == 2 && !strict-offline : Text { text: Tr.acc-title; horizontal-alignment: Tr.align; font-size: 20px; color: C.primary; }
+                if page == 2 && !strict-offline : Text { text: Tr.acc-note; horizontal-alignment: Tr.align; wrap: word-wrap; color: C.muted; }
+                if page == 2 && !strict-offline && account-github-connected : HorizontalLayout {
+                    spacing: 10px;
+                    alignment: Tr.rtl ? end : start;
+                    Text { text: account-github-label; color: C.text; vertical-alignment: center; }
+                    Btn { label: Tr.acc-disconnect; enabled: !busy; clicked => { account-disconnect("github"); } }
+                }
+                gh-token := LineEdit { visible: page == 2 && !strict-offline && !account-github-connected; placeholder-text: Tr.acc-github-token; horizontal-alignment: Tr.align; input-type: password; }
+                if page == 2 && !strict-offline && !account-github-connected : HorizontalLayout {
+                    spacing: 12px;
+                    alignment: Tr.rtl ? end : start;
+                    Btn {
+                        label: Tr.acc-connect;
+                        enabled: !busy;
+                        clicked => { account-connect("github", gh-token.text, ""); gh-token.text = ""; }
+                    }
+                }
+                if page == 2 && !strict-offline && account-telegram-connected : HorizontalLayout {
+                    spacing: 10px;
+                    alignment: Tr.rtl ? end : start;
+                    Text { text: account-telegram-label; color: C.text; vertical-alignment: center; }
+                    Btn { label: Tr.acc-disconnect; enabled: !busy; clicked => { account-disconnect("telegram"); } }
+                }
+                tg-token := LineEdit { visible: page == 2 && !strict-offline && !account-telegram-connected; placeholder-text: Tr.acc-telegram-token; horizontal-alignment: Tr.align; input-type: password; }
+                tg-chat := LineEdit { visible: page == 2 && !strict-offline && !account-telegram-connected; placeholder-text: Tr.acc-chat-id; horizontal-alignment: Tr.align; }
+                if page == 2 && !strict-offline && !account-telegram-connected : HorizontalLayout {
+                    spacing: 12px;
+                    alignment: Tr.rtl ? end : start;
+                    Btn {
+                        label: Tr.acc-connect;
+                        enabled: !busy;
+                        clicked => { account-connect("telegram", tg-token.text, tg-chat.text); tg-token.text = ""; }
+                    }
+                }
+                if page == 2 && !strict-offline && account-consent != "" : Text {
+                    text: account-consent;
+                    horizontal-alignment: Tr.align;
+                    wrap: word-wrap;
+                    color: C.text;
+                }
+                if page == 2 && !strict-offline && account-consent != "" : HorizontalLayout {
+                    spacing: 12px;
+                    alignment: Tr.rtl ? end : start;
+                    Btn { label: Tr.acc-cancel; width: 130px; clicked => { account-consent-answer(false); } }
+                    Btn { label: Tr.acc-allow; primary: true; width: 200px; clicked => { account-consent-answer(true); } }
+                }
+                if page == 2 && !strict-offline : Text { text: account-status; horizontal-alignment: Tr.align; wrap: word-wrap; color: C.text; }
+                if page == 2 : Text { text: Tr.sh-title; horizontal-alignment: Tr.align; font-size: 20px; color: C.primary; }
+                if page == 2 : Text { text: Tr.sh-note; horizontal-alignment: Tr.align; wrap: word-wrap; color: C.muted; }
+                if page == 2 && !sh-connected : Text { text: Tr.sh-http; horizontal-alignment: Tr.align; wrap: word-wrap; color: C.muted; }
+                sh-url := LineEdit { visible: page == 2 && !sh-connected; placeholder-text: Tr.sh-url; horizontal-alignment: Tr.align; }
+                sh-token := LineEdit { visible: page == 2 && !sh-connected; placeholder-text: Tr.sh-token; horizontal-alignment: Tr.align; input-type: password; }
+                if page == 2 && !sh-connected : HorizontalLayout {
+                    spacing: 12px;
+                    alignment: Tr.rtl ? end : start;
+                    Btn {
+                        label: Tr.sh-connect;
+                        enabled: !busy;
+                        clicked => { sh-connect(sh-url.text, sh-token.text); sh-token.text = ""; }
+                    }
+                }
+                if page == 2 && sh-connected : Text { text: sh-url-label; horizontal-alignment: Tr.align; wrap: word-wrap; color: C.text; }
+                if page == 2 && sh-confirm != "" : Text {
+                    text: sh-confirm;
+                    horizontal-alignment: Tr.align;
+                    wrap: word-wrap;
+                    color: C.text;
+                }
+                if page == 2 && sh-confirm != "" : HorizontalLayout {
+                    spacing: 12px;
+                    alignment: Tr.rtl ? end : start;
+                    Btn { label: Tr.sh-cancel; width: 130px; clicked => { sh-confirm-answer(false); } }
+                    Btn { label: Tr.sh-confirm-yes; primary: true; width: 200px; clicked => { sh-confirm-answer(true); } }
+                }
+                if page == 2 && sh-connected : VerticalLayout {
+                    spacing: 6px;
+                    for d in sh-devices : HorizontalLayout {
+                        spacing: 10px;
+                        alignment: Tr.rtl ? end : start;
+                        Text { text: d.label; color: C.text; vertical-alignment: center; }
+                        if d.controllable : Btn {
+                            label: d.action;
+                            enabled: !busy;
+                            clicked => { sh-toggle(d.id, !d.on); }
+                        }
+                    }
+                }
+                if page == 2 && sh-connected : HorizontalLayout {
+                    spacing: 12px;
+                    alignment: Tr.rtl ? end : start;
+                    Btn { label: Tr.sh-refresh; enabled: !busy; clicked => { sh-refresh(); } }
+                    Btn { label: Tr.sh-disconnect; enabled: !busy; clicked => { sh-disconnect(); } }
+                }
+                if page == 2 : Text { text: sh-status; horizontal-alignment: Tr.align; wrap: word-wrap; color: C.text; }
+                if page == 2 : Text { text: Tr.ev-title; horizontal-alignment: Tr.align; font-size: 20px; color: C.primary; }
+                if page == 2 : Text { text: Tr.ev-note; horizontal-alignment: Tr.align; wrap: word-wrap; color: C.muted; }
+                if page == 2 : ComboBox { model: ev-kind-names; current-index <=> ev-kind-index; }
+                ev-goal := LineEdit { visible: page == 2; placeholder-text: Tr.goal-hint; horizontal-alignment: Tr.align; }
+                ev-steps := LineEdit { visible: page == 2; placeholder-text: Tr.max-steps; horizontal-alignment: Tr.align; }
+                ev-minutes := LineEdit { visible: page == 2; placeholder-text: Tr.max-minutes; horizontal-alignment: Tr.align; }
+                if page == 2 : HorizontalLayout {
+                    spacing: 12px;
+                    alignment: Tr.rtl ? end : start;
+                    Btn {
+                        label: Tr.create-task;
+                        enabled: !busy;
+                        clicked => { ev-create(ev-kind-index, ev-goal.text, ev-steps.text, ev-minutes.text); ev-goal.text = ""; }
+                    }
+                }
+                if page == 2 && ev-confirm != "" : Text {
+                    text: ev-confirm;
+                    horizontal-alignment: Tr.align;
+                    wrap: word-wrap;
+                    color: C.text;
+                }
+                if page == 2 && ev-confirm != "" : HorizontalLayout {
+                    spacing: 12px;
+                    alignment: Tr.rtl ? end : start;
+                    Btn { label: Tr.sh-cancel; width: 130px; clicked => { ev-confirm-answer(false); } }
+                    Btn { label: Tr.sh-confirm-yes; primary: true; width: 200px; clicked => { ev-confirm-answer(true); } }
+                }
+                if page == 2 : VerticalLayout {
+                    spacing: 6px;
+                    for r in ev-rows : HorizontalLayout {
+                        spacing: 10px;
+                        alignment: Tr.rtl ? end : start;
+                        Text { text: r.label; color: C.text; vertical-alignment: center; }
+                        CheckBox { text: Tr.ev-on; checked: r.enabled; toggled => { ev-toggle(r.id, self.checked); } }
+                        Btn { label: Tr.hub-remove; enabled: !busy; clicked => { ev-delete(r.id); } }
+                    }
+                }
+                if page == 2 : Text { text: ev-status; horizontal-alignment: Tr.align; wrap: word-wrap; color: C.text; }
+                if page == 2 : Text { text: Tr.backup-title; horizontal-alignment: Tr.align; font-size: 20px; color: C.primary; }
+                if page == 2 : Text { text: Tr.backup-note; horizontal-alignment: Tr.align; wrap: word-wrap; color: C.muted; }
+                archive := LineEdit { visible: page == 2; placeholder-text: Tr.backup-path; horizontal-alignment: Tr.align; }
+                pass := LineEdit { visible: page == 2; placeholder-text: Tr.backup-title; horizontal-alignment: Tr.align; input-type: password; }
+                HorizontalLayout {
+                    visible: page == 2;
+                    max-height: page == 2 ? 50px : 0px;
+                    alignment: Tr.rtl ? end : start;
+                    confirm-restore := CheckBox { text: Tr.restore-confirm; }
+                }
+                if page == 2 : HorizontalLayout {
+                    spacing: 12px;
+                    Btn { label: Tr.export-data; enabled: !busy; clicked => { backup(false, archive.text, pass.text); pass.text = ""; } }
+                    Btn { label: Tr.import-data; enabled: !busy && confirm-restore.checked; clicked => { backup(true, archive.text, pass.text); pass.text = ""; confirm-restore.checked = false; } }
+                }
+                if page == 2 : Text { text: settings-status; horizontal-alignment: Tr.align; wrap: word-wrap; color: C.text; }
+                if page == 2 : Btn { label: Tr.delete-data; enabled: !busy; clicked => { show-wipe = true; } }
+            }
+        }
+        Rectangle { x: Tr.rtl ? parent.width - 271px : 270px; width: 1px; height: parent.height; background: C.line; }
+        Rectangle {
+            x: Tr.rtl ? parent.width - 270px : 56px;
+            width: 214px;
+            height: parent.height;
+            background: C.bg;
+            VerticalLayout {
+                padding: 14px;
+                spacing: 8px;
+                HorizontalLayout {
+                    spacing: 10px;
+                    alignment: Tr.rtl ? end : start;
+                    Text {
+                        text: Tr.window-title;
+                        color: C.primary;
+                        font-size: 24px;
+                        font-weight: 700;
+                        vertical-alignment: center;
+                    }
+                }
+                Btn { label: "+ " + Tr.new-chat; primary: true; enabled: !busy; clicked => { new-chat(); } }
+                ComboBox {
+                    model: model-names;
+                    enabled: !busy;
+                    current-index <=> model-index;
+                    selected => { model-changed(model-index); }
+                }
+                if !model-installed : Btn {
+                    label: Tr.download-model;
+                    enabled: !busy;
+                    clicked => { download(); }
+                }
+                Text {
+                    text: status;
+                    color: failed-status ? C.error : C.muted;
+                    font-size: 13px;
+                    wrap: word-wrap;
+                    horizontal-alignment: Tr.align;
+                }
+                // The middle scrolls: the places to go and the chat list. The
+                // header, the mode picker and the bottom row stay put, so
+                // nothing is clipped when the window is short.
+                Rectangle {
+                    height: 36px;
+                    border-radius: 10px;
+                    background: C.variant;
+                    chat-search-in := TextInput {
+                        x: 12px;
+                        width: parent.width - 24px;
+                        height: parent.height;
+                        vertical-alignment: center;
+                        font-size: 14px;
+                        color: C.text;
+                        horizontal-alignment: Tr.align;
+                        single-line: true;
+                        text <=> chat-filter;
+                        edited => { chat-filter-changed(self.text); }
+                    }
+                    if chat-filter == "" : Text {
+                        x: 12px;
+                        width: parent.width - 24px;
+                        height: parent.height;
+                        text: Tr.chat-search;
+                        color: C.muted;
+                        font-size: 14px;
+                        vertical-alignment: center;
+                        horizontal-alignment: Tr.align;
+                        overflow: elide;
+                    }
+                }
+                ScrollView {
+                    min-height: 60px;
+                    VerticalLayout {
+                        spacing: 2px;
+                        alignment: start;
+                        // Room on the scrollbar side so it never sits on the text.
+                        padding-right: 16px;
+                        for c[i] in chats : VerticalLayout {
+                            if c.first : Text {
+                                text: c.group == 0 ? Tr.grp-pinned : c.group == 1 ? Tr.grp-today : c.group == 2 ? Tr.grp-yesterday : c.group == 3 ? Tr.grp-week : Tr.grp-earlier;
+                                color: C.muted;
+                                font-size: 12px;
+                                font-weight: 600;
+                                height: 26px;
+                                horizontal-alignment: Tr.align;
+                                vertical-alignment: bottom;
+                            }
+                            Rectangle {
+                                height: 34px;
+                                border-radius: 10px;
+                                background: c.selected ? C.container : row-ta.has-hover ? C.variant : transparent;
+                                Text {
+                                    x: 10px;
+                                    width: parent.width - 20px - (c.pinned ? 22px : 0px);
+                                    text: c.title;
+                                    color: c.selected ? C.primary : C.text;
+                                    font-size: 15px;
+                                    overflow: elide;
+                                    horizontal-alignment: Tr.align;
+                                    vertical-alignment: center;
+                                }
+                                row-ta := TouchArea { clicked => { select-chat(i); } }
+                                Rectangle {
+                                    opacity: (c.pinned || row-ta.has-hover || pin-ta.has-hover) ? 1.0 : 0.0;
+                                    x: Tr.rtl ? 4px : parent.width - 30px;
+                                    width: 26px;
+                                    height: 26px;
+                                    y: 4px;
+                                    border-radius: 8px;
+                                    background: pin-ta.has-hover ? C.container : transparent;
+                                    Icon { kind: 7; tint: c.pinned ? C.primary : C.muted; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
+                                    pin-ta := TouchArea { clicked => { pin-chat(i); } }
+                                }
+                            }
+                        }
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    // Unarchive stays reachable right after archiving, when the row is gone from the list.
+                    Btn { label: chat-archived ? Tr.msg-unarchive : Tr.msg-archive; quiet: true; enabled: !busy && (chats.length > 0 || chat-archived); clicked => { archive-chat(); } }
+                    Btn { label: Tr.delete-chat; quiet: true; enabled: !busy; clicked => { delete-chat(); } }
+                }
+                CheckBox { text: Tr.show-archived; checked <=> show-archived-chats; toggled => { show-archived-chats-changed(self.checked); } }
+                Text {
+                    text: Tr.encrypted;
+                    color: C.muted;
+                    font-size: 12px;
+                    horizontal-alignment: Tr.align;
+                }
+            }
+        }
+        // The places to go: a narrow rail of icons, like the current assistant apps.
+        Rectangle {
+            x: Tr.rtl ? parent.width - 56px : 0px;
+            width: 56px;
+            height: parent.height;
+            background: C.variant;
+            VerticalLayout {
+                padding: 8px;
+                spacing: 4px;
+                alignment: start;
+                RailBtn { kind: 0; label: Tr.tab-chat; selected: page == 0; clicked => { page = 0; } }
+                RailBtn { kind: 1; label: Tr.tab-security; selected: page == 1; clicked => { page = 1; } }
+                RailBtn { kind: 2; label: Tr.tab-settings; selected: page == 2; clicked => { page = 2; } }
+                RailBtn { kind: 3; label: Tr.tab-tasks; selected: page == 3; clicked => { page = 3; } }
+                RailBtn { kind: 4; label: Tr.tab-skills; selected: page == 4; clicked => { page = 4; } }
+                RailBtn { kind: 5; label: Tr.store-title; selected: page == 5; clicked => { page = 5; } }
+                RailBtn { kind: 6; label: Tr.term-title; selected: page == 6; clicked => { page = 6; } }
+                RailBtn { kind: 14; label: Tr.about-title; selected: page == 7; clicked => { page = 7; } }
+            }
+        }
+    }
+
+    if show-wipe : Rectangle {
+        background: C.scrim;
+        TouchArea { }
+        Rectangle {
+            width: min(520px, parent.width - 40px); height: 280px; background: C.bg; border-radius: 20px;
+            VerticalLayout {
+                padding: 24px; spacing: 16px;
+                Text { text: Tr.wipe-title; color: C.text; font-size: 22px; }
+                Text { text: Tr.wipe-body; color: C.muted; wrap: word-wrap; }
+                HorizontalLayout {
+                    spacing: 10px;
+                    Btn { label: Tr.wipe-cancel; clicked => { show-wipe = false; } }
+                    Btn { label: Tr.wipe-accept; primary: true; clicked => { show-wipe = false; wipe(); } }
+                }
+            }
+        }
+    }
+    if show-consent : Rectangle {
+        background: C.scrim;
+        TouchArea { }
+        Rectangle {
+            width: min(520px, parent.width - 40px);
+            height: min(parent.height - 30px, 480px);
+            background: C.bg;
+            border-radius: 20px;
+            VerticalLayout {
+                padding: 22px;
+                spacing: 12px;
+                Text {
+                    text: Tr.consent-title;
+                    font-size: 20px;
+                    font-weight: 700;
+                    color: C.text;
+                    horizontal-alignment: Tr.align;
+                }
+                Text {
+                    text: Tr.consent-body;
+                    font-size: 15px;
+                    color: C.muted;
+                    wrap: word-wrap;
+                    horizontal-alignment: Tr.align;
+                }
+                HorizontalLayout {
+                    spacing: 10px;
+                    alignment: end;
+                    Btn { label: Tr.consent-cancel; width: 110px; clicked => { consent-answer(false); } }
+                    Btn { label: Tr.consent-accept; primary: true; width: 190px; clicked => { consent-answer(true); } }
+                }
+            }
+        }
+    }
+}

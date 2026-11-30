@@ -1,0 +1,23 @@
+[package]
+name = "ara-voice"
+description = "Speech output for ARA: read a reply aloud with the speech voices installed on the machine. Speech input (whisper.cpp) is a later step."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[features]
+# Speech input through whisper.cpp. Off by default: the shipped build has no
+# engine until CI has compiled this and it has run on Windows hardware.
+whisper = ["dep:whisper-rs"]
+
+[dependencies]
+ara-core-api.workspace = true
+whisper-rs = { version = "0.16", optional = true }
+ara-model-manager = { path = "../ara-model-manager" }
+ara-model-registry.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+# The microphone backend, compiled on Windows only; the capture code that uses
+# it is behind the whisper feature.
+cpal = "0.18"
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_Media_Speech", "Win32_System_Com"] }

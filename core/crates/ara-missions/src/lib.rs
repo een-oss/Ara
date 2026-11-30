@@ -115,6 +115,9 @@ pub struct Mission {
     /// retry in progress.
     #[serde(default)]
     pub consecutive_failures: u32,
+    /// Hidden from the task list unless the user asks to see archived tasks.
+    #[serde(default)]
+    pub archived: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -153,6 +156,7 @@ pub enum StepOutcome {
 
 pub struct MissionStore {
     dir: PathBuf,
+    key: Option<ara_crypto::Key>,
 }
 
 fn valid_id(id: &str) -> bool {
@@ -163,7 +167,29 @@ impl MissionStore {
     pub fn open(dir: impl Into<PathBuf>) -> AraResult<Self> {
         let dir = dir.into();
         fs::create_dir_all(&dir)?;
-        Ok(Self { dir })
+        Ok(Self { dir, key: None })
+    }
+
+    /// Encrypted-at-rest embedding for desktop. Key is protected by the host.
+    pub fn open_encrypted(dir: impl Into<PathBuf>, key: ara_crypto::Key) -> AraResult<Self> {
+        let mut store = Self::open(dir)?;
+        store.key = Some(key);
+        Ok(store)
+    }
+    fn read_blob(&self, path: &Path) -> AraResult<Vec<u8>> {
+        let b = fs::read(path)?;
+        match &self.key {
+            Some(key) => ara_crypto::open(key, &b),
+            None => Ok(b),
+        }
+    }
+    fn write_blob(&self, path: &Path, data: &[u8]) -> AraResult<()> {
+        let b = match &self.key {
+            Some(key) => ara_crypto::seal(key, data)?,
+            None => data.to_vec(),
+        };
+        fs::write(path, b)?;
+        Ok(())
     }
 
     fn path(&self, id: &str) -> PathBuf {
@@ -191,9 +217,9 @@ impl MissionStore {
     fn save(&self, m: &Mission) -> AraResult<()> {
         fs::create_dir_all(&self.dir)?;
         let tmp = self.dir.join(format!("{}.tmp", m.id));
-        fs::write(
+        self.write_blob(
             &tmp,
-            serde_json::to_vec(m).map_err(|e| AraError::Internal(e.to_string()))?,
+            &serde_json::to_vec(m).map_err(|e| AraError::Internal(e.to_string()))?,
         )?;
         fs::rename(&tmp, self.path(&m.id))?;
         Ok(())
@@ -205,17 +231,35 @@ impl MissionStore {
             return Err(AraError::InvalidInput("bad mission id".into()));
         }
         let line = serde_json::json!({ "t": now_ms, "event": event, "detail": detail.chars().take(500).collect::<String>() });
-        let mut f = fs::OpenOptions::new()
-            .create(true)
-            .append(true)
-            .open(self.audit_path(id))?;
-        writeln!(f, "{line}")?;
+        if self.key.is_some() {
+            let mut entries = self.audit_log(id)?;
+            entries.push(line);
+            let tmp = self.audit_path(id).with_extension("tmp");
+            self.write_blob(
+                &tmp,
+                &serde_json::to_vec(&entries).map_err(|e| AraError::Internal(e.to_string()))?,
+            )?;
+            fs::rename(tmp, self.audit_path(id))?;
+        } else {
+            let mut f = fs::OpenOptions::new()
+                .create(true)
+                .append(true)
+                .open(self.audit_path(id))?;
+            writeln!(f, "{line}")?;
+        }
         Ok(())
     }
 
     pub fn audit_log(&self, id: &str) -> AraResult<Vec<serde_json::Value>> {
         if !valid_id(id) {
             return Err(AraError::InvalidInput("bad mission id".into()));
+        }
+        if self.key.is_some() {
+            if !self.audit_path(id).exists() {
+                return Ok(vec![]);
+            }
+            return serde_json::from_slice(&self.read_blob(&self.audit_path(id))?)
+                .map_err(|e| AraError::InvalidInput(e.to_string()));
         }
         Ok(fs::read_to_string(self.audit_path(id))
             .unwrap_or_default()
@@ -239,7 +283,7 @@ impl MissionStore {
         if goal.trim().is_empty() {
             return Err(AraError::InvalidInput("empty goal".into()));
         }
-                let id = self.fresh_id(now_ms)?;
+        let id = self.fresh_id(now_ms)?;
         let m = Mission {
             id: id.clone(),
             goal,
@@ -255,6 +299,7 @@ impl MissionStore {
             result: None,
             plan: vec![],
             consecutive_failures: 0,
+            archived: false,
         };
         self.save(&m)?;
         self.audit(&id, now_ms, "created", &m.goal)?;
@@ -265,9 +310,54 @@ impl MissionStore {
         if !valid_id(id) {
             return Err(AraError::InvalidInput("bad mission id".into()));
         }
-        let b = fs::read(self.path(id)).map_err(|_| AraError::NotFound("mission".into()))?;
+        let b = self
+            .read_blob(&self.path(id))
+            .map_err(|_| AraError::NotFound("mission".into()))?;
         serde_json::from_slice(&b)
             .map_err(|_| AraError::InvalidInput("mission file is corrupt".into()))
+    }
+
+    /// Exact on-disk entries as JSON, for a portable encrypted backup.
+    pub fn export_json(&self) -> AraResult<String> {
+        let mut out = std::collections::BTreeMap::new();
+        if self.dir.exists() {
+            for entry in fs::read_dir(&self.dir)? {
+                let entry = entry?;
+                if entry.file_type()?.is_file() {
+                    let name = entry.file_name().to_string_lossy().to_string();
+                    let raw = self.read_blob(&entry.path())?;
+                    out.insert(name, String::from_utf8_lossy(&raw).to_string());
+                }
+            }
+        }
+        serde_json::to_string(&out).map_err(|e| AraError::Internal(e.to_string()))
+    }
+
+    /// Restores entries from [`export_json`]. Only plain file names are
+    /// accepted; anything else is refused before a byte is written.
+    pub fn import_json(&self, json: &str) -> AraResult<usize> {
+        let entries: std::collections::BTreeMap<String, String> = serde_json::from_str(json)
+            .map_err(|_| AraError::InvalidInput("corrupted task backup".into()))?;
+        // Check every entry before writing any of them: a rejected archive must
+        // not leave half of its contents in the live store.
+        for (name, body) in &entries {
+            let ok_name = !name.is_empty()
+                && name.len() <= 96
+                && name
+                    .chars()
+                    .all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '-')
+                && !name.starts_with('.');
+            if !ok_name || serde_json::from_str::<serde_json::Value>(body).is_err() {
+                return Err(AraError::InvalidInput("unsafe entry in task backup".into()));
+            }
+        }
+        fs::create_dir_all(&self.dir)?;
+        let mut count = 0;
+        for (name, body) in entries {
+            self.write_blob(&self.dir.join(&name), body.as_bytes())?;
+            count += 1;
+        }
+        Ok(count)
     }
 
     pub fn list(&self) -> AraResult<Vec<Mission>> {
@@ -275,13 +365,31 @@ impl MissionStore {
         if !self.dir.exists() {
             return Ok(Vec::new());
         }
+        if self.key.is_some() {
+            let mut values = Vec::new();
+            for entry in fs::read_dir(&self.dir)? {
+                let entry = entry?;
+                let name = entry.file_name().to_string_lossy().to_string();
+                if name.ends_with(".json") {
+                    let data = self.read_blob(&entry.path())?;
+                    values.push(
+                        serde_json::from_slice(&data)
+                            .map_err(|e| AraError::InvalidInput(e.to_string()))?,
+                    );
+                }
+            }
+            values.sort_by(|a: &Mission, b: &Mission| {
+                b.created_ms.cmp(&a.created_ms).then(a.id.cmp(&b.id))
+            });
+            return Ok(values);
+        }
         let mut v: Vec<Mission> = fs::read_dir(&self.dir)?
             .filter_map(|e| e.ok())
             .filter(|e| {
                 let n = e.file_name().to_string_lossy().to_string();
                 n.ends_with(".json") && !n.ends_with(".audit.jsonl")
             })
-            .filter_map(|e| fs::read(e.path()).ok())
+            .filter_map(|e| self.read_blob(&e.path()).ok())
             .filter_map(|b| serde_json::from_slice(&b).ok())
             .collect();
         v.sort_by(|a, b| b.created_ms.cmp(&a.created_ms).then(a.id.cmp(&b.id)));
@@ -305,6 +413,37 @@ impl MissionStore {
     }
 
     /// Resolves a pending approval. Returns the call to execute when approved.
+    /// Archive or restore a mission in the list. Archiving changes nothing about
+    /// the mission itself, so it is allowed in any state.
+    pub fn set_archived(&self, id: &str, archived: bool, now_ms: u64) -> AraResult<Mission> {
+        let mut m = self.get(id)?;
+        m.archived = archived;
+        self.save(&m)?;
+        self.audit(
+            id,
+            now_ms,
+            if archived { "archived" } else { "unarchived" },
+            "",
+        )?;
+        Ok(m)
+    }
+
+    /// Retry a mission that failed or was cancelled: back to Running with a
+    /// clean failure streak. Finished missions are not retried; they are done.
+    pub fn retry(&self, id: &str, now_ms: u64) -> AraResult<Mission> {
+        let mut m = self.get(id)?;
+        if !matches!(m.status, Status::Failed | Status::Cancelled) {
+            return Err(AraError::InvalidInput(
+                "only a failed or cancelled task can be retried".into(),
+            ));
+        }
+        m.status = Status::Running;
+        m.consecutive_failures = 0;
+        self.save(&m)?;
+        self.audit(id, now_ms, "retried", "");
+        Ok(m)
+    }
+
     pub fn decide(
         &self,
         id: &str,
@@ -422,7 +561,10 @@ impl MissionStore {
                         id,
                         now_ms,
                         "retrying_after_failure",
-                        &format!("attempt {}/{MAX_AUTO_RETRIES}: {reason}", m.consecutive_failures),
+                        &format!(
+                            "attempt {}/{MAX_AUTO_RETRIES}: {reason}",
+                            m.consecutive_failures
+                        ),
                     )?;
                     format!(
                         "retrying after a failure ({reason}) — attempt {}/{MAX_AUTO_RETRIES}",
@@ -472,6 +614,43 @@ mod tests {
         (d, s)
     }
     const H: u64 = 3_600_000;
+
+    #[test]
+    fn encrypted_store_rejects_wrong_key_and_hides_content() {
+        let d = tempfile::tempdir().unwrap();
+        let key = ara_crypto::generate_key().unwrap();
+        let store = MissionStore::open_encrypted(d.path(), key).unwrap();
+        let item = store
+            .create(
+                "private task goal",
+                "general",
+                Budget::new(20, 60_000).unwrap(),
+                100,
+            )
+            .unwrap();
+        let raw = fs::read(d.path().join(format!("{}.json", item.id))).unwrap();
+        assert!(!String::from_utf8_lossy(&raw).contains("private task goal"));
+        assert_eq!(
+            MissionStore::open_encrypted(d.path(), key)
+                .unwrap()
+                .list()
+                .unwrap()
+                .len(),
+            1
+        );
+        assert!(
+            MissionStore::open_encrypted(d.path(), ara_crypto::generate_key().unwrap())
+                .unwrap()
+                .list()
+                .is_err()
+        );
+        assert!(
+            !fs::read_to_string(d.path().join(format!("{}.audit.jsonl", item.id)))
+                .unwrap_or_default()
+                .contains("private task goal")
+        );
+        assert!(!store.audit_log(&item.id).unwrap().is_empty());
+    }
 
     #[test]
     fn list_survives_a_wiped_folder() {
@@ -652,9 +831,15 @@ mod tests {
         let mut fail = |_: &Mission| StepOutcome::Failed { reason: "x".into() };
         s.step(&m.id, 2, &mut fail).unwrap();
         assert_eq!(s.get(&m.id).unwrap().consecutive_failures, 1);
-        s.step(&m.id, 3, &mut |_| StepOutcome::Progress { note: "ok".into() })
-            .unwrap();
-        assert_eq!(s.get(&m.id).unwrap().consecutive_failures, 0, "progress resets the streak");
+        s.step(&m.id, 3, &mut |_| StepOutcome::Progress {
+            note: "ok".into(),
+        })
+        .unwrap();
+        assert_eq!(
+            s.get(&m.id).unwrap().consecutive_failures,
+            0,
+            "progress resets the streak"
+        );
         // So the mission can now absorb MAX_AUTO_RETRIES more failures again.
         for _ in 0..MAX_AUTO_RETRIES {
             let m = s.step(&m.id, 4, &mut fail).unwrap();
@@ -676,7 +861,11 @@ mod tests {
         assert_eq!(f.plan.len(), 2);
         assert_eq!(f.plan[0].description, "ابحث عن الموضوع");
         assert!(!f.plan[0].done);
-        assert_eq!(f.status, Status::Running, "planning alone doesn't finish the mission");
+        assert_eq!(
+            f.status,
+            Status::Running,
+            "planning alone doesn't finish the mission"
+        );
         // Replanning replaces the breakdown wholesale.
         let f2 = s
             .step(&m.id, 2, &mut |_| StepOutcome::Plan {
@@ -689,16 +878,19 @@ mod tests {
     #[test]
     fn an_unreadable_file_does_not_cause_an_id_collision() {
         let (d, s) = store();
-        let m = s.create("a", "analyst", Budget::new(10, H).unwrap(), 0x2a).unwrap();
+        let m = s
+            .create("a", "analyst", Budget::new(10, H).unwrap(), 0x2a)
+            .unwrap();
         // A file list() can't parse (e.g. an interrupted write) is skipped
         // when counting; the id counter must still not reuse its name.
         let corrupt = d.path().join(format!("{:x}-1.json", 0x2au64));
         std::fs::write(&corrupt, b"not json").unwrap();
-        let m2 = s.create("b", "analyst", Budget::new(10, H).unwrap(), 0x2a).unwrap();
+        let m2 = s
+            .create("b", "analyst", Budget::new(10, H).unwrap(), 0x2a)
+            .unwrap();
         assert_ne!(m.id, m2.id);
         assert!(corrupt.exists());
         assert_eq!(s.get(&m.id).unwrap().goal, "a");
         assert_eq!(s.get(&m2.id).unwrap().goal, "b");
     }
-
 }
