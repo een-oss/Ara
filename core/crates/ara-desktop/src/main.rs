@@ -13,6 +13,7 @@ mod consent;
 mod engine;
 mod history;
 mod i18n;
+mod i18n_desktop;
 mod keystore;
 mod locale_files;
 mod md;

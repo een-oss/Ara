@@ -422,6 +422,10 @@ pub fn tr_in(tag: &str, key: &str) -> String {
         if let Some(v) = t.get(l.as_str()).and_then(|m| m.get(key)) {
             return v.clone();
         }
+        // Strings the phone does not have in this language, written for this build.
+        if let Some(v) = crate::i18n_desktop::get(l.as_str(), key) {
+            return v.to_string();
+        }
         if let Some(v) = desktop(base, key).filter(|_| base == "ar" || base == "en") {
             return v.to_string();
         }
@@ -557,7 +561,9 @@ mod tests {
     #[test]
     fn desktop_strings_exist_in_en_and_ar_and_fall_back_to_english() {
         assert!(tr_in("ar", "d_consent_body").contains("ARA Cloud"));
-        assert_eq!(tr_in("ja", "d_encrypted"), tr_in("en", "d_encrypted"));
+        // Japanese now has its own text for the desktop-only strings.
+        assert_ne!(tr_in("ja", "d_encrypted"), tr_in("en", "d_encrypted"));
+        assert_eq!(tr_in("ja", "d_encrypted"), "チャットはディスク上で暗号化されています。");
         assert!(tr_in("ar", "d_consent_body").contains("الأسماء"));
     }
 
@@ -573,6 +579,56 @@ mod tests {
         assert_eq!(pick("in"), "id");
         assert_eq!(pick("zh-Hans-CN"), "zh");
         assert_eq!(pick("xx-YY"), "en");
+    }
+
+
+    /// Placeholder tokens like %1$s and %2$d, in order.
+    fn placeholders(s: &str) -> Vec<String> {
+        let mut out = Vec::new();
+        let b: Vec<char> = s.chars().collect();
+        let mut i = 0;
+        while i < b.len() {
+            if b[i] == '%' {
+                let mut j = i + 1;
+                while j < b.len() && b[j].is_ascii_digit() {
+                    j += 1;
+                }
+                if j > i + 1 && j + 1 < b.len() && b[j] == '$' && (b[j + 1] == 's' || b[j + 1] == 'd') {
+                    out.push(b[i..=j + 1].iter().collect());
+                    i = j + 2;
+                    continue;
+                }
+            }
+            i += 1;
+        }
+        out
+    }
+
+    #[test]
+    fn every_desktop_key_exists_in_every_language() {
+        for (tag, _, _) in LANGS {
+            for key in crate::i18n_desktop::KEYS {
+                let phone = tables()
+                    .get(*tag)
+                    .map(|m| m.contains_key(*key))
+                    .unwrap_or(false);
+                let overlay = crate::i18n_desktop::get(tag, key).is_some()
+                    || desktop(tag.split('-').next().unwrap_or(""), key).is_some();
+                assert!(phone || overlay, "{tag} is missing {key}");
+                assert_ne!(tr_in(tag, key), *key, "{tag} {key} fell through to the key");
+            }
+        }
+    }
+
+    #[test]
+    fn translations_keep_their_placeholders() {
+        for (tag, _, _) in LANGS {
+            for key in crate::i18n_desktop::KEYS {
+                let en = tr_in("en", key);
+                let t = tr_in(tag, key);
+                assert_eq!(placeholders(&en), placeholders(&t), "{tag} {key}: {t}");
+            }
+        }
     }
 
     #[test]

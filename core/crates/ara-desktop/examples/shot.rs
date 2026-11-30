@@ -13,6 +13,9 @@ slint::include_modules!();
 
 #[path = "../src/i18n.rs"]
 mod i18n;
+#[path = "../src/i18n_desktop.rs"]
+#[allow(dead_code)]
+mod i18n_desktop;
 #[path = "../src/locale_files.rs"]
 mod locale_files;
 #[path = "../src/ui_text.rs"]
