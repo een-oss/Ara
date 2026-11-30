@@ -1732,16 +1732,42 @@ fn run() -> AraResult<()> {
         let Some(app) = w.upgrade() else { return };
         let Some(pack) = ara_voice::packs::pack(&id) else { return };
         // Nothing is downloaded before this point: the button is the only way
-        // here, and the size was shown next to it first.
-        let store = voice_store();
-        let policy = ara_model_manager::StoragePolicy::default();
-        let cancel = ara_core_api::CancellationToken::new();
-        let result = ara_voice::packs::install(pack, &store, &policy, &cancel, &mut |_, _| {});
-        match result {
-            Ok(_) => app.set_voice_pack_status(i18n::tr("d_voice_installed").into()),
-            Err(_) => app.set_voice_pack_status(i18n::tr("d_voice_failed").into()),
-        }
-        refresh_voice_packs(&app);
+        // here, and the size was shown next to it first. The download runs on a
+        // worker thread so the window keeps painting; the status line shows the
+        // percentage while it runs.
+        app.set_voice_pack_status(SharedString::from("0%"));
+        let weak = app.as_weak();
+        std::thread::spawn(move || {
+            let store = voice_store();
+            let policy = ara_model_manager::StoragePolicy::default();
+            let cancel = ara_core_api::CancellationToken::new();
+            let mut last_pct = -1i64;
+            let result = ara_voice::packs::install(pack, &store, &policy, &cancel, &mut |done, total| {
+                if total == 0 {
+                    return;
+                }
+                let pct = (done.saturating_mul(100) / total) as i64;
+                if pct == last_pct {
+                    return;
+                }
+                last_pct = pct;
+                let text = format!("{pct}%");
+                let weak = weak.clone();
+                let _ = slint::invoke_from_event_loop(move || {
+                    if let Some(app) = weak.upgrade() {
+                        app.set_voice_pack_status(SharedString::from(text.as_str()));
+                    }
+                });
+            });
+            let ok = result.is_ok();
+            let _ = slint::invoke_from_event_loop(move || {
+                if let Some(app) = weak.upgrade() {
+                    let text = i18n::tr(if ok { "d_voice_installed" } else { "d_voice_failed" });
+                    app.set_voice_pack_status(SharedString::from(text));
+                    refresh_voice_packs(&app);
+                }
+            });
+        });
     });
     let w = app.as_weak();
     app.on_new_chat(move || {
