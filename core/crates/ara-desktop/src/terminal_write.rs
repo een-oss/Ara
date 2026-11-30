@@ -199,6 +199,18 @@ mod tests {
     }
 
     #[test]
+    fn one_command_touches_at_most_its_own_paths() {
+        // No globbing, no flags, no lists: a single-path command takes exactly
+        // one path, and cp/mv take exactly a source and a destination.
+        let root = temp_root();
+        assert!(plan("rm a.txt b.txt", &root).is_err());
+        assert!(plan("mkdir one two", &root).is_err());
+        assert!(plan("touch a.txt b.txt", &root).is_err());
+        assert!(plan("cp a.txt b.txt c.txt", &root).is_err());
+        assert!(plan("cp a.txt b.txt", &root).is_ok());
+    }
+
+    #[test]
     fn rm_does_not_remove_folders() {
         let root = temp_root();
         execute(&plan("mkdir sub", &root).expect("plan")).expect("mkdir");

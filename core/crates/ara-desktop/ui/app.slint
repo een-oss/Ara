@@ -112,6 +112,7 @@ export global Tr {
     in property <string> term-run;
     in property <string> term-hint;
     in property <string> term-confirm-title;
+    in property <string> term-no-undo;
     in property <string> tasks-note;
     in property <string> goal-hint;
     in property <string> create-task;
@@ -497,6 +498,7 @@ export component App inherits Window {
                 if page == 2 : Text { text: Tr.tab-settings; font-size: 26px; font-weight: 700; color: C.text; horizontal-alignment: Tr.align; }
                 if page == 6 : Text { text: Tr.term-title; font-size: 26px; font-weight: 700; color: C.text; horizontal-alignment: Tr.align; }
                 if page == 6 : Text { text: Tr.term-note; horizontal-alignment: Tr.align; wrap: word-wrap; color: C.muted; }
+                if page == 6 : Text { text: Tr.term-no-undo; horizontal-alignment: Tr.align; wrap: word-wrap; color: C.muted; }
                 if page == 6 : HorizontalLayout {
                     spacing: 8px;
                     Rectangle {

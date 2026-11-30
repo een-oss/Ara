@@ -3530,6 +3530,7 @@ const TERM_AR: Table = &[
     ("d_term_run", "تشغيل"),
     ("d_term_hint", "اكتب أمرًا (جرّب help)"),
     ("d_term_confirm_title", "تشغيل هذا داخل مجلد العمل؟"),
+    ("d_term_no_undo", "أوامر الكتابة تغيّر ملفات في هذا المجلد ولا يوجد تراجع."),
 ];
 
 const TERM_BN: Table = &[
@@ -3538,6 +3539,7 @@ const TERM_BN: Table = &[
     ("d_term_run", "চালান"),
     ("d_term_hint", "একটি কমান্ড লিখুন (help চেষ্টা করুন)"),
     ("d_term_confirm_title", "ওয়ার্কস্পেস ফোল্ডারে এটি চালাবেন?"),
+    ("d_term_no_undo", "লেখার কমান্ড এই ফোল্ডারের ফাইল বদলায়, ফেরানোর উপায় নেই।"),
 ];
 
 const TERM_DE: Table = &[
@@ -3546,6 +3548,7 @@ const TERM_DE: Table = &[
     ("d_term_run", "Ausführen"),
     ("d_term_hint", "Befehl eingeben (help zeigt die Liste)"),
     ("d_term_confirm_title", "Im Arbeitsordner ausführen?"),
+    ("d_term_no_undo", "Schreibbefehle ändern Dateien in diesem Ordner, und es gibt kein Rückgängig."),
 ];
 
 const TERM_EL: Table = &[
@@ -3554,6 +3557,7 @@ const TERM_EL: Table = &[
     ("d_term_run", "Εκτέλεση"),
     ("d_term_hint", "Γράψτε μια εντολή (δοκιμάστε help)"),
     ("d_term_confirm_title", "Εκτέλεση στον φάκελο εργασίας;"),
+    ("d_term_no_undo", "Οι εντολές εγγραφής αλλάζουν αρχεία σε αυτόν τον φάκελο και δεν υπάρχει αναίρεση."),
 ];
 
 const TERM_EN: Table = &[
@@ -3562,6 +3566,7 @@ const TERM_EN: Table = &[
     ("d_term_run", "Run"),
     ("d_term_hint", "Type a command (try help)"),
     ("d_term_confirm_title", "Run this in the workspace folder?"),
+    ("d_term_no_undo", "Write commands change files in this folder, and there is no undo."),
 ];
 
 const TERM_ES: Table = &[
@@ -3570,6 +3575,7 @@ const TERM_ES: Table = &[
     ("d_term_run", "Ejecutar"),
     ("d_term_hint", "Escribe un comando (prueba help)"),
     ("d_term_confirm_title", "¿Ejecutar esto en la carpeta de trabajo?"),
+    ("d_term_no_undo", "Los comandos de escritura cambian archivos en esta carpeta y no hay deshacer."),
 ];
 
 const TERM_FA: Table = &[
@@ -3578,6 +3584,7 @@ const TERM_FA: Table = &[
     ("d_term_run", "اجرا"),
     ("d_term_hint", "یک فرمان بنویسید (help را امتحان کنید)"),
     ("d_term_confirm_title", "این را در پوشه کاری اجرا کنم؟"),
+    ("d_term_no_undo", "فرمان‌های نوشتن فایل‌های این پوشه را تغییر می‌دهند و بازگشتی وجود ندارد."),
 ];
 
 const TERM_FR: Table = &[
@@ -3586,6 +3593,7 @@ const TERM_FR: Table = &[
     ("d_term_run", "Exécuter"),
     ("d_term_hint", "Tapez une commande (essayez help)"),
     ("d_term_confirm_title", "Exécuter dans le dossier de travail ?"),
+    ("d_term_no_undo", "Les commandes d'écriture modifient des fichiers dans ce dossier, et il n'y a pas d'annulation."),
 ];
 
 const TERM_HI: Table = &[
@@ -3594,6 +3602,7 @@ const TERM_HI: Table = &[
     ("d_term_run", "चलाएँ"),
     ("d_term_hint", "कमांड लिखें (help आज़माएँ)"),
     ("d_term_confirm_title", "इसे वर्कस्पेस फ़ोल्डर में चलाएँ?"),
+    ("d_term_no_undo", "लिखने वाले कमांड इस फ़ोल्डर की फ़ाइलें बदलते हैं, और इन्हें वापस नहीं किया जा सकता।"),
 ];
 
 const TERM_ID: Table = &[
@@ -3602,6 +3611,7 @@ const TERM_ID: Table = &[
     ("d_term_run", "Jalankan"),
     ("d_term_hint", "Ketik perintah (coba help)"),
     ("d_term_confirm_title", "Jalankan ini di folder kerja?"),
+    ("d_term_no_undo", "Perintah tulis mengubah berkas di folder ini, dan tidak ada pembatalan."),
 ];
 
 const TERM_IT: Table = &[
@@ -3610,6 +3620,7 @@ const TERM_IT: Table = &[
     ("d_term_run", "Esegui"),
     ("d_term_hint", "Scrivi un comando (prova help)"),
     ("d_term_confirm_title", "Eseguire nella cartella di lavoro?"),
+    ("d_term_no_undo", "I comandi di scrittura cambiano file in questa cartella e non c'è annullamento."),
 ];
 
 const TERM_JA: Table = &[
@@ -3618,6 +3629,7 @@ const TERM_JA: Table = &[
     ("d_term_run", "実行"),
     ("d_term_hint", "コマンドを入力（help を試す）"),
     ("d_term_confirm_title", "ワークスペースフォルダーで実行しますか？"),
+    ("d_term_no_undo", "書き込みコマンドはこのフォルダーのファイルを変更し、元に戻せません。"),
 ];
 
 const TERM_KO: Table = &[
@@ -3626,6 +3638,7 @@ const TERM_KO: Table = &[
     ("d_term_run", "실행"),
     ("d_term_hint", "명령을 입력하세요 (help 시도)"),
     ("d_term_confirm_title", "작업 폴더에서 실행할까요?"),
+    ("d_term_no_undo", "쓰기 명령은 이 폴더의 파일을 바꾸며 되돌릴 수 없습니다."),
 ];
 
 const TERM_MS: Table = &[
@@ -3634,6 +3647,7 @@ const TERM_MS: Table = &[
     ("d_term_run", "Jalankan"),
     ("d_term_hint", "Taip arahan (cuba help)"),
     ("d_term_confirm_title", "Jalankan ini dalam folder kerja?"),
+    ("d_term_no_undo", "Arahan tulis mengubah fail dalam folder ini, dan tiada pembatalan."),
 ];
 
 const TERM_NL: Table = &[
@@ -3642,6 +3656,7 @@ const TERM_NL: Table = &[
     ("d_term_run", "Uitvoeren"),
     ("d_term_hint", "Typ een commando (probeer help)"),
     ("d_term_confirm_title", "Dit uitvoeren in de werkmap?"),
+    ("d_term_no_undo", "Schrijfcommando's wijzigen bestanden in deze map en er is geen ongedaan maken."),
 ];
 
 const TERM_PL: Table = &[
@@ -3650,6 +3665,7 @@ const TERM_PL: Table = &[
     ("d_term_run", "Uruchom"),
     ("d_term_hint", "Wpisz polecenie (spróbuj help)"),
     ("d_term_confirm_title", "Uruchomić to w folderze roboczym?"),
+    ("d_term_no_undo", "Polecenia zapisu zmieniają pliki w tym folderze i nie można ich cofnąć."),
 ];
 
 const TERM_PT: Table = &[
@@ -3658,6 +3674,7 @@ const TERM_PT: Table = &[
     ("d_term_run", "Executar"),
     ("d_term_hint", "Escreva um comando (experimente help)"),
     ("d_term_confirm_title", "Executar isto na pasta de trabalho?"),
+    ("d_term_no_undo", "Os comandos de escrita alteram ficheiros nesta pasta e não há anular."),
 ];
 
 const TERM_RU: Table = &[
@@ -3666,6 +3683,7 @@ const TERM_RU: Table = &[
     ("d_term_run", "Выполнить"),
     ("d_term_hint", "Введите команду (попробуйте help)"),
     ("d_term_confirm_title", "Выполнить это в рабочей папке?"),
+    ("d_term_no_undo", "Команды записи меняют файлы в этой папке, и отменить их нельзя."),
 ];
 
 const TERM_SW: Table = &[
@@ -3674,6 +3692,7 @@ const TERM_SW: Table = &[
     ("d_term_run", "Endesha"),
     ("d_term_hint", "Andika amri (jaribu help)"),
     ("d_term_confirm_title", "Endesha hii kwenye folda ya kazi?"),
+    ("d_term_no_undo", "Amri za kuandika hubadilisha faili kwenye folda hii, na hakuna kurejesha."),
 ];
 
 const TERM_TR: Table = &[
@@ -3682,6 +3701,7 @@ const TERM_TR: Table = &[
     ("d_term_run", "Çalıştır"),
     ("d_term_hint", "Bir komut yazın (help deneyin)"),
     ("d_term_confirm_title", "Bunu çalışma klasöründe çalıştır?"),
+    ("d_term_no_undo", "Yazma komutları bu klasördeki dosyaları değiştirir ve geri alınamaz."),
 ];
 
 const TERM_UK: Table = &[
@@ -3690,6 +3710,7 @@ const TERM_UK: Table = &[
     ("d_term_run", "Виконати"),
     ("d_term_hint", "Введіть команду (спробуйте help)"),
     ("d_term_confirm_title", "Виконати це в робочій теці?"),
+    ("d_term_no_undo", "Команди запису змінюють файли в цій теці, і скасувати їх не можна."),
 ];
 
 const TERM_UR: Table = &[
@@ -3698,6 +3719,7 @@ const TERM_UR: Table = &[
     ("d_term_run", "چلائیں"),
     ("d_term_hint", "کمانڈ لکھیں (help آزمائیں)"),
     ("d_term_confirm_title", "اسے ورک اسپیس فولڈر میں چلائیں؟"),
+    ("d_term_no_undo", "لکھنے والی کمانڈز اس فولڈر کی فائلیں بدلتی ہیں اور واپس نہیں ہو سکتیں۔"),
 ];
 
 const TERM_VI: Table = &[
@@ -3706,6 +3728,7 @@ const TERM_VI: Table = &[
     ("d_term_run", "Chạy"),
     ("d_term_hint", "Nhập lệnh (thử help)"),
     ("d_term_confirm_title", "Chạy lệnh này trong thư mục làm việc?"),
+    ("d_term_no_undo", "Lệnh ghi thay đổi tệp trong thư mục này và không thể hoàn tác."),
 ];
 
 const TERM_ZH: Table = &[
@@ -3714,6 +3737,7 @@ const TERM_ZH: Table = &[
     ("d_term_run", "运行"),
     ("d_term_hint", "输入命令（试试 help）"),
     ("d_term_confirm_title", "在工作文件夹中运行？"),
+    ("d_term_no_undo", "写入命令会更改此文件夹中的文件，且无法撤销。"),
 ];
 
 const TERM_TABLES: &[(&str, Table)] = &[
@@ -3843,6 +3867,7 @@ pub fn get(lang: &str, key: &str) -> Option<&'static str> {
 
 /// Every key this module is expected to cover.
 pub const KEYS: &[&str] = &[
+    "d_term_no_undo",
     "d_term_confirm_title",
     "d_term_title",
     "d_term_note",
