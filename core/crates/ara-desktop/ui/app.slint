@@ -286,9 +286,11 @@ export component App inherits Window {
                 }
                 if page == 3 : HorizontalLayout {
                     spacing: 8px;
-                    Btn { label: Tr.pause-task; enabled: !busy && selected-task >= 0 && !task-final; clicked => { task-action(0); } }
+                    // Stopping stays possible while a step is running: that is the
+                    // only moment it matters.
+                    Btn { label: Tr.pause-task; enabled: selected-task >= 0 && !task-final; clicked => { task-action(0); } }
                     Btn { label: Tr.resume-task; enabled: !busy && selected-task >= 0 && !task-final; clicked => { task-action(1); } }
-                    Btn { label: Tr.cancel-task; enabled: !busy && selected-task >= 0 && !task-final; clicked => { task-action(2); } }
+                    Btn { label: Tr.cancel-task; enabled: selected-task >= 0 && !task-final; clicked => { task-action(2); } }
                 }
                 if page == 3 : Text { text: task-detail; wrap: word-wrap; color: C.text; horizontal-alignment: Tr.align; }
                 if page == 4 : Text { text: Tr.tab-skills; font-size: 26px; color: C.text; horizontal-alignment: Tr.align; }
