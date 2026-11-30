@@ -1,0 +1,49 @@
+name: Windows smoke run
+
+# Launches the built ara-desktop.exe on a GitHub Windows runner (headless VM,
+# not a real user PC), checks it stays up ~20s, takes a screenshot.
+on:
+  push:
+    branches: ['feature/windows*']
+    paths: ['.github/workflows/windows-smoke.yml']
+  workflow_dispatch:
+
+jobs:
+  smoke:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: core
+      - name: Build release exe
+        working-directory: core
+        run: cargo build -p ara-desktop --release
+      - name: Launch, wait, screenshot
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force smoke | Out-Null
+          $exe = (Resolve-Path core\target\release\ara-desktop.exe).Path
+          $p = Start-Process -FilePath $exe -PassThru -RedirectStandardOutput smoke\stdout.log -RedirectStandardError smoke\stderr.log
+          Start-Sleep -Seconds 10
+          $p.Refresh()
+          "after 10s: exited=$($p.HasExited) mainWindowTitle='$($p.MainWindowTitle)' handle=$($p.MainWindowHandle)" | Tee-Object smoke\result.txt -Append
+          Start-Sleep -Seconds 10
+          $p.Refresh()
+          "after 20s: exited=$($p.HasExited) mainWindowTitle='$($p.MainWindowTitle)' handle=$($p.MainWindowHandle)" | Tee-Object smoke\result.txt -Append
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.SystemInformation]::VirtualScreen
+          $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          $g = [System.Drawing.Graphics]::FromImage($bmp)
+          try { $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size); $bmp.Save("$PWD\smoke\screenshot.png"); "screenshot saved $($b.Width)x$($b.Height)" | Tee-Object smoke\result.txt -Append } catch { "screenshot failed: $_" | Tee-Object smoke\result.txt -Append }
+          if ($p.HasExited) { "exit code: $($p.ExitCode)" | Tee-Object smoke\result.txt -Append }
+          else { "RUNNING after 20s" | Tee-Object smoke\result.txt -Append; Stop-Process -Id $p.Id -Force }
+          Get-Content smoke\stdout.log -ErrorAction SilentlyContinue | Select-Object -First 50
+          Get-Content smoke\stderr.log -ErrorAction SilentlyContinue | Select-Object -First 50
+          if ($p.HasExited) { exit 1 }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ara-desktop-smoke
+          path: smoke/
