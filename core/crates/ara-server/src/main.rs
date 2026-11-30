@@ -311,6 +311,14 @@ fn random_hex(n: usize) -> String {
 }
 
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some("--purge-state") {
+        // Deletes the counters (hashed installs/IPs) so nothing remains on disk.
+        let state = env("ARA_STATE").unwrap_or_else(|| "ara-server-state.json".into());
+        let _ = std::fs::remove_file(&state);
+        let _ = std::fs::remove_file(format!("{state}.tmp"));
+        println!("state deleted");
+        return;
+    }
     if std::env::args().nth(1).as_deref() == Some("--show-admin-token") {
         let state = env("ARA_STATE").unwrap_or_else(|| "ara-server-state.json".into());
         match secrets::load(std::path::Path::new(&format!("{state}.secrets"))).and_then(|t| t.lines().next().map(String::from)) {
@@ -375,7 +383,7 @@ fn main() {
         reg_daily: envn("REG_DAILY", d.reg_daily),
     };
     let app = Arc::new(App {
-        quota: Quota::new(Some(state.into())),
+        quota: Quota::new(Some(state.clone().into()), reg_secret.as_bytes()),
         limits,
         reg_key: hmac::Key::new(hmac::HMAC_SHA256, reg_secret.as_bytes()),
         admin_token,
@@ -429,7 +437,7 @@ mod tests {
     #[test]
     fn challenge_signature_and_pow() {
         let app = App {
-            quota: Quota::new(None), limits: Limits::default(),
+            quota: Quota::new(None, b"t"), limits: Limits::default(),
             reg_key: hmac::Key::new(hmac::HMAC_SHA256, b"secretsecretsecretsecretsecret"),
             admin_token: "x".repeat(24), pow_bits: 8, providers: vec![], kill: AtomicBool::new(false),
             require_reg: AtomicBool::new(false), trust_proxy: false, fails: Default::default(),

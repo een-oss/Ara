@@ -51,6 +51,7 @@ pub struct Quota {
     inner: Mutex<BTreeMap<String, u64>>,
     day: Mutex<String>,
     file: Option<PathBuf>,
+    salt: Vec<u8>,
 }
 
 fn today() -> String {
@@ -69,11 +70,11 @@ fn today() -> String {
 }
 
 impl Quota {
-    pub fn new(file: Option<PathBuf>) -> Self {
+    pub fn new(file: Option<PathBuf>, salt: &[u8]) -> Self {
         let mut map = BTreeMap::new();
         let mut day = String::new();
         if let Some(f) = &file {
-            if let Ok(s) = std::fs::read_to_string(f) {
+            if let Some(s) = crate::secrets::load(f) {
                 if let Ok(v) = serde_json::from_str::<serde_json::Value>(&s) {
                     day = v["day"].as_str().unwrap_or("").to_string();
                     if let Some(o) = v["counts"].as_object() {
@@ -84,7 +85,15 @@ impl Quota {
                 }
             }
         }
-        Self { inner: Mutex::new(map), day: Mutex::new(day), file }
+        Self { inner: Mutex::new(map), day: Mutex::new(day), file, salt: salt.to_vec() }
+    }
+
+    /// Installs and IPs are never stored as given: only a salted hash.
+    fn h(&self, x: &str) -> String {
+        let mut c = ring::digest::Context::new(&ring::digest::SHA256);
+        c.update(&self.salt);
+        c.update(x.as_bytes());
+        c.finish().as_ref()[..10].iter().map(|b| format!("{b:02x}")).collect()
     }
 
     fn with<R>(&self, now_day: &str, f: impl FnOnce(&mut BTreeMap<String, u64>) -> R) -> R {
@@ -92,14 +101,16 @@ impl Quota {
         let mut m = self.inner.lock().unwrap();
         if *d != now_day {
             // New UTC day: daily counters reset. Registered installs ("reg:") persist.
-            m.retain(|k, _| k.starts_with("reg:"));
+            // Registered installs are kept for 30 days, then forgotten.
+            let cutoff = now_secs().saturating_sub(30 * 86400);
+            m.retain(|k, v| k.starts_with("reg:") && *v >= cutoff);
             *d = now_day.to_string();
         }
         let r = f(&mut m);
         if let Some(file) = &self.file {
             let v = serde_json::json!({"day": *d, "counts": &*m});
             let tmp = file.with_extension("tmp");
-            if std::fs::write(&tmp, v.to_string()).is_ok() {
+            if crate::secrets::save(&tmp, &v.to_string()) {
                 let _ = std::fs::rename(&tmp, file);
             }
         }
@@ -110,6 +121,8 @@ impl Quota {
         self.register_on(&today(), id, ip, l)
     }
     pub fn register_on(&self, day: &str, id: &str, ip: &str, l: &Limits) -> Result<(), Deny> {
+        let (id, ip) = (self.h(id), self.h(ip));
+        let (id, ip) = (id.as_str(), ip.as_str());
         self.with(day, |m| {
             let g = |m: &BTreeMap<String, u64>, k: &str| m.get(k).copied().unwrap_or(0);
             if m.contains_key(&format!("reg:{id}")) {
@@ -127,7 +140,7 @@ impl Quota {
             }
             *m.entry("regs".into()).or_default() += 1;
             *m.entry(k).or_default() += 1;
-            m.insert(format!("reg:{id}"), 1);
+            m.insert(format!("reg:{id}"), now_secs());
             Ok(())
         })
     }
@@ -137,6 +150,8 @@ impl Quota {
         self.reserve_at(&today(), minute_now(), id, ip, require_reg, l)
     }
     pub fn reserve_at(&self, day: &str, minute: u64, id: &str, ip: &str, require_reg: bool, l: &Limits) -> Result<u64, Deny> {
+        let (id, ip) = (self.h(id), self.h(ip));
+        let (id, ip) = (id.as_str(), ip.as_str());
         self.with(day, |m| {
             let g = |m: &BTreeMap<String, u64>, k: &str| m.get(k).copied().unwrap_or(0);
             let mk = format!("min:{ip}:{minute}");
@@ -196,6 +211,8 @@ impl Quota {
 
     /// No provider answered: give the user's slot back.
     pub fn refund(&self, id: &str) {
+        let id = self.h(id);
+        let id = id.as_str();
         self.with(&today(), |m| {
             for k in ["global".to_string(), format!("id:{id}")] {
                 if let Some(c) = m.get_mut(&k) {
@@ -204,6 +221,10 @@ impl Quota {
             }
         })
     }
+}
+
+fn now_secs() -> u64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0)
 }
 
 fn minute_now() -> u64 {
@@ -220,7 +241,7 @@ mod tests {
 
     #[test]
     fn user_quota_is_per_install_and_refund_gives_slot_back() {
-        let q = Quota::new(None);
+        let q = Quota::new(None, b"t");
         let l = lim();
         for n in 1..=5 {
             assert_eq!(q.reserve_at(D, 1, "installaaaaaaaaaa1", "1.1.1.1", false, &l), Ok(n));
@@ -232,7 +253,7 @@ mod tests {
 
     #[test]
     fn ip_new_ids_limit_blocks_install_farming() {
-        let q = Quota::new(None);
+        let q = Quota::new(None, b"t");
         let l = lim();
         for i in 0..8 {
             assert!(q.reserve_at(D, 1, &format!("farm-id-number-{i:04}"), "9.9.9.9", false, &l).is_ok());
@@ -242,7 +263,7 @@ mod tests {
 
     #[test]
     fn per_minute_limit_and_new_minute_resets() {
-        let q = Quota::new(None);
+        let q = Quota::new(None, b"t");
         let l = Limits { per_min: 2, ip_new_ids: 100, ..Default::default() };
         assert!(q.reserve_at(D, 7, "idddddddddddddd01", "2.2.2.2", false, &l).is_ok());
         assert!(q.reserve_at(D, 7, "idddddddddddddd02", "2.2.2.2", false, &l).is_ok());
@@ -252,7 +273,7 @@ mod tests {
 
     #[test]
     fn registration_required_blocks_unregistered_and_allows_registered() {
-        let q = Quota::new(None);
+        let q = Quota::new(None, b"t");
         let l = lim();
         assert_eq!(q.reserve_at(D, 1, "regggggggggggggg1", "3.3.3.3", true, &l), Err(Deny::Unregistered));
         q.register_on(D, "regggggggggggggg1", "3.3.3.3", &l).unwrap();
@@ -261,7 +282,7 @@ mod tests {
 
     #[test]
     fn global_cap_stops_everyone() {
-        let q = Quota::new(None);
+        let q = Quota::new(None, b"t");
         let l = Limits { global_daily: 2, per_min: 100, ip_new_ids: 100, ..Default::default() };
         assert!(q.reserve_at(D, 1, "gloooooooooooooa1", "4.4.4.4", false, &l).is_ok());
         assert!(q.reserve_at(D, 1, "gloooooooooooooa2", "4.4.4.4", false, &l).is_ok());
@@ -270,7 +291,7 @@ mod tests {
 
     #[test]
     fn new_day_resets_counters_but_keeps_registrations() {
-        let q = Quota::new(None);
+        let q = Quota::new(None, b"t");
         let l = lim();
         q.register_on(D, "keepppppppppppp01", "5.5.5.5", &l).unwrap();
         for _ in 0..5 {
@@ -286,11 +307,22 @@ mod tests {
         let _ = std::fs::remove_file(&f);
         let l = lim();
         {
-            let q = Quota::new(Some(f.clone()));
+            let q = Quota::new(Some(f.clone()), b"t");
             q.reserve_at(&today(), 1, "persistttttttttt01", "6.6.6.6", false, &l).unwrap();
         }
-        let q2 = Quota::new(Some(f.clone()));
+        let q2 = Quota::new(Some(f.clone()), b"t");
         assert_eq!(q2.reserve_at(&today(), 1, "persistttttttttt01", "6.6.6.6", false, &l), Ok(2));
+        let _ = std::fs::remove_file(&f);
+    }
+
+    #[test]
+    fn state_file_has_no_raw_ips_or_install_ids() {
+        let f = std::env::temp_dir().join(format!("ara-quota-raw-{}.json", std::process::id()));
+        let _ = std::fs::remove_file(&f);
+        let q = Quota::new(Some(f.clone()), b"salt");
+        q.reserve_at(&today(), 1, "rawidddddddddddd01", "203.0.113.77", false, &lim()).unwrap();
+        let t = std::fs::read_to_string(&f).unwrap();
+        assert!(!t.contains("203.0.113.77") && !t.contains("rawidddddddddddd01"), "{t}");
         let _ = std::fs::remove_file(&f);
     }
 
