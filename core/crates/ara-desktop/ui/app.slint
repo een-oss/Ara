@@ -353,9 +353,9 @@ export component App inherits Window {
             ScrollView {
                 min-height: 80px;
                 VerticalLayout {
-                    padding: 18px;
-                    spacing: 10px;
-                    alignment: start;
+                    padding: 24px;
+                    spacing: 12px;
+                    alignment: center;
                     // The starting state: what this page is for and the one thing
                     // to press, instead of a lone line in an empty sheet. It takes
                     // the whole page height so it lands in the middle.
@@ -369,8 +369,8 @@ export component App inherits Window {
                         Text {
                             text: Tr.window-title;
                             color: C.primary;
-                            font-size: 30px;
-                            font-weight: 700;
+                            font-size: 24px;
+                            font-weight: 600;
                             horizontal-alignment: center;
                         }
                         HorizontalLayout {
@@ -395,20 +395,25 @@ export component App inherits Window {
                         }
                     }
                     for m[i] in messages : VerticalLayout {
+                        // A reading column, not the full window width.
+                        max-width: 760px;
                         spacing: 6px;
                         HorizontalLayout {
                             alignment: m.mine ? end : start;
                             spacing: 4px;
                             Rectangle {
-                                max-width: 620px;
-                                background: m.failed ? C.error-container : m.mine ? C.container : C.variant;
-                                border-radius: 16px;
+                                max-width: 720px;
+                                background: m.failed ? C.error-container : m.mine ? C.container : transparent;
+                                border-radius: m.mine || m.failed ? 16px : 0px;
                                 VerticalLayout {
-                                    padding: 12px;
+                                    padding-left: m.mine || m.failed ? 14px : 0px;
+                                    padding-right: m.mine || m.failed ? 14px : 0px;
+                                    padding-top: m.mine || m.failed ? 10px : 0px;
+                                    padding-bottom: m.mine || m.failed ? 10px : 0px;
                                     Text {
                                         text: m.text == "" ? "…" : m.text;
                                         color: m.failed ? C.error : m.mine ? C.on-container : C.text;
-                                        font-size: 16px;
+                                        font-size: 15px;
                                         font-family: m.mono ? "DejaVu Sans Mono" : "";
                                         wrap: word-wrap;
                                         horizontal-alignment: Tr.align;
@@ -495,25 +500,23 @@ export component App inherits Window {
             }
             Rectangle {
                 background: C.bg;
-                // The field takes a row of its own, full width: it is the one
-                // thing to use on this page. The actions sit under it, and on a
-                // narrow window they split into two rows instead of running off
-                // the edge.
-                height: root.narrow ? 164px : 118px;
+                height: 116px;
                 VerticalLayout {
-                    padding: 10px;
+                    padding: 12px;
                     spacing: 8px;
+                    // One field, with the send control inside it, the way the
+                    // current assistant apps do it: the field is the page.
                     Rectangle {
-                        height: 48px;
-                        background: C.variant;
-                        border-radius: 12px;
+                        height: 52px;
+                        background: C.bg;
+                        border-radius: 16px;
                         border-width: 1px;
                         border-color: C.line;
                         input := TextInput {
-                            x: 14px;
-                            width: parent.width - 28px;
+                            x: 16px;
+                            width: parent.width - 116px;
                             height: parent.height;
-                            font-size: 16px;
+                            font-size: 15px;
                             color: C.text;
                             horizontal-alignment: Tr.align;
                             vertical-alignment: center;
@@ -521,84 +524,50 @@ export component App inherits Window {
                             accepted => { if (!busy && model-installed) { send(input-text); input-text = ""; } }
                         }
                         if input-text == "" : Text {
-                            x: 14px;
-                            width: parent.width - 28px;
+                            x: 16px;
+                            width: parent.width - 116px;
                             text: Tr.hint;
                             color: C.muted;
-                            font-size: 16px;
+                            font-size: 15px;
                             horizontal-alignment: Tr.align;
                             vertical-alignment: center;
                         }
-                    }
-                    if root.narrow : VerticalLayout {
-                        spacing: 6px;
-                        HorizontalLayout {
-                            spacing: 6px;
-                            Btn {
-                                label: busy ? "…" : Tr.send;
-                                primary: true;
-                                enabled: !busy && model-installed;
-                                clicked => { send(input-text); input-text = ""; }
-                            }
-                            Btn {
-                                label: Tr.msg-retry;
-                                enabled: !busy && model-installed;
-                                clicked => { retry(); }
-                            }
-                            Btn {
-                                label: Tr.voice-read;
-                                enabled: !busy;
-                                clicked => { read-aloud(); }
-                            }
-                        }
-                        HorizontalLayout {
-                            spacing: 6px;
-                            Btn {
-                                label: Tr.voice-stop;
-                                clicked => { stop-reading(); }
-                            }
-                            if voice-is-recording : Rectangle {
-                                width: 12px;
-                                background: transparent;
-                                Rectangle {
-                                    width: 12px;
-                                    height: 12px;
-                                    border-radius: 6px;
-                                    background: C.error;
-                                    y: (parent.height - 12px) / 2;
-                                }
-                            }
-                            Btn {
-                                label: voice-is-recording ? Tr.voice-recording : Tr.voice-speak;
-                                primary: voice-is-recording;
-                                clicked => { voice-tap(); }
-                            }
-                        }
-                    }
-                    if !root.narrow : HorizontalLayout {
-                        spacing: 8px;
                         Btn {
                             label: busy ? "…" : Tr.send;
                             primary: true;
                             enabled: !busy && model-installed;
-                            width: 96px;
+                            width: 84px;
+                            height: 36px;
+                            x: Tr.rtl ? 8px : parent.width - 92px;
+                            y: (parent.height - 36px) / 2;
                             clicked => { send(input-text); input-text = ""; }
                         }
+                    }
+                    // The rest of the actions are quiet: the field is the point.
+                    HorizontalLayout {
+                        spacing: 8px;
+                        alignment: Tr.rtl ? end : start;
                         Btn {
                             label: Tr.msg-retry;
+                            quiet: true;
                             enabled: !busy && model-installed;
-                            width: 110px;
+                            width: 96px;
+                            height: 34px;
                             clicked => { retry(); }
                         }
                         Btn {
                             label: Tr.voice-read;
+                            quiet: true;
                             enabled: !busy;
-                            width: 124px;
+                            width: 116px;
+                            height: 34px;
                             clicked => { read-aloud(); }
                         }
                         Btn {
                             label: Tr.voice-stop;
+                            quiet: true;
                             width: 84px;
+                            height: 34px;
                             clicked => { stop-reading(); }
                         }
                         if voice-is-recording : Rectangle {
@@ -614,8 +583,10 @@ export component App inherits Window {
                         }
                         Btn {
                             label: voice-is-recording ? Tr.voice-recording : Tr.voice-speak;
+                            quiet: !voice-is-recording;
                             primary: voice-is-recording;
                             width: voice-is-recording ? 150px : 96px;
+                            height: 34px;
                             clicked => { voice-tap(); }
                         }
                     }
@@ -628,7 +599,7 @@ export component App inherits Window {
             height: parent.height;
             VerticalLayout {
                 padding: 28px; spacing: 16px; alignment: start;
-                if page == 3 : Text { text: Tr.tab-tasks; font-size: 26px; color: C.text; horizontal-alignment: Tr.align; }
+                if page == 3 : Text { text: Tr.tab-tasks; font-size: 22px; font-weight: 600; color: C.text; horizontal-alignment: Tr.align; }
                 if page == 3 : Text { text: Tr.tasks-note; color: C.muted; wrap: word-wrap; horizontal-alignment: Tr.align; }
                 goal := LineEdit { visible: page == 3; placeholder-text: Tr.goal-hint; horizontal-alignment: Tr.align; }
                 if page == 3 : HorizontalLayout {
@@ -666,20 +637,39 @@ export component App inherits Window {
                 }
                 if page == 3 : CheckBox { text: Tr.show-archived; checked <=> show-archived; toggled => { show-archived-changed(self.checked); } }
                 if page == 3 : Text { text: task-detail; wrap: word-wrap; color: C.text; horizontal-alignment: Tr.align; }
-                if page == 4 : Text { text: Tr.tab-skills; font-size: 26px; color: C.text; horizontal-alignment: Tr.align; }
-                if page == 4 : Text { text: Tr.tools-title; color: C.muted; }
-                if page == 4 : ComboBox { model: [Tr.tool-calc, Tr.tool-units, Tr.tool-date, Tr.tool-text]; current-index <=> tool-index; }
-                if page == 4 : Text { text: tool-index == 0 ? Tr.tool-expr : tool-index == 1 ? Tr.tool-value : tool-index == 2 ? Tr.tool-date-field : Tr.tool-text-field; color: C.muted; }
-                tool-a := LineEdit { visible: page == 4; text: "2+2"; }
-                if page == 4 && tool-index == 1 : Text { text: Tr.tool-from-unit; color: C.muted; }
-                if page == 4 && tool-index == 1 : LineEdit { text <=> tool-b-value; placeholder-text: "km"; }
-                if page == 4 && tool-index == 1 : Text { text: Tr.tool-to-unit; color: C.muted; }
-                if page == 4 && tool-index == 1 : LineEdit { text <=> tool-c-value; placeholder-text: "m"; }
-                if page == 4 && tool-index == 2 : Text { text: Tr.tool-date-hint; color: C.muted; }
-                if page == 4 : Btn { label: Tr.tool-run; clicked => { run-tool(tool-index, tool-a.text, tool-b-value, tool-c-value); } }
+                if page == 4 : Text { text: Tr.tab-skills; font-size: 22px; font-weight: 600; color: C.text; horizontal-alignment: Tr.align; }
+                if page == 4 : Rectangle {
+                    background: C.bg;
+                    border-radius: 14px;
+                    border-width: 1px;
+                    border-color: C.line;
+                    VerticalLayout {
+                        padding: 16px;
+                        spacing: 10px;
+                        Text { text: Tr.tools-title; font-size: 14px; font-weight: 600; color: C.text; horizontal-alignment: Tr.align; }
+                        ComboBox { model: [Tr.tool-calc, Tr.tool-units, Tr.tool-date, Tr.tool-text]; current-index <=> tool-index; }
+                        Text { text: tool-index == 0 ? Tr.tool-expr : tool-index == 1 ? Tr.tool-value : tool-index == 2 ? Tr.tool-date-field : Tr.tool-text-field; font-size: 12px; color: C.muted; horizontal-alignment: Tr.align; }
+                        tool-a := LineEdit { text: "2+2"; horizontal-alignment: Tr.align; }
+                        if tool-index == 1 : VerticalLayout {
+                            spacing: 6px;
+                            Text { text: Tr.tool-from-unit; font-size: 12px; color: C.muted; horizontal-alignment: Tr.align; }
+                            LineEdit { text <=> tool-b-value; placeholder-text: "km"; }
+                        }
+                        if tool-index == 1 : VerticalLayout {
+                            spacing: 6px;
+                            Text { text: Tr.tool-to-unit; font-size: 12px; color: C.muted; horizontal-alignment: Tr.align; }
+                            LineEdit { text <=> tool-c-value; placeholder-text: "m"; }
+                        }
+                        if tool-index == 2 : Text { text: Tr.tool-date-hint; font-size: 12px; color: C.muted; horizontal-alignment: Tr.align; }
+                        HorizontalLayout {
+                            alignment: Tr.rtl ? end : start;
+                            Btn { label: Tr.tool-run; primary: true; width: 168px; clicked => { run-tool(tool-index, tool-a.text, tool-b-value, tool-c-value); } }
+                        }
+                    }
+                }
                 if page == 4 : Text { text: tool-result; color: C.text; wrap: word-wrap; }
-                if page == 4 : Text { text: skills-text; color: C.text; wrap: word-wrap; horizontal-alignment: Tr.align; }
-                if page == 5 : Text { text: Tr.store-title; font-size: 26px; font-weight: 700; color: C.text; horizontal-alignment: Tr.align; }
+                if page == 4 : Text { text: skills-text; font-size: 13px; color: C.muted; wrap: word-wrap; horizontal-alignment: Tr.align; }
+                if page == 5 : Text { text: Tr.store-title; font-size: 22px; font-weight: 600; color: C.text; horizontal-alignment: Tr.align; }
                 if page == 5 : Text { text: Tr.store-note; wrap: word-wrap; color: C.muted; horizontal-alignment: Tr.align; }
                 if page == 5 : HorizontalLayout {
                     spacing: 12px;
@@ -709,15 +699,15 @@ export component App inherits Window {
                     }
                 }
                 if page == 5 : Text { text: store-status; color: C.text; wrap: word-wrap; horizontal-alignment: Tr.align; }
-                if page == 1 : Text { text: Tr.security-title; font-size: 26px; font-weight: 700; color: C.text; horizontal-alignment: Tr.align; }
+                if page == 1 : Text { text: Tr.security-title; font-size: 22px; font-weight: 600; color: C.text; horizontal-alignment: Tr.align; }
                 if page == 1 : Text { text: Tr.security-note; wrap: word-wrap; color: C.muted; horizontal-alignment: Tr.align; }
                 if page == 1 : Btn { label: Tr.run-scan; primary: true; enabled: !busy; clicked => { scan(); } }
                 if page == 1 : Text { text: security-report; wrap: word-wrap; color: C.text; horizontal-alignment: Tr.align; }
                 if page == 1 : Text { text: Tr.privacy-title; font-size: 20px; color: C.primary; }
                 if page == 1 : Text { text: Tr.privacy-note; wrap: word-wrap; color: C.muted; }
                 if page == 1 : Text { text: privacy-log; wrap: word-wrap; color: C.text; }
-                if page == 2 : Text { text: Tr.tab-settings; font-size: 26px; font-weight: 700; color: C.text; horizontal-alignment: Tr.align; }
-                if page == 6 : Text { text: Tr.term-title; font-size: 26px; font-weight: 700; color: C.text; horizontal-alignment: Tr.align; }
+                if page == 2 : Text { text: Tr.tab-settings; font-size: 22px; font-weight: 600; color: C.text; horizontal-alignment: Tr.align; }
+                if page == 6 : Text { text: Tr.term-title; font-size: 22px; font-weight: 600; color: C.text; horizontal-alignment: Tr.align; }
                 if page == 6 : Text { text: Tr.term-note; horizontal-alignment: Tr.align; wrap: word-wrap; color: C.muted; }
                 if page == 6 : Text { text: Tr.term-no-undo; horizontal-alignment: Tr.align; wrap: word-wrap; color: C.muted; }
                 if page == 6 : HorizontalLayout {
