@@ -154,8 +154,15 @@ pub fn execute(plan: &Plan) -> AraResult<String> {
 mod tests {
     use super::*;
 
+    /// A folder of its own for each test.
+    ///
+    /// Tests run in parallel in one process, so a shared folder meant one test
+    /// could delete the folder another was still using. Each call gets its own.
     fn temp_root() -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("ara-term-test-{}", std::process::id()));
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        static NEXT: AtomicUsize = AtomicUsize::new(0);
+        let n = NEXT.fetch_add(1, Ordering::Relaxed);
+        let dir = std::env::temp_dir().join(format!("ara-term-test-{}-{n}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).expect("temp root");
         dir
@@ -220,7 +227,7 @@ mod tests {
 
     #[test]
     fn a_root_that_does_not_exist_yet_still_plans() {
-        let root = std::env::temp_dir().join(format!("ara-term-fresh-{}", std::process::id()));
+        let root = temp_root().join("fresh");
         let _ = fs::remove_dir_all(&root);
         assert!(plan("touch a.txt", &root).is_ok());
         assert!(root.exists(), "the workspace folder is created");
@@ -230,7 +237,7 @@ mod tests {
     #[test]
     fn a_symlinked_parent_cannot_escape_the_root() {
         let root = temp_root();
-        let outside = std::env::temp_dir().join(format!("ara-term-outside-{}", std::process::id()));
+        let outside = temp_root().join("outside");
         let _ = fs::remove_dir_all(&outside);
         fs::create_dir_all(&outside).expect("outside dir");
         let link = root.join("escape");
