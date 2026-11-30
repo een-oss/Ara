@@ -41,7 +41,7 @@ fun orderErrorMessage(ctx: Context, raw: String?): String {
         "not_found" -> R.string.order_err_not_found
         "bad_sent_from" -> R.string.order_err_sent_from
         "bad_contact", "bad_note", "too_long" -> R.string.order_err_too_long
-        "bad_pow", "bad_challenge" -> R.string.order_err_retry
+        "bad_pow", "bad_challenge", "pow_reused" -> R.string.order_err_retry
         else -> R.string.order_err_generic
     }
     return ctx.getString(res)

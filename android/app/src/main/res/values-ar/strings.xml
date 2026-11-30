@@ -277,6 +277,7 @@
     <string name="store_buy_steps">١. حوّل %1$s إلى محفظة المالك (فودافون/اتصالات كاش) أو Binance Pay — الأرقام يعطيها لك البوت. ٢. أرسل معرّف جهازك ولقطة التحويل لبوت تيليجرام. ٣. يصلك رمز التفعيل، الصقه هنا.</string>
     <string name="store_your_device_id">معرّف جهازك (أرسله مع الطلب):</string>
     <string name="store_code_label">رمز التفعيل</string>
+    <string name="store_code_expired">انتهت صلاحية هذا الرمز. اطلب رمزًا جديدًا.</string>
     <string name="store_activate">تفعيل</string>
     <string name="egp">جنيه</string>
     <string name="store_hidden">أُخفيت %1$d إضافات تحتاج جهازًا أقوى أو مساحة أكبر</string>

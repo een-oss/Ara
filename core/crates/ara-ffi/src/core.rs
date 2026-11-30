@@ -1707,6 +1707,10 @@ When the goal is fully achieved, start your reply with DONE: followed by the res
             &self.device_id()?,
             &addon_id,
         )?;
+        // A code that already ended is refused, using the rollback-safe clock.
+        if lic.expired(trusted_now(&self.home)) {
+            return Err(AraError::InvalidInput("licence code expired".into()).into());
+        }
         let mut all = lock(&self.licenses);
         all.retain(|l| l.addon_id != lic.addon_id);
         all.push(lic.clone());
@@ -2078,6 +2082,33 @@ fn route_to_cloud(text: &str, history_len: usize) -> bool {
 }
 
 /// Seconds since the Unix epoch (0 if the clock is before it).
+/// The later of the system clock and the latest time this app has seen
+/// (kept in clock.json), so winding the phone clock back does not bring an
+/// expired add-on back. Soft guard: the marker is a plain file the user can
+/// edit; it stops casual rollback only.
+fn trusted_now(dir: &std::path::Path) -> u64 {
+    trusted_now_at(dir, now_unix())
+}
+
+fn trusted_now_at(dir: &std::path::Path, sys: u64) -> u64 {
+    let path = dir.join("clock.json");
+    let seen = std::fs::read_to_string(&path)
+        .ok()
+        .and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok())
+        .and_then(|v| v["seen"].as_u64())
+        .unwrap_or(0);
+    if sys > seen {
+        // Write only on a real step forward, not on every call.
+        if sys > seen + 3600 {
+            let _ = std::fs::create_dir_all(dir);
+            let _ = std::fs::write(&path, format!("{{\"seen\":{sys}}}"));
+        }
+        sys
+    } else {
+        seen
+    }
+}
+
 fn now_unix() -> u64 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -2100,7 +2131,7 @@ impl AraCore {
     fn pack_personas(&self) -> Vec<ara_tools::personas::Persona> {
         let dir = self.home.join("addons");
         let mut out = Vec::new();
-        let now = now_unix();
+        let now = trusted_now(&self.home);
         let licenses = lock(&self.licenses).clone();
         if let Ok(rd) = std::fs::read_dir(dir) {
             for entry in rd.flatten() {
@@ -2130,7 +2161,7 @@ impl AraCore {
     /// from that file when it is usable and the documents are absent.
     /// Best effort: a failure here never blocks the app.
     fn sync_knowledge_packs(&self) {
-        let now = now_unix();
+        let now = trusted_now(&self.home);
         let licenses = lock(&self.licenses).clone();
         let Ok(rd) = std::fs::read_dir(self.home.join("addons")) else { return };
         for entry in rd.flatten() {
@@ -2186,6 +2217,17 @@ mod tests {
     struct Collect(Mutex<String>);
 
     const STUDY_PACK: &str = include_str!("../../../../addons/packs/study-assistant.json");
+
+    #[test]
+    fn clock_rollback_does_not_bring_time_back() {
+        let d = std::env::temp_dir().join(format!("ara-clock-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        assert_eq!(trusted_now_at(&d, 100_000), 100_000);
+        // The system clock is wound back by a day: the app keeps the later time.
+        assert_eq!(trusted_now_at(&d, 100_000 - 86_400), 100_000);
+        assert_eq!(trusted_now_at(&d, 200_000), 200_000);
+        let _ = std::fs::remove_dir_all(&d);
+    }
 
     #[test]
     fn pack_usable_follows_license_expiry() {
