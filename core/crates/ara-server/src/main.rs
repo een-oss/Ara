@@ -1,0 +1,401 @@
+//! ARA proxy server in Rust. Same public contract as the Cloudflare Worker
+//! (GET /health, GET /challenge, POST /register, POST / chat, /admin), for
+//! self-hosting on Windows, Linux or macOS. Orders are not implemented.
+//!
+//! Security defaults: binds to 127.0.0.1 unless ARA_BIND says otherwise; the
+//! client IP is the socket peer (cf-connecting-ip / x-forwarded-for are
+//! ignored unless ARA_TRUST_PROXY=1, for use behind your own reverse proxy);
+//! refuses to start without ARA_ADMIN_TOKEN (24+ chars) and ARA_REG_SECRET
+//! (24+ chars); chat text is never logged or stored.
+
+mod quota;
+
+use quota::{Deny, Limits, Quota};
+use ring::hmac;
+use serde_json::{json, Value};
+use std::io::Read;
+use std::sync::{atomic::{AtomicBool, Ordering}, Arc, Mutex};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use tiny_http::{Header, Method, Request, Response, Server};
+
+struct Provider {
+    name: &'static str,
+    url: &'static str,
+    key: String,
+    model: String,
+    cap: u64,
+}
+
+struct App {
+    quota: Quota,
+    limits: Limits,
+    reg_key: hmac::Key,
+    admin_token: String,
+    pow_bits: u32,
+    providers: Vec<Provider>,
+    kill: AtomicBool,
+    require_reg: AtomicBool,
+    trust_proxy: bool,
+    fails: Mutex<std::collections::HashMap<String, (u64, u32)>>,
+}
+
+fn env(k: &str) -> Option<String> {
+    std::env::var(k).ok().filter(|v| !v.is_empty())
+}
+fn envn(k: &str, d: u64) -> u64 {
+    env(k).and_then(|v| v.parse().ok()).unwrap_or(d)
+}
+fn now_s() -> u64 {
+    SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0)
+}
+fn hex(b: &[u8]) -> String {
+    b.iter().map(|x| format!("{x:02x}")).collect()
+}
+fn ct_eq(a: &str, b: &str) -> bool {
+    let (a, b) = (a.as_bytes(), b.as_bytes());
+    let mut d = a.len() ^ b.len();
+    for i in 0..a.len().max(b.len()) {
+        d |= (*a.get(i).unwrap_or(&0) ^ *b.get(i).unwrap_or(&0)) as usize;
+    }
+    d == 0
+}
+fn zero_bits(h: &[u8]) -> u32 {
+    let mut n = 0;
+    for b in h {
+        if *b == 0 {
+            n += 8;
+            continue;
+        }
+        n += b.leading_zeros();
+        break;
+    }
+    n
+}
+fn valid_id(s: &str) -> bool {
+    (16..=64).contains(&s.len()) && s.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'-')
+}
+
+impl App {
+    fn sign(&self, t: &str) -> String {
+        hex(hmac::sign(&self.reg_key, format!("c{t}").as_bytes()).as_ref())[..32].to_string()
+    }
+    fn challenge(&self) -> String {
+        let t = now_s().to_string();
+        format!("{t}.{}", self.sign(&t))
+    }
+    fn check_pow(&self, c: &str, id: &str, nonce: &str) -> Result<(), &'static str> {
+        let (t, sig) = c.split_once('.').ok_or("bad_challenge")?;
+        let age = now_s() as i64 - t.parse::<i64>().map_err(|_| "bad_challenge")?;
+        if !(0..900).contains(&age) || !ct_eq(sig, &self.sign(t)) {
+            return Err("bad_challenge");
+        }
+        let h = ring::digest::digest(&ring::digest::SHA256, format!("{c}:{id}:{nonce}").as_bytes());
+        if zero_bits(h.as_ref()) < self.pow_bits {
+            return Err("bad_pow");
+        }
+        Ok(())
+    }
+}
+
+/// Validate a chat body. Returns (messages, max_tokens, temperature).
+fn validate(body: &Value) -> Option<(Vec<Value>, u64, f64)> {
+    let m = body.get("messages")?.as_array()?;
+    if m.is_empty() || m.len() > 20 {
+        return None;
+    }
+    let (mut total, mut out, mut has_user) = (0usize, vec![], false);
+    for x in m {
+        let role = x.get("role")?.as_str()?;
+        let content = x.get("content")?.as_str()?;
+        if !["system", "user", "assistant"].contains(&role) || content.chars().count() > 6000 {
+            return None;
+        }
+        total += content.chars().count();
+        has_user |= role == "user";
+        out.push(json!({"role": role, "content": content}));
+    }
+    if total > 12000 || !has_user {
+        return None;
+    }
+    let mt = body.get("max_tokens").and_then(|v| v.as_f64()).filter(|v| *v >= 1.0).unwrap_or(800.0).floor().min(1000.0) as u64;
+    let t = body.get("temperature").and_then(|v| v.as_f64()).unwrap_or(0.7).clamp(0.0, 1.5);
+    Some((out, mt, t))
+}
+
+fn call_provider(p: &Provider, msgs: &[Value], mt: u64, t: f64) -> Option<String> {
+    let agent: ureq::Agent = ureq::Agent::config_builder().timeout_global(Some(Duration::from_secs(45))).build().into();
+    let body = json!({"model": p.model, "messages": msgs, "max_tokens": mt, "temperature": t});
+    let mut r = agent
+        .post(p.url)
+        .header("authorization", &format!("Bearer {}", p.key))
+        .header("content-type", "application/json")
+        .send(body.to_string())
+        .ok()?;
+    let txt = r.body_mut().read_to_string().ok()?;
+    let v: Value = serde_json::from_str(&txt).ok()?;
+    v["choices"][0]["message"]["content"].as_str().filter(|s| !s.is_empty()).map(|s| s.to_string())
+}
+
+fn hdr(k: &str, v: &str) -> Header {
+    Header::from_bytes(k.as_bytes(), v.as_bytes()).unwrap()
+}
+fn reply(req: Request, status: u16, v: Value) {
+    let r = Response::from_string(v.to_string())
+        .with_status_code(status)
+        .with_header(hdr("content-type", "application/json"))
+        .with_header(hdr("cache-control", "no-store"))
+        .with_header(hdr("x-content-type-options", "nosniff"));
+    let _ = req.respond(r);
+}
+fn err(req: Request, status: u16, e: &str) {
+    reply(req, status, json!({ "error": e }));
+}
+
+fn header(req: &Request, name: &str) -> String {
+    req.headers().iter().find(|h| h.field.as_str().as_str().eq_ignore_ascii_case(name)).map(|h| h.value.as_str().to_string()).unwrap_or_default()
+}
+
+fn client_ip(app: &App, req: &Request) -> String {
+    if app.trust_proxy {
+        let x = header(req, "x-forwarded-for");
+        if let Some(f) = x.split(',').next().map(|s| s.trim()).filter(|s| !s.is_empty()) {
+            return f.to_string();
+        }
+    }
+    req.remote_addr().map(|a| a.ip().to_string()).unwrap_or_else(|| "unknown".into())
+}
+
+fn read_body(req: &mut Request, max: usize) -> Option<Vec<u8>> {
+    let mut buf = vec![];
+    req.as_reader().take(max as u64 + 1).read_to_end(&mut buf).ok()?;
+    (buf.len() <= max).then_some(buf)
+}
+
+const ADMIN_HTML: &str = include_str!("admin.html");
+
+fn admin(app: &App, mut req: Request, path: &str, ip: &str) {
+    // Throttle failed token attempts per IP (5 per 15 minutes).
+    {
+        let f = app.fails.lock().unwrap();
+        if let Some((t, n)) = f.get(ip) {
+            if *n >= 5 && now_s() - *t < 900 {
+                return err(req, 429, "slow_down");
+            }
+        }
+    }
+    let tok = header(&req, "authorization");
+    let tok = tok.strip_prefix("Bearer ").unwrap_or("");
+    if !ct_eq(tok, &app.admin_token) {
+        let mut f = app.fails.lock().unwrap();
+        let e = f.entry(ip.to_string()).or_insert((now_s(), 0));
+        if now_s() - e.0 >= 900 {
+            *e = (now_s(), 0);
+        }
+        e.1 += 1;
+        return err(req, 401, "unauthorized");
+    }
+    app.fails.lock().unwrap().remove(ip);
+    match (req.method().clone(), path) {
+        (Method::Get, "/admin/api/stats") => {
+            let mut s = app.quota.stats();
+            s["kill"] = json!(app.kill.load(Ordering::Relaxed));
+            s["require_reg"] = json!(app.require_reg.load(Ordering::Relaxed));
+            s["providers"] = json!(app.providers.iter().map(|p| json!({"id": p.name, "model": p.model, "cap": p.cap})).collect::<Vec<_>>());
+            reply(req, 200, s)
+        }
+        (Method::Post, "/admin/api/flags") => {
+            let Some(b) = read_body(&mut req, 1024).and_then(|b| serde_json::from_slice::<Value>(&b).ok()) else {
+                return err(req, 400, "bad_json");
+            };
+            if let Some(k) = b["kill"].as_bool() {
+                app.kill.store(k, Ordering::Relaxed);
+            }
+            if let Some(k) = b["require_reg"].as_bool() {
+                app.require_reg.store(k, Ordering::Relaxed);
+            }
+            reply(req, 200, json!({"ok": true, "kill": app.kill.load(Ordering::Relaxed), "require_reg": app.require_reg.load(Ordering::Relaxed)}))
+        }
+        _ => err(req, 404, "not_found"),
+    }
+}
+
+fn handle(app: &App, mut req: Request) {
+    let path = req.url().split('?').next().unwrap_or("/").to_string();
+    let method = req.method().clone();
+    let ip = client_ip(app, &req);
+    if method == Method::Get && path == "/health" {
+        return reply(req, 200, json!({"ok": true}));
+    }
+    if method == Method::Get && path == "/challenge" {
+        return reply(req, 200, json!({"c": app.challenge(), "d": app.pow_bits}));
+    }
+    if method == Method::Get && path == "/admin" {
+        let r = Response::from_string(ADMIN_HTML)
+            .with_header(hdr("content-type", "text/html; charset=utf-8"))
+            .with_header(hdr("cache-control", "no-store"))
+            .with_header(hdr("x-frame-options", "DENY"))
+            .with_header(hdr("referrer-policy", "no-referrer"))
+            .with_header(hdr("content-security-policy", "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"));
+        let _ = req.respond(r);
+        return;
+    }
+    if path.starts_with("/admin/api/") {
+        return admin(app, req, &path, &ip);
+    }
+    let is_reg = path == "/register";
+    if path != "/" && !is_reg {
+        return err(req, 404, "not_found");
+    }
+    if method != Method::Post {
+        return err(req, 405, "POST only");
+    }
+    if app.kill.load(Ordering::Relaxed) {
+        return err(req, 503, "disabled");
+    }
+    if !header(&req, "content-type").contains("application/json") {
+        return err(req, 415, "bad_json");
+    }
+    let Some(raw) = read_body(&mut req, 30_000) else {
+        return err(req, 413, "too_long");
+    };
+    let Ok(body) = serde_json::from_slice::<Value>(&raw) else {
+        return err(req, 400, "bad_json");
+    };
+
+    if is_reg {
+        let (id, c, nonce) = (body["id"].as_str().unwrap_or(""), body["c"].as_str().unwrap_or(""), body["nonce"].as_str().unwrap_or(""));
+        if !valid_id(id) || c.is_empty() || nonce.is_empty() || nonce.len() > 32 {
+            return err(req, 400, "bad_register");
+        }
+        if let Err(e) = app.check_pow(c, id, nonce) {
+            return err(req, 400, e);
+        }
+        return match app.quota.register(id, &ip, &app.limits) {
+            Ok(()) => reply(req, 200, json!({"ok": true})),
+            Err(d) => err(req, if d == Deny::Busy { 503 } else { 429 }, d.code()),
+        };
+    }
+
+    let id = header(&req, "x-install-id");
+    if !valid_id(&id) {
+        return err(req, 400, "bad_install_id");
+    }
+    let Some((msgs, mt, t)) = validate(&body) else {
+        return err(req, 400, "bad_messages");
+    };
+    let used = match app.quota.reserve(&id, &ip, app.require_reg.load(Ordering::Relaxed), &app.limits) {
+        Ok(u) => u,
+        Err(Deny::UserQuota) => return reply(req, 429, json!({"error": "user_quota", "limit": app.limits.user_daily})),
+        Err(d) => return err(req, if d == Deny::Unregistered { 401 } else { 429 }, d.code()),
+    };
+    for p in &app.providers {
+        if !app.quota.provider_slot(p.name, p.cap) {
+            continue;
+        }
+        if let Some(text) = call_provider(p, &msgs, mt, t) {
+            let rem = app.limits.user_daily.saturating_sub(used);
+            return reply(req, 200, json!({"text": text, "provider": p.name, "remaining": rem}));
+        }
+    }
+    app.quota.refund(&id);
+    err(req, 502, "upstream_failed")
+}
+
+fn main() {
+    let admin_token = env("ARA_ADMIN_TOKEN").unwrap_or_default();
+    let reg_secret = env("ARA_REG_SECRET").unwrap_or_default();
+    if admin_token.len() < 24 || reg_secret.len() < 24 {
+        eprintln!("Set ARA_ADMIN_TOKEN and ARA_REG_SECRET (each at least 24 characters). Refusing to start.");
+        std::process::exit(2);
+    }
+    let mut providers = vec![];
+    for (name, url, kenv, menv, dm, cenv, dc) in [
+        ("groq", "https://api.groq.com/openai/v1/chat/completions", "GROQ_KEY", "GROQ_MODEL", "openai/gpt-oss-120b", "CAP_GROQ", 800),
+        ("openrouter", "https://openrouter.ai/api/v1/chat/completions", "OR_KEY", "OR_MODEL", "openrouter/free", "CAP_OR", 45),
+        ("gemini", "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", "GEMINI_KEY", "GEMINI_MODEL", "gemini-3.5-flash-lite", "CAP_GEMINI", 150),
+    ] {
+        if let Some(key) = env(kenv) {
+            providers.push(Provider { name, url, key, model: env(menv).unwrap_or(dm.into()), cap: envn(cenv, dc) });
+        }
+    }
+    let d = Limits::default();
+    let limits = Limits {
+        per_min: envn("PER_MIN", d.per_min),
+        user_daily: envn("USER_DAILY", d.user_daily),
+        ip_daily: envn("IP_DAILY", d.ip_daily),
+        global_daily: envn("GLOBAL_DAILY", d.global_daily),
+        ip_new_ids: envn("IP_NEW_IDS", d.ip_new_ids),
+        reg_daily: envn("REG_DAILY", d.reg_daily),
+    };
+    let state = env("ARA_STATE").unwrap_or_else(|| "ara-server-state.json".into());
+    let bind = env("ARA_BIND").unwrap_or_else(|| "127.0.0.1:8787".into());
+    let app = Arc::new(App {
+        quota: Quota::new(Some(state.into())),
+        limits,
+        reg_key: hmac::Key::new(hmac::HMAC_SHA256, reg_secret.as_bytes()),
+        admin_token,
+        pow_bits: envn("POW_BITS", 19) as u32,
+        providers,
+        kill: AtomicBool::new(env("KILL").as_deref() == Some("1")),
+        require_reg: AtomicBool::new(env("REQUIRE_REG").as_deref() == Some("1")),
+        trust_proxy: env("ARA_TRUST_PROXY").as_deref() == Some("1"),
+        fails: Default::default(),
+    });
+    let server = Arc::new(Server::http(&bind).unwrap_or_else(|e| {
+        eprintln!("cannot listen on {bind}: {e}");
+        std::process::exit(1);
+    }));
+    eprintln!("ara-server listening on http://{bind} with {} provider(s)", app.providers.len());
+    let mut hs = vec![];
+    for _ in 0..8 {
+        let (s, a) = (server.clone(), app.clone());
+        hs.push(std::thread::spawn(move || {
+            for req in s.incoming_requests() {
+                handle(&a, req);
+            }
+        }));
+    }
+    for h in hs {
+        let _ = h.join();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn validate_rules() {
+        assert!(validate(&json!({"messages":[{"role":"user","content":"hi"}]})).is_some());
+        assert!(validate(&json!({"messages":[{"role":"system","content":"hi"}]})).is_none());
+        assert!(validate(&json!({"messages":[{"role":"tool","content":"hi"}]})).is_none());
+        assert!(validate(&json!({"messages":[]})).is_none());
+        let long = "x".repeat(6001);
+        assert!(validate(&json!({"messages":[{"role":"user","content": long}]})).is_none());
+        let (_, mt, t) = validate(&json!({"messages":[{"role":"user","content":"a"}],"max_tokens":99999,"temperature":9})).unwrap();
+        assert_eq!((mt, t), (1000, 1.5));
+    }
+    #[test]
+    fn ids_and_bits() {
+        assert!(valid_id("abcdefghijklmnop"));
+        assert!(!valid_id("short"));
+        assert!(!valid_id("abcdefghijklmnop!"));
+        assert_eq!(zero_bits(&[0, 0x10]), 11);
+    }
+    #[test]
+    fn challenge_signature_and_pow() {
+        let app = App {
+            quota: Quota::new(None), limits: Limits::default(),
+            reg_key: hmac::Key::new(hmac::HMAC_SHA256, b"secretsecretsecretsecretsecret"),
+            admin_token: "x".repeat(24), pow_bits: 8, providers: vec![], kill: AtomicBool::new(false),
+            require_reg: AtomicBool::new(false), trust_proxy: false, fails: Default::default(),
+        };
+        let c = app.challenge();
+        let id = "abcdefghijklmnop";
+        let nonce = (0u64..).map(|n| n.to_string()).find(|n| {
+            zero_bits(ring::digest::digest(&ring::digest::SHA256, format!("{c}:{id}:{n}").as_bytes()).as_ref()) >= 8
+        }).unwrap();
+        assert!(app.check_pow(&c, id, &nonce).is_ok());
+        assert_eq!(app.check_pow("1.deadbeef", id, &nonce), Err("bad_challenge"));
+        assert_eq!(app.check_pow(&c, id, "zzzzzzzzzz"), Err("bad_pow"));
+    }
+}

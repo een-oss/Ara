@@ -1,0 +1,17 @@
+[package]
+name = "ara-server"
+description = "ARA proxy server (Rust): chat proxy with quotas, PoW registration and provider fallback. Runs on Windows, Linux or macOS."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[[bin]]
+name = "ara-server"
+path = "src/main.rs"
+
+[dependencies]
+serde_json.workspace = true
+tiny_http = "0.12"
+ureq = { version = "=3.5.1", default-features = false, features = ["rustls"] }
+ring = "=0.17.14"

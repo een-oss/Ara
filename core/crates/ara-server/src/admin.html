@@ -1,0 +1,13 @@
+<!doctype html><html lang="en" dir="ltr"><meta charset="utf-8"><title>ARA server admin</title>
+<style>body{font:16px system-ui;background:#F4F4F6;color:#111827;max-width:640px;margin:2rem auto;padding:0 1rem}
+button,input{font:inherit;padding:.5rem .8rem;border-radius:8px;border:1px solid #E5E7EB}button{background:#7C3AED;color:#fff;border:0;cursor:pointer}
+pre{background:#fff;padding:1rem;border-radius:8px;overflow:auto}</style>
+<h1>ARA server</h1><p>Admin token (kept only in this tab):</p>
+<input id="t" type="password" autocomplete="off"> <button onclick="load()">Load</button>
+<p><button onclick="flag('kill')">Toggle kill switch</button> <button onclick="flag('require_reg')">Toggle require registration</button></p>
+<pre id="o">-</pre>
+<script>
+let S={};const h=()=>({authorization:"Bearer "+document.getElementById("t").value});
+async function load(){const r=await fetch("/admin/api/stats",{headers:h()});const j=await r.json();S=j;document.getElementById("o").textContent=JSON.stringify(j,null,2)}
+async function flag(k){await fetch("/admin/api/flags",{method:"POST",headers:{...h(),"content-type":"application/json"},body:JSON.stringify({[k]:!S[k]})});load()}
+</script></html>
