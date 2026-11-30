@@ -311,37 +311,37 @@ export component App inherits Window {
                     spacing: 10px;
                     alignment: start;
                     // The starting state: what this page is for and the one thing
-                    // to press, instead of a lone line in an empty sheet.
-                    if messages.length == 0 : Rectangle {
-                        height: 380px;
-                        background: transparent;
-                        VerticalLayout {
-                            width: parent.width;
+                    // to press, instead of a lone line in an empty sheet. It takes
+                    // the whole page height so it lands in the middle.
+                    if messages.length == 0 : VerticalLayout {
+                        height: 420px;
+                        alignment: center;
+                        spacing: 14px;
+                        Text {
+                            text: Tr.window-title;
+                            color: C.primary;
+                            font-size: 30px;
+                            font-weight: 700;
+                            horizontal-alignment: center;
+                        }
+                        HorizontalLayout {
                             alignment: center;
-                            spacing: 14px;
                             Text {
-                                text: Tr.window-title;
-                                color: C.primary;
-                                font-size: 30px;
-                                font-weight: 700;
-                                horizontal-alignment: center;
-                            }
-                            Text {
+                                width: 420px;
                                 text: Tr.empty;
                                 color: C.muted;
                                 font-size: 15px;
                                 horizontal-alignment: center;
                                 wrap: word-wrap;
-                                max-width: 420px;
                             }
-                            HorizontalLayout {
-                                alignment: center;
-                                Btn {
-                                    label: Tr.new-chat;
-                                    primary: true;
-                                    width: 180px;
-                                    clicked => { new-chat(); }
-                                }
+                        }
+                        HorizontalLayout {
+                            alignment: center;
+                            Btn {
+                                label: Tr.new-chat;
+                                primary: true;
+                                width: 180px;
+                                clicked => { new-chat(); }
                             }
                         }
                     }
