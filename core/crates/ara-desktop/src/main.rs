@@ -989,6 +989,9 @@ fn run() -> AraResult<()> {
         &read_lang_pref(),
         with(|st| st.engine.cloud_is_local()),
     );
+    let dark = read_settings()["theme"].as_str() == Some("dark");
+    app.global::<C>().set_dark(dark);
+    app.set_theme_index(i32::from(dark));
     refresh(&app, Some(first));
     start_event_watcher();
     app.set_strict_offline(read_settings()["strict_offline"].as_bool().unwrap_or(false));
@@ -1215,7 +1218,7 @@ fn run() -> AraResult<()> {
                 let _ = with(|st| st.tasks.pause_without_model());
                 refresh_tasks(&app);
                 if app.get_tasks_status().is_empty() {
-                    app.set_tasks_status("Tasks need an installed local model. Select one, then Resume. / اختر نموذجًا محليًا ثم استأنف المهمة".into());
+                    app.set_tasks_status(i18n::tr("d_tasks_need_model").into());
                 }
                 return;
             };
@@ -1815,6 +1818,20 @@ fn run() -> AraResult<()> {
         app.set_privacy_log(privacy_text().into());
         app.set_security_report("".into());
         refresh(&app, None);
+    });
+
+    let w = app.as_weak();
+    app.on_theme_changed(move |i| {
+        let dark = i == 1;
+        if let Err(e) = write_setting("theme", json!(if dark { "dark" } else { "light" })) {
+            if let Some(app) = w.upgrade() {
+                app.set_settings_status(friendly_error(&e).into());
+            }
+            return;
+        }
+        if let Some(app) = w.upgrade() {
+            app.global::<C>().set_dark(dark);
+        }
     });
 
     let w = app.as_weak();

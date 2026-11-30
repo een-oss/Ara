@@ -29,6 +29,9 @@ pub fn apply_language(app: &App, pref: &str, local_server: bool) {
     t.set_msg_unarchive(tr("d_msg_unarchive").into());
     t.set_show_archived(tr("d_show_archived").into());
     t.set_chat_search(tr("d_chat_search").into());
+    t.set_theme_title(tr("d_theme_title").into());
+    t.set_theme_light(tr("d_theme_light").into());
+    t.set_theme_dark(tr("d_theme_dark").into());
     t.set_grp_pinned(tr("d_grp_pinned").into());
     t.set_grp_today(tr("d_grp_today").into());
     t.set_grp_yesterday(tr("d_grp_yesterday").into());

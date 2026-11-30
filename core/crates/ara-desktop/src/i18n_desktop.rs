@@ -4862,6 +4862,300 @@ const CL_ZH: Table = &[
     ("d_grp_earlier", "更早"),
 ];
 
+const TH_AR: Table = &[
+    ("d_theme_title", "المظهر"),
+    ("d_theme_light", "فاتح"),
+    ("d_theme_dark", "داكن"),
+];
+
+const TH_BN: Table = &[
+    ("d_theme_title", "থিম"),
+    ("d_theme_light", "হালকা"),
+    ("d_theme_dark", "গাঢ়"),
+];
+
+const TH_DE: Table = &[
+    ("d_theme_title", "Design"),
+    ("d_theme_light", "Hell"),
+    ("d_theme_dark", "Dunkel"),
+];
+
+const TH_EL: Table = &[
+    ("d_theme_title", "Θέμα"),
+    ("d_theme_light", "Φωτεινό"),
+    ("d_theme_dark", "Σκούρο"),
+];
+
+const TH_EN: Table = &[
+    ("d_theme_title", "Theme"),
+    ("d_theme_light", "Light"),
+    ("d_theme_dark", "Dark"),
+];
+
+const TH_ES: Table = &[
+    ("d_theme_title", "Tema"),
+    ("d_theme_light", "Claro"),
+    ("d_theme_dark", "Oscuro"),
+];
+
+const TH_FA: Table = &[
+    ("d_theme_title", "پوسته"),
+    ("d_theme_light", "روشن"),
+    ("d_theme_dark", "تیره"),
+];
+
+const TH_FR: Table = &[
+    ("d_theme_title", "Thème"),
+    ("d_theme_light", "Clair"),
+    ("d_theme_dark", "Sombre"),
+];
+
+const TH_HI: Table = &[
+    ("d_theme_title", "थीम"),
+    ("d_theme_light", "हल्का"),
+    ("d_theme_dark", "गहरा"),
+];
+
+const TH_ID: Table = &[
+    ("d_theme_title", "Tema"),
+    ("d_theme_light", "Terang"),
+    ("d_theme_dark", "Gelap"),
+];
+
+const TH_IT: Table = &[
+    ("d_theme_title", "Tema"),
+    ("d_theme_light", "Chiaro"),
+    ("d_theme_dark", "Scuro"),
+];
+
+const TH_JA: Table = &[
+    ("d_theme_title", "テーマ"),
+    ("d_theme_light", "ライト"),
+    ("d_theme_dark", "ダーク"),
+];
+
+const TH_KO: Table = &[
+    ("d_theme_title", "테마"),
+    ("d_theme_light", "라이트"),
+    ("d_theme_dark", "다크"),
+];
+
+const TH_MS: Table = &[
+    ("d_theme_title", "Tema"),
+    ("d_theme_light", "Cerah"),
+    ("d_theme_dark", "Gelap"),
+];
+
+const TH_NL: Table = &[
+    ("d_theme_title", "Thema"),
+    ("d_theme_light", "Licht"),
+    ("d_theme_dark", "Donker"),
+];
+
+const TH_PL: Table = &[
+    ("d_theme_title", "Motyw"),
+    ("d_theme_light", "Jasny"),
+    ("d_theme_dark", "Ciemny"),
+];
+
+const TH_PT: Table = &[
+    ("d_theme_title", "Tema"),
+    ("d_theme_light", "Claro"),
+    ("d_theme_dark", "Escuro"),
+];
+
+const TH_RU: Table = &[
+    ("d_theme_title", "Тема"),
+    ("d_theme_light", "Светлая"),
+    ("d_theme_dark", "Тёмная"),
+];
+
+const TH_SW: Table = &[
+    ("d_theme_title", "Mandhari"),
+    ("d_theme_light", "Nyepesi"),
+    ("d_theme_dark", "Nyeusi"),
+];
+
+const TH_TR: Table = &[
+    ("d_theme_title", "Tema"),
+    ("d_theme_light", "Açık"),
+    ("d_theme_dark", "Koyu"),
+];
+
+const TH_UK: Table = &[
+    ("d_theme_title", "Тема"),
+    ("d_theme_light", "Світла"),
+    ("d_theme_dark", "Темна"),
+];
+
+const TH_UR: Table = &[
+    ("d_theme_title", "تھیم"),
+    ("d_theme_light", "روشن"),
+    ("d_theme_dark", "تاریک"),
+];
+
+const TH_VI: Table = &[
+    ("d_theme_title", "Giao diện"),
+    ("d_theme_light", "Sáng"),
+    ("d_theme_dark", "Tối"),
+];
+
+const TH_ZH: Table = &[
+    ("d_theme_title", "主题"),
+    ("d_theme_light", "浅色"),
+    ("d_theme_dark", "深色"),
+];
+
+const TH_TABLES: &[(&str, Table)] = &[
+    ("ar", TH_AR),
+    ("bn", TH_BN),
+    ("de", TH_DE),
+    ("el", TH_EL),
+    ("en", TH_EN),
+    ("es", TH_ES),
+    ("fa", TH_FA),
+    ("fr", TH_FR),
+    ("hi", TH_HI),
+    ("id", TH_ID),
+    ("it", TH_IT),
+    ("ja", TH_JA),
+    ("ko", TH_KO),
+    ("ms", TH_MS),
+    ("nl", TH_NL),
+    ("pl", TH_PL),
+    ("pt", TH_PT),
+    ("ru", TH_RU),
+    ("sw", TH_SW),
+    ("tr", TH_TR),
+    ("uk", TH_UK),
+    ("ur", TH_UR),
+    ("vi", TH_VI),
+    ("zh", TH_ZH),
+];
+
+const TN_AR: Table = &[
+    ("d_tasks_need_model", "المهام تحتاج إلى نموذج محلي مثبّت. اختر نموذجًا ثم استأنف المهمة."),
+];
+
+const TN_BN: Table = &[
+    ("d_tasks_need_model", "টাস্কের জন্য একটি ইনস্টল করা লোকাল মডেল দরকার। একটি বেছে নিয়ে আবার চালু করুন।"),
+];
+
+const TN_DE: Table = &[
+    ("d_tasks_need_model", "Aufgaben brauchen ein installiertes lokales Modell. Wähle eines und setze die Aufgabe fort."),
+];
+
+const TN_EL: Table = &[
+    ("d_tasks_need_model", "Οι εργασίες χρειάζονται εγκατεστημένο τοπικό μοντέλο. Επίλεξε ένα και συνέχισε την εργασία."),
+];
+
+const TN_EN: Table = &[
+    ("d_tasks_need_model", "Tasks need an installed local model. Select one, then resume the task."),
+];
+
+const TN_ES: Table = &[
+    ("d_tasks_need_model", "Las tareas necesitan un modelo local instalado. Elige uno y reanuda la tarea."),
+];
+
+const TN_FA: Table = &[
+    ("d_tasks_need_model", "وظایف به یک مدل محلی نصب‌شده نیاز دارند. یکی را انتخاب کنید و وظیفه را ادامه دهید."),
+];
+
+const TN_FR: Table = &[
+    ("d_tasks_need_model", "Les tâches ont besoin d'un modèle local installé. Choisissez-en un, puis reprenez la tâche."),
+];
+
+const TN_HI: Table = &[
+    ("d_tasks_need_model", "कार्यों के लिए इंस्टॉल किया हुआ लोकल मॉडल चाहिए। एक चुनें, फिर कार्य फिर से शुरू करें।"),
+];
+
+const TN_ID: Table = &[
+    ("d_tasks_need_model", "Tugas memerlukan model lokal yang terpasang. Pilih satu, lalu lanjutkan tugas."),
+];
+
+const TN_IT: Table = &[
+    ("d_tasks_need_model", "Le attività richiedono un modello locale installato. Sceglierne uno, poi riprendere l'attività."),
+];
+
+const TN_JA: Table = &[
+    ("d_tasks_need_model", "タスクにはインストール済みのローカルモデルが必要です。モデルを選んでタスクを再開してください。"),
+];
+
+const TN_KO: Table = &[
+    ("d_tasks_need_model", "작업에는 설치된 로컬 모델이 필요합니다. 모델을 선택한 뒤 작업을 다시 시작하세요."),
+];
+
+const TN_MS: Table = &[
+    ("d_tasks_need_model", "Tugasan memerlukan model tempatan yang dipasang. Pilih satu, kemudian sambung tugasan."),
+];
+
+const TN_NL: Table = &[
+    ("d_tasks_need_model", "Taken hebben een geïnstalleerd lokaal model nodig. Kies er een en hervat de taak."),
+];
+
+const TN_PL: Table = &[
+    ("d_tasks_need_model", "Zadania wymagają zainstalowanego modelu lokalnego. Wybierz model i wznów zadanie."),
+];
+
+const TN_PT: Table = &[
+    ("d_tasks_need_model", "As tarefas precisam de um modelo local instalado. Escolha um e retome a tarefa."),
+];
+
+const TN_RU: Table = &[
+    ("d_tasks_need_model", "Для задач нужна установленная локальная модель. Выберите её и возобновите задачу."),
+];
+
+const TN_SW: Table = &[
+    ("d_tasks_need_model", "Kazi zinahitaji modeli ya ndani iliyosakinishwa. Chagua moja, kisha endelea na kazi."),
+];
+
+const TN_TR: Table = &[
+    ("d_tasks_need_model", "Görevler için yüklü bir yerel model gerekir. Birini seçin, sonra görevi sürdürün."),
+];
+
+const TN_UK: Table = &[
+    ("d_tasks_need_model", "Для завдань потрібна встановлена локальна модель. Виберіть її й відновіть завдання."),
+];
+
+const TN_UR: Table = &[
+    ("d_tasks_need_model", "ٹاسکس کے لیے انسٹال شدہ مقامی ماڈل درکار ہے۔ ایک منتخب کریں، پھر ٹاسک دوبارہ شروع کریں۔"),
+];
+
+const TN_VI: Table = &[
+    ("d_tasks_need_model", "Tác vụ cần một mô hình cục bộ đã cài. Hãy chọn một mô hình rồi tiếp tục tác vụ."),
+];
+
+const TN_ZH: Table = &[
+    ("d_tasks_need_model", "任务需要已安装的本地模型。请先选择一个，然后继续任务。"),
+];
+
+const TN_TABLES: &[(&str, Table)] = &[
+    ("ar", TN_AR),
+    ("bn", TN_BN),
+    ("de", TN_DE),
+    ("el", TN_EL),
+    ("en", TN_EN),
+    ("es", TN_ES),
+    ("fa", TN_FA),
+    ("fr", TN_FR),
+    ("hi", TN_HI),
+    ("id", TN_ID),
+    ("it", TN_IT),
+    ("ja", TN_JA),
+    ("ko", TN_KO),
+    ("ms", TN_MS),
+    ("nl", TN_NL),
+    ("pl", TN_PL),
+    ("pt", TN_PT),
+    ("ru", TN_RU),
+    ("sw", TN_SW),
+    ("tr", TN_TR),
+    ("uk", TN_UK),
+    ("ur", TN_UR),
+    ("vi", TN_VI),
+    ("zh", TN_ZH),
+];
+
 const CL_TABLES: &[(&str, Table)] = &[
     ("ar", CL_AR),
     ("bn", CL_BN),
@@ -4907,6 +5201,8 @@ pub fn get(lang: &str, key: &str) -> Option<&'static str> {
         .or_else(|| look(TOOLS_TABLES))
         .or_else(|| look(SK_TABLES))
         .or_else(|| look(CL_TABLES))
+        .or_else(|| look(TH_TABLES))
+        .or_else(|| look(TN_TABLES))
 }
 
 /// Every key this module is expected to cover.
@@ -4934,6 +5230,10 @@ pub const KEYS: &[&str] = &[
     "d_grp_yesterday",
     "d_grp_week",
     "d_grp_earlier",
+    "d_theme_title",
+    "d_theme_light",
+    "d_theme_dark",
+    "d_tasks_need_model",
     "d_voice_speak",
     "d_msg_copied",
     "d_msg_edit",
