@@ -8,6 +8,7 @@
 //! refuses to start without ARA_ADMIN_TOKEN (24+ chars) and ARA_REG_SECRET
 //! (24+ chars); chat text is never logged or stored.
 
+mod orders;
 mod quota;
 mod secrets;
 
@@ -38,6 +39,7 @@ struct App {
     require_reg: AtomicBool,
     trust_proxy: bool,
     fails: Mutex<std::collections::HashMap<String, (u64, u32)>>,
+    orders: orders::Orders,
 }
 
 fn env(k: &str) -> Option<String> {
@@ -217,7 +219,7 @@ fn admin(app: &App, mut req: Request, path: &str, ip: &str) {
             }
             reply(req, 200, json!({"ok": true, "kill": app.kill.load(Ordering::Relaxed), "require_reg": app.require_reg.load(Ordering::Relaxed)}))
         }
-        _ => err(req, 404, "not_found"),
+        _ => orders::admin(app, req, path),
     }
 }
 
@@ -243,6 +245,9 @@ fn handle(app: &App, mut req: Request) {
     }
     if path.starts_with("/admin/api/") {
         return admin(app, req, &path, &ip);
+    }
+    if path == "/order" || path == "/order/status" {
+        return orders::public(app, req, &path);
     }
     let is_reg = path == "/register";
     if path != "/" && !is_reg {
@@ -316,6 +321,7 @@ fn main() {
         let state = env("ARA_STATE").unwrap_or_else(|| "ara-server-state.json".into());
         let _ = std::fs::remove_file(&state);
         let _ = std::fs::remove_file(format!("{state}.tmp"));
+        let _ = std::fs::remove_file(format!("{state}.orders"));
         println!("state deleted");
         return;
     }
@@ -393,6 +399,7 @@ fn main() {
         require_reg: AtomicBool::new(env("REQUIRE_REG").as_deref() == Some("1")),
         trust_proxy: env("ARA_TRUST_PROXY").as_deref() == Some("1"),
         fails: Default::default(),
+        orders: orders::Orders::new(Some(format!("{state}.orders").into())),
     });
     let server = Arc::new(Server::http(&bind).unwrap_or_else(|e| {
         eprintln!("cannot listen on {bind}: {e}");
@@ -440,7 +447,7 @@ mod tests {
             quota: Quota::new(None, b"t"), limits: Limits::default(),
             reg_key: hmac::Key::new(hmac::HMAC_SHA256, b"secretsecretsecretsecretsecret"),
             admin_token: "x".repeat(24), pow_bits: 8, providers: vec![], kill: AtomicBool::new(false),
-            require_reg: AtomicBool::new(false), trust_proxy: false, fails: Default::default(),
+            require_reg: AtomicBool::new(false), trust_proxy: false, fails: Default::default(), orders: orders::Orders::new(None),
         };
         let c = app.challenge();
         let id = "abcdefghijklmnop";

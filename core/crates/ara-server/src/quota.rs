@@ -188,6 +188,25 @@ impl Quota {
         })
     }
 
+    /// Daily/minute counter for other features (orders). `key` is hashed here,
+    /// so callers may pass raw ips or ids. Returns false when `max` is reached.
+    pub fn bump(&self, key: &str, max: u64) -> bool {
+        let k = format!("x:{}", self.h(key));
+        self.with(&today(), |m| {
+            let c = m.entry(k).or_default();
+            if *c >= max {
+                return false;
+            }
+            *c += 1;
+            true
+        })
+    }
+
+    /// Per-minute variant of `bump`.
+    pub fn bump_minute(&self, key: &str, max: u64) -> bool {
+        self.bump(&format!("{key}|{}", minute_now()), max)
+    }
+
     /// Take one slot from a provider's daily cap.
     pub fn provider_slot(&self, name: &str, cap: u64) -> bool {
         self.with(&today(), |m| {
@@ -313,6 +332,24 @@ mod tests {
         let q2 = Quota::new(Some(f.clone()), b"t");
         assert_eq!(q2.reserve_at(&today(), 1, "persistttttttttt01", "6.6.6.6", false, &l), Ok(2));
         let _ = std::fs::remove_file(&f);
+    }
+
+    #[test]
+    fn registration_expires_after_30_days_not_before() {
+        let q = Quota::new(None, b"t");
+        let l = lim();
+        q.register_on(D, "oldddddddddddddd01", "7.7.7.7", &l).unwrap();
+        q.register_on(D, "freshhhhhhhhhhhh01", "7.7.7.7", &l).unwrap();
+        let old = format!("reg:{}", q.h("oldddddddddddddd01"));
+        let young = format!("reg:{}", q.h("freshhhhhhhhhhhh01"));
+        q.inner.lock().unwrap().insert(old.clone(), now_secs() - 31 * 86400);
+        q.inner.lock().unwrap().insert(young.clone(), now_secs() - 29 * 86400);
+        // A day change prunes only the expired registration; the client can register again.
+        assert!(q.reserve_at("2026-12-02", 5, "x-trigger-reset-0001", "8.8.8.8", false, &l).is_ok());
+        let m = q.inner.lock().unwrap();
+        assert!(!m.contains_key(&old) && m.contains_key(&young));
+        drop(m);
+        assert!(q.register_on("2026-12-02", "oldddddddddddddd01", "7.7.7.7", &l).is_ok());
     }
 
     #[test]
