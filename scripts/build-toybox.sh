@@ -28,6 +28,9 @@ curl -fsSL --retry 3 -o toybox.tgz "$URL"
 echo "$SHA256  toybox.tgz" | sha256sum -c -
 tar xzf toybox.tgz
 cd "toybox-${VERSION}"
+# getentropy() is missing from the NDK headers below API 28 (our minSdk is 26).
+# Skip that branch: toybox then reads /dev/urandom, which is what it falls back to anyway.
+sed -i 's|^#if __has_include(<sys/random.h>)|#if 0|' lib/portability.c
 
 if [ -n "${TOYBOX_CC:-}" ]; then
   CC="$TOYBOX_CC"; STRIP_BIN="${STRIP:-strip}"
