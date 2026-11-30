@@ -167,6 +167,8 @@ export component App inherits Window {
     in property <bool> model-installed;
     in property <bool> model-cloud;
     in property <string> status;
+    // The chat input text, owned here so a transcript can be placed in it for review.
+    in-out property <string> input-text;
     in property <bool> busy;
     in property <bool> show-consent: false;
     in property <bool> failed-status: false;
@@ -337,7 +339,7 @@ export component App inherits Window {
                         primary: true;
                         enabled: !busy && model-installed;
                         width: 90px;
-                        clicked => { send(input.text); input.text = ""; }
+                        clicked => { send(input-text); input-text = ""; }
                     }
                     Btn {
                         label: "Retry / إعادة";
@@ -362,6 +364,7 @@ export component App inherits Window {
                         border-width: 1px;
                         border-color: C.line;
                         input := TextInput {
+                            text <=> root.input-text;
                             x: 12px;
                             width: parent.width - 24px;
                             height: parent.height;
@@ -370,9 +373,9 @@ export component App inherits Window {
                             horizontal-alignment: Tr.align;
                             vertical-alignment: center;
                             single-line: true;
-                            accepted => { if (!busy && model-installed) { send(self.text); self.text = ""; } }
+                            accepted => { if (!busy && model-installed) { send(input-text); input-text = ""; } }
                         }
-                        if input.text == "" : Text {
+                        if input-text == "" : Text {
                             x: 12px;
                             width: parent.width - 24px;
                             text: Tr.hint;
