@@ -1,5 +1,9 @@
 //! Renders the real UI to PNG files with the software renderer (no window),
 //! for visual checks: `cargo run -p ara-desktop --example shot --no-default-features -- /tmp/out`
+#[path = "../src/md.rs"]
+#[allow(dead_code)]
+mod md;
+
 use slint::platform::software_renderer::{MinimalSoftwareWindow, RepaintBufferType};
 use slint::platform::{Platform, WindowAdapter};
 use slint::{ModelRc, Rgb8Pixel, VecModel};
@@ -42,9 +46,7 @@ fn msgs(v: &[(&str, bool, bool)]) -> ModelRc<MsgItem> {
     ModelRc::new(VecModel::from(
         v.iter()
             .map(|(t, m, f)| {
-                // Fixture text only; the app uses the real renderer in md.rs.
-                let mono = t.contains("```");
-                let text = t.replace("```", "");
+                let (text, mono) = md::render(t);
                 MsgItem {
                     text: text.as_str().into(),
                     mine: *m,
