@@ -1,0 +1,94 @@
+//! Renders the real UI to PNG files with the software renderer (no window),
+//! for visual checks: `cargo run -p ara-desktop --example shot --no-default-features -- /tmp/out`
+use slint::platform::software_renderer::{MinimalSoftwareWindow, RepaintBufferType};
+use slint::platform::{Platform, WindowAdapter};
+use slint::{ModelRc, Rgb8Pixel, VecModel};
+use std::rc::Rc;
+
+slint::include_modules!();
+
+struct P(Rc<MinimalSoftwareWindow>);
+impl Platform for P {
+    fn create_window_adapter(&self) -> Result<Rc<dyn WindowAdapter>, slint::PlatformError> {
+        Ok(self.0.clone())
+    }
+}
+
+const W: u32 = 1100;
+const H: u32 = 700;
+
+fn snap(win: &MinimalSoftwareWindow, path: &str) {
+    let mut buf = vec![Rgb8Pixel::default(); (W * H) as usize];
+    win.request_redraw();
+    win.draw_if_needed(|r| {
+        r.render(&mut buf, W as usize);
+    });
+    let f = std::fs::File::create(path).unwrap();
+    let mut enc = png::Encoder::new(f, W, H);
+    enc.set_color(png::ColorType::Rgb);
+    enc.set_depth(png::BitDepth::Eight);
+    let raw: Vec<u8> = buf.iter().flat_map(|p| [p.r, p.g, p.b]).collect();
+    enc.write_header().unwrap().write_image_data(&raw).unwrap();
+}
+
+fn msgs(v: &[(&str, bool, bool)]) -> ModelRc<MsgItem> {
+    ModelRc::new(VecModel::from(
+        v.iter().map(|(t, m, f)| MsgItem { text: (*t).into(), mine: *m, failed: *f }).collect::<Vec<_>>(),
+    ))
+}
+
+fn main() {
+    let out = std::env::args().nth(1).unwrap_or_else(|| "/tmp".into());
+    let win = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
+    slint::platform::set_platform(Box::new(P(win.clone()))).unwrap();
+    let app = App::new().unwrap();
+    app.show().unwrap();
+    win.set_size(slint::PhysicalSize::new(W, H));
+    app.set_chats(ModelRc::new(VecModel::from(vec![
+        ChatItem { title: "ما هي عاصمة مصر؟".into(), selected: true },
+        ChatItem { title: "اقتراح اسم للمشروع".into(), selected: false },
+        ChatItem { title: "Explain Rust lifetimes".into(), selected: false },
+    ])));
+    app.set_model_names(ModelRc::new(VecModel::from(vec![
+        "IBM Granite 3.3 2B".into(),
+        "ARA Cloud (أونلاين)".into(),
+    ])));
+    app.set_model_installed(true);
+
+    // 1. populated chat
+    app.set_messages(msgs(&[
+        ("ما هي عاصمة مصر؟", true, false),
+        ("عاصمة مصر هي القاهرة، وهي أكبر مدينة في العالم العربي. Cairo is also the largest city in Africa by metro population.", false, false),
+        ("اشرح لي ownership في Rust ببساطة", true, false),
+    ]));
+    snap(&win, &format!("{out}/1-populated.png"));
+
+    // 2. loading (empty assistant bubble, busy), with download status
+    app.set_messages(msgs(&[("اشرح لي ownership في Rust ببساطة", true, false), ("", false, false)]));
+    app.set_busy(true);
+    snap(&win, &format!("{out}/2-loading.png"));
+
+    // 3. error bubble + failed status
+    app.set_busy(false);
+    app.set_messages(msgs(&[("مرحبا", true, false), ("تعذّر الرد: ara_cloud:user_quota", false, true)]));
+    app.set_status("فشل التنزيل: لا يوجد اتصال بالإنترنت".into());
+    app.set_failed_status(true);
+    snap(&win, &format!("{out}/3-error.png"));
+
+    // 4. not installed model + cloud warning + consent dialog
+    app.set_failed_status(false);
+    app.set_status("تنزيل... 42%".into());
+    app.set_model_installed(false);
+    snap(&win, &format!("{out}/4-download.png"));
+    app.set_model_installed(true);
+    app.set_model_cloud(true);
+    app.set_status("".into());
+    app.set_show_consent(true);
+    snap(&win, &format!("{out}/5-consent.png"));
+
+    // 6. empty state
+    app.set_show_consent(false);
+    app.set_model_cloud(false);
+    app.set_messages(msgs(&[]));
+    snap(&win, &format!("{out}/6-empty.png"));
+}

@@ -1,0 +1,33 @@
+name: Windows desktop
+
+on:
+  push:
+    branches: ['feature/windows*']
+  pull_request:
+    paths: ['core/**', '.github/workflows/windows.yml']
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: core
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: core
+      - name: Tests (desktop crate, UI compile, no inference engine)
+        run: cargo test -p ara-desktop --no-default-features
+      - name: Build release exe (llama.cpp, MSVC)
+        run: cargo build -p ara-desktop --release
+      - name: Checksum
+        shell: pwsh
+        run: |
+          Get-FileHash target\release\ara-desktop.exe -Algorithm SHA256 | Format-List
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ara-desktop-windows-x64
+          path: core/target/release/ara-desktop.exe

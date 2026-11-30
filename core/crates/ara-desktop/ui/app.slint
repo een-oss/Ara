@@ -1,0 +1,264 @@
+import "./fonts/NotoKufiArabic-Regular.ttf";
+import "./fonts/NotoKufiArabic-Bold.ttf";
+import { ScrollView, ComboBox } from "std-widgets.slint";
+
+// Palette: android/app/.../Theme.kt (light scheme).
+global C {
+    out property <color> primary: #7C3AED;
+    out property <color> container: #F3E8FF;
+    out property <color> on-container: #2E1065;
+    out property <color> bg: #FFFFFF;
+    out property <color> text: #111827;
+    out property <color> muted: #4B5563;
+    out property <color> variant: #F4F4F6;
+    out property <color> line: #E5E7EB;
+    out property <color> error: #B3261E;
+    out property <color> error-container: #F9DEDC;
+}
+
+export struct ChatItem { title: string, selected: bool }
+export struct MsgItem { text: string, mine: bool, failed: bool }
+
+component Btn inherits Rectangle {
+    in property <string> label;
+    in property <bool> primary: false;
+    in property <bool> enabled: true;
+    callback clicked();
+    height: 40px;
+    border-radius: 12px;
+    background: !enabled ? C.variant : primary ? C.primary : C.bg;
+    border-width: primary ? 0px : 1px;
+    border-color: C.line;
+    opacity: enabled ? 1.0 : 0.5;
+    Text {
+        text: root.label;
+        color: !root.enabled ? C.muted : root.primary ? #FFFFFF : C.text;
+        font-size: 15px;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    TouchArea { enabled: root.enabled; clicked => { root.clicked(); } }
+}
+
+export component App inherits Window {
+    title: "ARA آرا";
+    min-width: 760px;
+    min-height: 520px;
+    preferred-width: 1100px;
+    preferred-height: 700px;
+    background: C.bg;
+    default-font-family: "Noto Kufi Arabic";
+
+    in property <[ChatItem]> chats;
+    in property <[MsgItem]> messages;
+    in property <[string]> model-names;
+    in-out property <int> model-index: 0;
+    in property <bool> model-installed;
+    in property <bool> model-cloud;
+    in property <string> status;
+    in property <bool> busy;
+    in property <bool> show-consent: false;
+    in property <bool> failed-status: false;
+
+    callback send(string);
+    callback new-chat();
+    callback select-chat(int);
+    callback delete-chat();
+    callback download();
+    callback model-changed(int);
+    callback consent-answer(bool);
+
+    HorizontalLayout {
+        // Chat area (left), sidebar on the right: the app is Arabic, so RTL.
+        VerticalLayout {
+            ScrollView {
+                VerticalLayout {
+                    padding: 18px;
+                    spacing: 10px;
+                    alignment: start;
+                    if messages.length == 0 : Text {
+                        text: "ابدأ محادثة جديدة. النماذج المحلية تعمل على جهازك ولا يخرج منها شيء.";
+                        color: C.muted;
+                        font-size: 15px;
+                        horizontal-alignment: center;
+                        wrap: word-wrap;
+                    }
+                    for m in messages : Rectangle {
+                        HorizontalLayout {
+                            alignment: m.mine ? end : start;
+                            Rectangle {
+                                max-width: 620px;
+                                background: m.failed ? C.error-container : m.mine ? C.container : C.variant;
+                                border-radius: 16px;
+                                VerticalLayout {
+                                    padding: 12px;
+                                    Text {
+                                        text: m.text == "" ? "…" : m.text;
+                                        color: m.failed ? C.error : m.mine ? C.on-container : C.text;
+                                        font-size: 16px;
+                                        wrap: word-wrap;
+                                        horizontal-alignment: right;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            Rectangle {
+                height: 1px;
+                background: C.line;
+            }
+            if model-cloud : Rectangle {
+                background: C.error-container;
+                height: 34px;
+                Text {
+                    text: "وضع أونلاين: نص المحادثة يخرج من جهازك إلى خادم ARA ثم إلى مزوّد خارجي. غير خاص.";
+                    color: C.error;
+                    font-size: 13px;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+            }
+            Rectangle {
+                background: C.bg;
+                height: 72px;
+                HorizontalLayout {
+                    padding: 14px;
+                    spacing: 10px;
+                    Btn {
+                        label: busy ? "…" : "إرسال";
+                        primary: true;
+                        enabled: !busy && model-installed;
+                        width: 90px;
+                        clicked => { send(input.text); input.text = ""; }
+                    }
+                    Rectangle {
+                        background: C.variant;
+                        border-radius: 12px;
+                        border-width: 1px;
+                        border-color: C.line;
+                        input := TextInput {
+                            x: 12px;
+                            width: parent.width - 24px;
+                            height: parent.height;
+                            font-size: 16px;
+                            color: C.text;
+                            horizontal-alignment: right;
+                            vertical-alignment: center;
+                            single-line: true;
+                            accepted => { if (!busy && model-installed) { send(self.text); self.text = ""; } }
+                        }
+                        if input.text == "" : Text {
+                            x: 12px;
+                            width: parent.width - 24px;
+                            text: "اكتب رسالتك...";
+                            color: C.muted;
+                            font-size: 16px;
+                            horizontal-alignment: right;
+                            vertical-alignment: center;
+                        }
+                    }
+                }
+            }
+        }
+        Rectangle { width: 1px; background: C.line; }
+        Rectangle {
+            width: 270px;
+            background: C.bg;
+            VerticalLayout {
+                padding: 14px;
+                spacing: 8px;
+                Text {
+                    text: "ARA آرا";
+                    color: C.primary;
+                    font-size: 24px;
+                    font-weight: 700;
+                    horizontal-alignment: right;
+                }
+                Btn { label: "+ محادثة جديدة"; primary: true; clicked => { new-chat(); } }
+                ComboBox {
+                    model: model-names;
+                    current-index <=> model-index;
+                    selected => { model-changed(model-index); }
+                }
+                if !model-installed : Btn {
+                    label: "تنزيل النموذج";
+                    enabled: !busy;
+                    clicked => { download(); }
+                }
+                Text {
+                    text: status;
+                    color: failed-status ? C.error : C.muted;
+                    font-size: 13px;
+                    wrap: word-wrap;
+                    horizontal-alignment: right;
+                }
+                ScrollView {
+                    VerticalLayout {
+                        spacing: 4px;
+                        alignment: start;
+                        for c[i] in chats : Rectangle {
+                            height: 38px;
+                            border-radius: 10px;
+                            background: c.selected ? C.container : transparent;
+                            Text {
+                                x: 10px;
+                                width: parent.width - 20px;
+                                text: c.title;
+                                color: c.selected ? C.primary : C.text;
+                                font-size: 15px;
+                                overflow: elide;
+                                horizontal-alignment: right;
+                                vertical-alignment: center;
+                            }
+                            TouchArea { clicked => { select-chat(i); } }
+                        }
+                    }
+                }
+                Btn { label: "حذف المحادثة"; clicked => { delete-chat(); } }
+                Text {
+                    text: "المحادثات مشفّرة على القرص.";
+                    color: C.muted;
+                    font-size: 12px;
+                    horizontal-alignment: right;
+                }
+            }
+        }
+    }
+
+    if show-consent : Rectangle {
+        background: #00000066;
+        TouchArea { }
+        Rectangle {
+            width: min(520px, parent.width - 40px);
+            height: 260px;
+            background: C.bg;
+            border-radius: 20px;
+            VerticalLayout {
+                padding: 22px;
+                spacing: 12px;
+                Text {
+                    text: "وضع أونلاين (ARA Cloud)";
+                    font-size: 20px;
+                    font-weight: 700;
+                    color: C.text;
+                    horizontal-alignment: right;
+                }
+                Text {
+                    text: "ستُرسل رسائلك إلى خادم ARA ثم إلى مزوّد نماذج خارجي (Groq أو OpenRouter أو Gemini). لا يكون خاصاً. تُحجب الأسماء والأرقام والإيميلات تلقائياً لكن بلا ضمان كامل. لا تكتب فيه أسراراً.";
+                    font-size: 15px;
+                    color: C.muted;
+                    wrap: word-wrap;
+                    horizontal-alignment: right;
+                }
+                HorizontalLayout {
+                    spacing: 10px;
+                    alignment: end;
+                    Btn { label: "إلغاء"; width: 110px; clicked => { consent-answer(false); } }
+                    Btn { label: "أوافق"; primary: true; width: 110px; clicked => { consent-answer(true); } }
+                }
+            }
+        }
+    }
+}
