@@ -201,3 +201,56 @@ mod wav_tests {
         assert!(wav_to_mono_f32(b"hello").is_err());
     }
 }
+
+/// Wrap mono samples at 16 kHz in a 16-bit PCM WAV, the format the engine reads.
+///
+/// Samples are clamped to [-1, 1] before conversion, so a loud recording clips
+/// instead of wrapping around into noise.
+pub fn wav_from_mono_16k(samples: &[f32]) -> AraResult<Vec<u8>> {
+    const RATE: u32 = 16_000;
+    const CHANNELS: u16 = 1;
+    const BITS: u16 = 16;
+    let data_len = (samples.len() * 2) as u32;
+    let mut out = Vec::with_capacity(44 + samples.len() * 2);
+    out.extend_from_slice(b"RIFF");
+    out.extend_from_slice(&(36 + data_len).to_le_bytes());
+    out.extend_from_slice(b"WAVEfmt ");
+    out.extend_from_slice(&16u32.to_le_bytes());
+    out.extend_from_slice(&1u16.to_le_bytes());
+    out.extend_from_slice(&CHANNELS.to_le_bytes());
+    out.extend_from_slice(&RATE.to_le_bytes());
+    out.extend_from_slice(&(RATE * 2 * CHANNELS as u32).to_le_bytes());
+    out.extend_from_slice(&(2 * CHANNELS).to_le_bytes());
+    out.extend_from_slice(&BITS.to_le_bytes());
+    out.extend_from_slice(b"data");
+    out.extend_from_slice(&data_len.to_le_bytes());
+    for s in samples {
+        let clamped = s.clamp(-1.0, 1.0);
+        let v = (clamped * 32_767.0).round() as i16;
+        out.extend_from_slice(&v.to_le_bytes());
+    }
+    Ok(out)
+}
+
+#[cfg(test)]
+mod wav_round_trip_tests {
+    use super::*;
+
+    #[test]
+    fn a_recording_survives_the_round_trip() {
+        let samples = vec![0.0f32, 0.5, -0.5, 1.0];
+        let wav = wav_from_mono_16k(&samples).expect("wav");
+        let back = wav_to_mono_f32(&wav).expect("readable");
+        assert_eq!(back.len(), samples.len());
+        for (a, b) in samples.iter().zip(back.iter()) {
+            assert!((a - b).abs() < 1e-3, "{a} vs {b}");
+        }
+    }
+
+    #[test]
+    fn a_loud_sample_clips_instead_of_wrapping() {
+        let wav = wav_from_mono_16k(&[2.0, -2.0]).expect("wav");
+        let back = wav_to_mono_f32(&wav).expect("readable");
+        assert!(back[0] > 0.99 && back[1] < -0.99);
+    }
+}

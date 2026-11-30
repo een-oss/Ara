@@ -14,6 +14,7 @@ mod consent;
 mod engine;
 mod events;
 mod terminal_write;
+mod voice_input;
 mod history;
 mod i18n;
 mod i18n_desktop;
@@ -42,6 +43,17 @@ slint::include_modules!();
 /// The write plan waiting for the user's confirmation. One at a time: the panel
 /// shows exactly this argv, and only the confirm button runs it.
 static PENDING_WRITE: std::sync::Mutex<Option<terminal_write::Plan>> = std::sync::Mutex::new(None);
+
+/// The microphone, while it is open. Only a tap opens it and only a tap closes
+/// it; dropping it closes the device.
+#[cfg(all(feature = "voice-input", windows))]
+static RECORDING: std::sync::Mutex<Option<ara_voice::capture::Recording>> =
+    std::sync::Mutex::new(None);
+
+/// Whether this build can actually record and transcribe.
+fn voice_input_ready() -> bool {
+    cfg!(all(feature = "voice-input", windows)) && ara_voice::input::engine_available()
+}
 
 #[derive(Clone)]
 struct Msg {
@@ -455,6 +467,66 @@ fn refresh_smarthome(app: &App, reload: bool) {
             .collect()
     });
     app.set_sh_devices(ModelRc::new(VecModel::from(rows)));
+}
+
+/// Open the microphone. Only ever reached from the record button's tap.
+#[cfg(all(feature = "voice-input", windows))]
+fn start_recording(app: &App) {
+    match ara_voice::capture::Recording::start() {
+        Ok(rec) => {
+            if let Ok(mut slot) = RECORDING.lock() {
+                *slot = Some(rec);
+            }
+            app.set_status(i18n::tr("d_voice_recording").into());
+            app.set_failed_status(false);
+        }
+        Err(e) => {
+            app.set_voice_is_recording(false);
+            app.set_status(SharedString::from(format!("{e}")));
+            app.set_failed_status(true);
+        }
+    }
+}
+
+/// Close the microphone, transcribe what it heard, and put the text in the chat
+/// input for review. Nothing is sent: the user presses Send.
+#[cfg(all(feature = "voice-input", windows))]
+fn stop_and_transcribe(app: &App) {
+    let recording = RECORDING.lock().ok().and_then(|mut slot| slot.take());
+    let Some(recording) = recording else { return };
+    let samples = recording.finish();
+    let pack_path = voice_store().model_path(ara_voice::packs::recommended().id);
+    let weak = app.as_weak();
+    let existing = app.get_input_text().to_string();
+    std::thread::spawn(move || {
+        let heard = ara_voice::input::wav_from_mono_16k(&samples)
+            .and_then(|wav| {
+                let engine = ara_voice::engine::WhisperTranscriber::load(&pack_path)?;
+                ara_voice::input::Transcriber::transcribe(&engine, &wav, "auto")
+            })
+            .unwrap_or_default();
+        let text = ara_voice::input::insert_transcript(&existing, &heard);
+        let _ = slint::invoke_from_event_loop(move || {
+            if let Some(app) = weak.upgrade() {
+                app.set_input_text(SharedString::from(text));
+                app.set_voice_is_recording(false);
+                app.set_failed_status(false);
+            }
+        });
+    });
+}
+
+/// Builds without the engine say so instead of opening a microphone.
+#[cfg(not(all(feature = "voice-input", windows)))]
+fn start_recording(app: &App) {
+    app.set_voice_is_recording(false);
+    app.set_status(i18n::tr("d_voice_input_missing").into());
+    app.set_failed_status(false);
+}
+
+#[cfg(not(all(feature = "voice-input", windows)))]
+fn stop_and_transcribe(app: &App) {
+    app.set_voice_is_recording(false);
 }
 
 /// The terminal's own folder: the only place its commands may read or write.
@@ -1796,6 +1868,25 @@ fn run() -> AraResult<()> {
                 }
             });
         });
+    });
+    let w = app.as_weak();
+    app.on_voice_tap(move || {
+        let Some(app) = w.upgrade() else { return };
+        let state = if app.get_voice_is_recording() {
+            voice_input::State::Recording
+        } else {
+            voice_input::State::Idle
+        };
+        let (next, action) = voice_input::on_tap(state, voice_input_ready());
+        app.set_voice_is_recording(next == voice_input::State::Recording);
+        match action {
+            voice_input::Action::Unavailable => {
+                app.set_status(i18n::tr("d_voice_input_missing").into());
+                app.set_failed_status(false);
+            }
+            voice_input::Action::StartRecording => start_recording(&app),
+            voice_input::Action::StopAndTranscribe => stop_and_transcribe(&app),
+        }
     });
     let w = app.as_weak();
     app.on_terminal_run(move || {

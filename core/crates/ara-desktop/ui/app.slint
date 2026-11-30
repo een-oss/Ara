@@ -26,6 +26,8 @@ export global Tr {
     in property <string> voice-title;
     in property <string> voice-note;
     in property <string> voice-read;
+    in property <string> voice-speak;
+    in property <string> voice-recording;
     in property <string> voice-packs;
     in property <string> voice-packs-note;
     in property <string> voice-install;
@@ -177,6 +179,7 @@ export component App inherits Window {
     in-out property <string> input-text;
     in-out property <string> terminal-line;
     in property <string> terminal-output;
+    in property <bool> voice-is-recording;
     in property <string> terminal-pending;
     in property <bool> terminal-needs-ok;
     in property <bool> busy;
@@ -271,6 +274,7 @@ export component App inherits Window {
     callback send(string);
     callback retry();
     callback read-aloud();
+    callback voice-tap();
     callback voice-install(string);
     callback terminal-run();
     callback terminal-confirm();
@@ -370,6 +374,11 @@ export component App inherits Window {
                         label: Tr.voice-stop;
                         width: 80px;
                         clicked => { stop-reading(); }
+                    }
+                    Btn {
+                        label: voice-is-recording ? Tr.voice-recording : Tr.voice-speak;
+                        width: voice-is-recording ? 200px : 90px;
+                        clicked => { voice-tap(); }
                     }
                     Rectangle {
                         background: C.variant;

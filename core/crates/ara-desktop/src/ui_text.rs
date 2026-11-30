@@ -20,6 +20,8 @@ pub fn apply_language(app: &App, pref: &str, local_server: bool) {
     t.set_voice_title(tr("d_voice_title").into());
     t.set_voice_note(tr("d_voice_note").into());
     t.set_voice_read(tr("d_voice_read").into());
+    t.set_voice_speak(tr("d_voice_speak").into());
+    t.set_voice_recording(tr("d_voice_recording").into());
     t.set_term_title(tr("d_term_title").into());
     t.set_term_note(tr("d_term_note").into());
     t.set_term_run(tr("d_term_run").into());

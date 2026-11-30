@@ -5,8 +5,9 @@
 //! part of Windows itself: no model to download, no network call, and the
 //! voices and languages available are exactly the ones installed in Windows.
 //!
-//! Speech *input* (whisper.cpp, a downloaded model pack) is a separate step and
-//! is not in this crate yet.
+//! Speech *input* (whisper.cpp, a downloaded model pack) lives here too: the
+//! engine and the microphone are behind the `whisper` feature, which the
+//! shipped build keeps off until CI has compiled it.
 //!
 //! What is spoken is never the raw reply: [`clean_for_speech`] strips code
 //! blocks, markdown punctuation and link targets first, so the voice does not

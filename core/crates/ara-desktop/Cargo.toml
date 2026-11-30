@@ -15,6 +15,9 @@ path = "src/main.rs"
 # Real llama.cpp inference. Needs cmake + a C++ toolchain (MSVC on Windows).
 default = ["llama"]
 llama = ["ara-inference/llama"]
+# Speech input through whisper.cpp. Off by default: the engine needs a C++
+# toolchain, and the microphone path has only been compiled in CI.
+voice-input = ["ara-voice/whisper"]
 
 [dependencies]
 ara-core-api.workspace = true
