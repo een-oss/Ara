@@ -137,9 +137,9 @@ fn desktop(lang: &str, key: &str) -> Option<&'static str> {
         }
         "d_backup_note" => {
             if ar {
-                "نسخة محمولة مشفرة للمحادثات والإعدادات فقط. لا تشمل النماذج أو مفتاح ويندوز. اختر عبارة مرور من 12 حرفًا على الأقل؛ لا يمكن استعادتها. الاستعادة تستبدل المحادثات والإعدادات الحالية."
+                "نسخة محمولة مشفرة للمحادثات والإعدادات فقط. لا تشمل المهام والجدولة والسجلات. لا تشمل النماذج أو مفتاح ويندوز. اختر عبارة مرور من 12 حرفًا على الأقل؛ لا يمكن استعادتها. الاستعادة تستبدل المحادثات والإعدادات الحالية."
             } else {
-                "Portable passphrase-encrypted backup of chats and settings only. Models and the Windows key are excluded. Use at least 12 characters; there is no passphrase recovery. Restore replaces current chats and settings."
+                "Portable passphrase-encrypted backup of chats and settings only. Tasks, schedules and logs are excluded. Models and the Windows key are excluded. Use at least 12 characters; there is no passphrase recovery. Restore replaces current chats and settings."
             }
         }
         "d_backup_path" => {
@@ -151,9 +151,9 @@ fn desktop(lang: &str, key: &str) -> Option<&'static str> {
         }
         "d_wipe_body" => {
             if ar {
-                "حذف محادثات هذا التطبيق وإعداداته وسجل الخصوصية وخط أساس الفحص من الكمبيوتر. تبقى النماذج وملفات النسخ الاحتياطية التي صدّرتها. لا يمكن التراجع."
+                "حذف محادثات هذا التطبيق ومهامه وجدولته وإعداداته وسجل الخصوصية وخط أساس الفحص من الكمبيوتر. تبقى النماذج وملفات النسخ الاحتياطية التي صدّرتها. لا يمكن التراجع."
             } else {
-                "Deletes this app's chats, settings, privacy log and integrity baseline from this PC. Models and exported backup files are kept. This cannot be undone."
+                "Deletes this app's chats, tasks, schedules, settings, privacy log and integrity baseline from this PC. Models and exported backup files are kept. This cannot be undone."
             }
         }
         "d_privacy_note" => {
@@ -172,9 +172,9 @@ fn desktop(lang: &str, key: &str) -> Option<&'static str> {
         }
         "d_delete_scope" => {
             if ar {
-                "حذف المحادثات والإعدادات"
+                "حذف المحادثات والمهام والإعدادات"
             } else {
-                "Delete chats and settings"
+                "Delete chats, tasks and settings"
             }
         }
         "d_restore_done" => {
@@ -182,6 +182,34 @@ fn desktop(lang: &str, key: &str) -> Option<&'static str> {
                 "تمت استعادة المحادثات والإعدادات."
             } else {
                 "Chats and settings restored."
+            }
+        }
+        "d_tasks_note" => {
+            if ar {
+                "مهام محلية فقط. اختر نموذجًا محليًا مثبتًا. تعمل الخطوات والجدولة أثناء فتح التطبيق فقط؛ تتوقف عند إغلاقه وتستأنف عند فتحه. حقول الأرقام: أقصى الخطوات، أقصى الدقائق، التأخير بالدقائق (0 الآن). المتاح حاليًا أدوات حساب محلية فقط، بلا إنترنت أو إجراءات خارجية."
+            } else {
+                "Local-only tasks. Select an installed local model. Steps and schedules run only while the app is open; they resume on reopening. Number fields: max steps, max minutes, delay in minutes (0 starts now). Currently only pure local tools, no internet or external actions."
+            }
+        }
+        "d_create_task" => {
+            if ar {
+                "إنشاء مهمة"
+            } else {
+                "Create task"
+            }
+        }
+        "d_pause" => {
+            if ar {
+                "إيقاف مؤقت"
+            } else {
+                "Pause"
+            }
+        }
+        "d_resume" => {
+            if ar {
+                "استئناف"
+            } else {
+                "Resume"
             }
         }
         "d_title" => "ARA",

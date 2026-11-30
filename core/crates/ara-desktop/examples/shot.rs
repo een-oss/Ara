@@ -147,4 +147,15 @@ fn main() {
         app.set_security_report("Score: 88 / 100\nChecks run: model file integrity, build/debugger posture\nMedium: Debuggable build\ndebuggable=true\nLimited heuristic, not a security guarantee.".into());
         snap(&win, &format!("{out}/security-{tag}.png"));
     }
+    app.set_page(3);
+    app.set_tasks(ModelRc::new(VecModel::from(vec![TaskItem {
+        id: "fixture".into(),
+        title: "Summarize notes [Paused 1/20]".into(),
+    }])));
+    app.set_task_detail("Fixture: paused task. No model was run.".into());
+    snap(&win, &format!("{out}/tasks-ar.png"));
+    ui_text::apply_language(&app, "en", false);
+    app.set_page(4);
+    app.set_skills_text("Local pure tools only: calculator, unit_convert, date_calc, text_stats. Host and service tools are not yet supported.".into());
+    snap(&win, &format!("{out}/skills-en.png"));
 }

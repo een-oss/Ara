@@ -16,6 +16,7 @@ mod i18n;
 mod keystore;
 mod locale_files;
 mod security;
+mod tasks;
 mod ui_text;
 use ui_text::apply_language;
 
@@ -44,6 +45,7 @@ struct Chat {
 
 struct State {
     engine: Arc<Engine>,
+    tasks: Arc<tasks::Tasks>,
     history: history::History,
     chats: Vec<Chat>,
     cur: Option<usize>,
@@ -221,6 +223,46 @@ fn refresh(app: &App, model_index: Option<usize>) {
     });
 }
 
+fn refresh_tasks(app: &App) {
+    let result = with(|st| st.tasks.list());
+    match result {
+        Ok(missions) => {
+            app.set_tasks(ModelRc::new(VecModel::from(
+                missions
+                    .iter()
+                    .map(|m| TaskItem {
+                        id: m.id.clone().into(),
+                        title: format!(
+                            "{} [{:?} {}/{}]",
+                            m.goal.chars().take(45).collect::<String>(),
+                            m.status,
+                            m.steps_done,
+                            m.budget.max_steps
+                        )
+                        .into(),
+                    })
+                    .collect::<Vec<_>>(),
+            )));
+            let i = app.get_selected_task();
+            if i >= 0 {
+                if let Some(m) = missions.get(i as usize) {
+                    app.set_task_detail(
+                        with(|st| st.tasks.detail(&m.id))
+                            .unwrap_or_else(|e| friendly_error(&e))
+                            .into(),
+                    );
+                }
+            }
+        }
+        Err(e) => app.set_tasks_status(friendly_error(&e).into()),
+    }
+    app.set_scheduled_tasks(
+        with(|st| st.tasks.scheduled())
+            .unwrap_or_else(|e| friendly_error(&e))
+            .into(),
+    );
+}
+
 /// Run `f` on the UI thread.
 fn ui(f: impl FnOnce(&App) + Send + 'static) {
     if let Some(w) = APP.get() {
@@ -361,9 +403,11 @@ fn run() -> AraResult<()> {
     let history = history::History::new(&dir, key);
     let chats = load_chats(&history.load());
     let cur = if chats.is_empty() { None } else { Some(0) };
+    let tasks = Arc::new(tasks::Tasks::open(&dir)?);
     STATE.with(|s| {
         *s.borrow_mut() = Some(State {
             engine,
+            tasks,
             history,
             chats,
             cur,
@@ -391,6 +435,160 @@ fn run() -> AraResult<()> {
     refresh(&app, Some(first));
     app.set_strict_offline(read_settings()["strict_offline"].as_bool().unwrap_or(false));
     app.set_privacy_log(privacy_text().into());
+    refresh_tasks(&app);
+    let tools = engine::pure_tools()?;
+    let skill_text = engine::local_skills()
+        .iter()
+        .map(|s| {
+            format!(
+                "{} / {}\n{}\nTools: {}\n",
+                s.name_ar,
+                s.name_en,
+                s.description,
+                s.tools.join(", ")
+            )
+        })
+        .collect::<Vec<_>>()
+        .join("\n");
+    app.set_skills_text(format!("Local pure tools only. Android host actions, imported skills, licenses and service tools are not yet available on Windows.\n\n{}\n\n{}", tools.manifests().map(|m| format!("{}: {}", m.id, m.description)).collect::<Vec<_>>().join("\n"), skill_text).into());
+    let w = app.as_weak();
+    app.on_create_task(move |goal, steps, minutes, delay, repeat| {
+        let Some(app) = w.upgrade() else { return };
+        let result = (|| -> AraResult<()> {
+            let steps = steps
+                .parse::<u32>()
+                .map_err(|_| ara_core_api::AraError::InvalidInput("max steps".into()))?;
+            let minutes = minutes
+                .parse::<u32>()
+                .map_err(|_| ara_core_api::AraError::InvalidInput("max minutes".into()))?;
+            let delay = delay
+                .parse::<u32>()
+                .map_err(|_| ara_core_api::AraError::InvalidInput("delay minutes".into()))?;
+            if repeat && delay == 0 {
+                return Err(ara_core_api::AraError::InvalidInput(
+                    "daily recurrence needs a start delay".into(),
+                ));
+            }
+            with(|st| st.tasks.create(&goal, steps, minutes, delay, repeat))
+        })();
+        app.set_tasks_status(
+            result
+                .err()
+                .map(|e| friendly_error(&e))
+                .unwrap_or_default()
+                .into(),
+        );
+        refresh_tasks(&app);
+    });
+    let w = app.as_weak();
+    app.on_select_task(move |_| {
+        if let Some(app) = w.upgrade() {
+            refresh_tasks(&app);
+        }
+    });
+    let w = app.as_weak();
+    app.on_task_action(move |action| {
+        let Some(app) = w.upgrade() else { return };
+        let index = app.get_selected_task();
+        if index < 0 || with(|st| st.busy) {
+            return;
+        }
+        let result = with(|st| {
+            let list = st.tasks.list()?;
+            let m = list
+                .get(index as usize)
+                .ok_or_else(|| ara_core_api::AraError::NotFound("task".into()))?;
+            st.tasks.set_status(
+                &m.id,
+                match action {
+                    0 => ara_missions::Status::Paused,
+                    1 => ara_missions::Status::Running,
+                    _ => ara_missions::Status::Cancelled,
+                },
+            )
+        });
+        if let Err(e) = result {
+            app.set_tasks_status(friendly_error(&e).into());
+        }
+        refresh_tasks(&app);
+    });
+    let w = app.as_weak();
+    app.on_cancel_schedule(move |id| {
+        if with(|st| st.busy) {
+            return;
+        }
+        let result = with(|st| st.tasks.cancel_schedule(&id));
+        if let Some(app) = w.upgrade() {
+            app.set_tasks_status(
+                result
+                    .err()
+                    .map(|e| friendly_error(&e))
+                    .unwrap_or_default()
+                    .into(),
+            );
+            refresh_tasks(&app);
+        }
+    });
+    let w = app.as_weak();
+    app.on_run_tool(move |input| {
+        let result = (|| -> AraResult<String> {
+            let call: ara_tools::ToolCall = serde_json::from_str(&input)
+                .map_err(|e| ara_core_api::AraError::InvalidInput(e.to_string()))?;
+            let tools = engine::pure_tools()?;
+            Ok(serde_json::to_string_pretty(&tools.dispatch(
+                &call,
+                &ara_tools::policy::PermissionStore::default(),
+                false,
+            ))
+            .unwrap_or_default())
+        })();
+        audit("local_tool_requested");
+        if let Some(app) = w.upgrade() {
+            app.set_tool_result(result.unwrap_or_else(|e| friendly_error(&e)).into());
+            app.set_privacy_log(privacy_text().into());
+        }
+    });
+    let task_timer = slint::Timer::default();
+    task_timer.start(
+        slint::TimerMode::Repeated,
+        std::time::Duration::from_secs(5),
+        || {
+            let Some(app) = APP.get().and_then(|w| w.upgrade()) else {
+                return;
+            };
+            if with(|st| st.busy) {
+                return;
+            }
+            let Some(model) = selected_model(&app).filter(|m| m.installed && !m.cloud) else {
+                return;
+            };
+            let has_work = with(|st| {
+                st.tasks
+                    .list()
+                    .is_ok_and(|ms| ms.iter().any(|m| m.status == ara_missions::Status::Running))
+                    || st.tasks.scheduled().is_ok_and(|s| !s.is_empty())
+            });
+            if !has_work {
+                return;
+            }
+            let (tasks, engine) = with(|st| {
+                st.busy = true;
+                (st.tasks.clone(), st.engine.clone())
+            });
+            refresh(&app, None);
+            std::thread::spawn(move || {
+                let result = tasks.tick(&engine, &model.id);
+                ui(move |app| {
+                    with(|st| st.busy = false);
+                    if let Err(e) = result {
+                        app.set_tasks_status(friendly_error(&e).into());
+                    }
+                    refresh_tasks(app);
+                    refresh(app, None);
+                });
+            });
+        },
+    );
 
     let w = app.as_weak();
     app.on_strict_changed(move |enabled| {
@@ -531,6 +729,7 @@ fn run() -> AraResult<()> {
         let result = (|| -> AraResult<()> {
             for name in [
                 "chats.enc",
+                "tasks.enc",
                 "chat.key",
                 "install_id",
                 "settings.json",
@@ -542,10 +741,17 @@ fn run() -> AraResult<()> {
                     std::fs::remove_file(path)?;
                 }
             }
+            for name in ["missions", "scheduler"] {
+                let path = data_dir().join(name);
+                if path.exists() {
+                    std::fs::remove_dir_all(path)?;
+                }
+            }
             let key = keystore::load_or_create(&data_dir())?;
             let engine = Arc::new(Engine::open(&data_dir())?);
             engine.set_strict_offline(true);
             with(|st| {
+                st.tasks = Arc::new(tasks::Tasks::open(&data_dir()).expect("fresh tasks"));
                 st.engine = engine;
                 st.history = history::History::new(&data_dir(), key);
                 st.chats.clear();

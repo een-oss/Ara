@@ -63,6 +63,14 @@ pub fn apply_language(app: &App, pref: &str, local_server: bool) {
     t.set_privacy_title(tr("privacy_log_title").into());
     t.set_privacy_note(tr("d_privacy_note").into());
     t.set_restore_confirm(tr("d_restore_confirm").into());
+    t.set_tab_tasks(tr("tab_missions").into());
+    t.set_tab_skills(tr("skills_title").into());
+    t.set_tasks_note(tr("d_tasks_note").into());
+    t.set_goal_hint(tr("mission_goal_hint").into());
+    t.set_create_task(tr("d_create_task").into());
+    t.set_pause_task(tr("d_pause").into());
+    t.set_resume_task(tr("d_resume").into());
+    t.set_cancel_task(tr("cancel").into());
     let mut names = vec![SharedString::from(tr("language_system"))];
     names.extend(i18n::LANGS.iter().map(|(_, n, _)| SharedString::from(*n)));
     app.set_lang_names(ModelRc::new(VecModel::from(names)));

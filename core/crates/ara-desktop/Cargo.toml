@@ -20,6 +20,10 @@ llama = ["ara-inference/llama"]
 ara-core-api.workspace = true
 ara-model-registry.workspace = true
 ara-model-manager = { path = "../ara-model-manager" }
+ara-missions = { path = "../ara-missions" }
+ara-scheduler = { path = "../ara-scheduler" }
+ara-tools = { path = "../ara-tools" }
+ara-coordinator = { path = "../ara-coordinator" }
 ara-sentinel = { path = "../ara-sentinel" }
 ara-crypto = { path = "../ara-crypto" }
 ara-cloud = { path = "../ara-cloud" }

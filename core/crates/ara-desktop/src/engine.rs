@@ -152,6 +152,27 @@ impl Engine {
         generate_local(&self.store.model_path(&spec.id), &chat, on_text)
     }
 
+    /// Local-only bounded skill/tool turn for missions.
+    pub fn agent_turn(&self, id: &str, prompt: &str) -> AraResult<String> {
+        if id == CLOUD_ID {
+            return Err(AraError::Unsupported(
+                "Tasks currently require an installed local model".into(),
+            ));
+        }
+        let _one = self
+            .busy
+            .lock()
+            .map_err(|_| AraError::Internal("engine lock".into()))?;
+        let spec = self
+            .registry
+            .get(id)
+            .ok_or_else(|| AraError::NotFound("model".into()))?;
+        if self.store.state(spec) != InstallState::Installed {
+            return Err(AraError::NotFound("local model not installed".into()));
+        }
+        agent_local(&self.store.model_path(id), prompt)
+    }
+
     fn chat_cloud(&self, chat: &[ChatMessage], on_text: &mut dyn FnMut(&str)) -> AraResult<()> {
         use ara_cloud::{
             proxy::{ProxyInfo, ProxyModel},
@@ -206,6 +227,64 @@ fn generate_local(_: &Path, _: &[ChatMessage], _: &mut dyn FnMut(&str)) -> AraRe
     Err(AraError::Internal(
         "this build has no inference engine".into(),
     ))
+}
+
+#[cfg(feature = "llama")]
+fn agent_local(path: &Path, prompt: &str) -> AraResult<String> {
+    use ara_inference::{llama::LlamaEngine, InferenceEngine, LoadParams};
+    let mut model = LlamaEngine.load(path, &LoadParams::default())?;
+    run_agent(&mut *model, prompt)
+}
+fn run_agent(model: &mut dyn ara_inference::LoadedModel, prompt: &str) -> AraResult<String> {
+    let tools = pure_tools()?;
+    let skills = local_skills();
+    let grants = ara_tools::policy::PermissionStore::default();
+    let c = ara_coordinator::Coordinator { tools: &tools, skills: &skills, grants: &grants, services: None, extra_system: "Only local pure tools are available. Do not claim to have used the internet or taken external actions.", persona: None };
+    let result = c.run_turn(
+        model,
+        &[],
+        prompt,
+        &GenerationParams {
+            max_tokens: 400,
+            ..Default::default()
+        },
+        &CancellationToken::new(),
+        &mut |_| {},
+    )?;
+    Ok(result.text)
+}
+#[cfg(not(feature = "llama"))]
+fn agent_local(_: &Path, _: &str) -> AraResult<String> {
+    Err(AraError::Unsupported(
+        "this build has no inference engine".into(),
+    ))
+}
+
+pub fn pure_tools() -> AraResult<ara_tools::ToolRegistry> {
+    let mut registry = ara_tools::ToolRegistry::empty();
+    for m in ara_tools::builtin::core_manifests() {
+        registry.register(m)?;
+    }
+    Ok(registry)
+}
+pub fn local_skills() -> Vec<ara_tools::skills::SkillManifest> {
+    let ids: Vec<_> = ara_tools::builtin::core_manifests()
+        .into_iter()
+        .map(|m| m.id)
+        .collect();
+    ara_tools::skills::builtin_skills()
+        .into_iter()
+        .filter_map(|mut s| {
+            s.tools.retain(|id| ids.contains(id));
+            if s.tools.is_empty() {
+                None
+            } else {
+                s.description = format!("Desktop local subset: {}", s.tools.join(", "));
+                s.instructions.push_str(" On Windows only the tools listed here are available. No posting, alarms, messaging or other external actions.");
+                Some(s)
+            }
+        })
+        .collect()
 }
 
 /// Stable random id for ARA Cloud quotas. Not linked to a name or account.
@@ -268,6 +347,66 @@ mod tests {
         ));
         std::fs::create_dir_all(&dir).unwrap();
         (Engine::open(&dir).unwrap(), dir)
+    }
+
+    #[test]
+    fn coordinator_runs_with_a_scripted_local_model() {
+        struct Fake;
+        impl ara_inference::LoadedModel for Fake {
+            fn context_len(&self) -> u32 {
+                8192
+            }
+            fn trained_context_len(&self) -> u32 {
+                8192
+            }
+            fn count_tokens(&self, s: &str) -> AraResult<u32> {
+                Ok(s.len() as u32 / 4)
+            }
+            fn generate_chat(
+                &mut self,
+                _: &[ChatMessage],
+                _: &GenerationParams,
+                _: &CancellationToken,
+                out: &mut dyn FnMut(&str),
+            ) -> AraResult<ara_inference::GenerationStats> {
+                out("DONE: Local test result");
+                Ok(ara_inference::GenerationStats {
+                    prompt_tokens: 1,
+                    generated_tokens: 5,
+                    prompt_eval_ms: 0,
+                    time_to_first_token_ms: 0,
+                    generation_ms: 1,
+                    tokens_per_sec: 5.0,
+                    stop_reason: ara_inference::StopReason::EndOfGeneration,
+                    reused_prompt_tokens: 0,
+                })
+            }
+        }
+        assert!(run_agent(&mut Fake, "Write a short answer")
+            .unwrap()
+            .contains("Local test result"));
+    }
+
+    #[test]
+    fn pure_registry_cannot_dispatch_host_or_service_actions() {
+        let tools = pure_tools().unwrap();
+        let grants = ara_tools::policy::PermissionStore::default();
+        let calc = ara_tools::ToolCall {
+            tool: "calculator".into(),
+            arguments: serde_json::json!({"expression":"2+2"}),
+        };
+        assert!(matches!(
+            tools.dispatch(&calc, &grants, false),
+            ara_tools::Dispatch::Done { .. }
+        ));
+        let bad = ara_tools::ToolCall {
+            tool: "sms_compose".into(),
+            arguments: serde_json::json!({}),
+        };
+        assert!(matches!(
+            tools.dispatch(&bad, &grants, true),
+            ara_tools::Dispatch::Denied { .. }
+        ));
     }
 
     #[test]

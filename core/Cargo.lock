@@ -231,12 +231,16 @@ name = "ara-desktop"
 version = "0.1.0"
 dependencies = [
  "ara-cloud",
+ "ara-coordinator",
  "ara-core-api",
  "ara-crypto",
  "ara-inference",
+ "ara-missions",
  "ara-model-manager",
  "ara-model-registry",
+ "ara-scheduler",
  "ara-sentinel",
+ "ara-tools",
  "png 0.17.16",
  "serde",
  "serde_json",
@@ -336,6 +340,7 @@ name = "ara-missions"
 version = "0.1.0"
 dependencies = [
  "ara-core-api",
+ "ara-crypto",
  "serde",
  "serde_json",
  "tempfile",
@@ -378,6 +383,7 @@ name = "ara-scheduler"
 version = "0.1.0"
 dependencies = [
  "ara-core-api",
+ "ara-crypto",
  "serde",
  "serde_json",
  "tempfile",
