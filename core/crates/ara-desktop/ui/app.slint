@@ -902,7 +902,20 @@ export component App inherits Window {
                         font-weight: 700;
                         vertical-alignment: center;
                     }
-                    Image { source: @image-url("logo.png"); width: 40px; height: 40px; image-fit: contain; }
+                    // The mark carries its own dark ground, so it is shown as a
+                    // rounded app icon rather than a square tile dropped on white.
+                    Rectangle {
+                        width: 38px;
+                        height: 38px;
+                        border-radius: 10px;
+                        clip: true;
+                        Image {
+                            source: @image-url("logo.png");
+                            width: parent.width;
+                            height: parent.height;
+                            image-fit: cover;
+                        }
+                    }
                 }
                 VerticalLayout {
                     spacing: 4px;
