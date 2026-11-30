@@ -56,6 +56,7 @@ export global Tr {
     in property <string> order-rejected;
     in property <string> order-sending;
     in property <string> order-err;
+    in property <string> clip-chip;
     in property <string> currency-label;
     in property <string> currency-auto;
     in property <string> theme-title;
@@ -217,6 +218,7 @@ component Icon inherits Rectangle {
             : root.kind == 10 ? "M4 10H8L13 6V18L8 14H4ZM16 9A4 4 0 0 1 16 15"
             : root.kind == 11 ? "M7 7H17V17H7Z"
             : root.kind == 12 ? "M12 3A3 3 0 0 1 15 6V12A3 3 0 0 1 9 12V6A3 3 0 0 1 12 3ZM6 11A6 6 0 0 0 18 11M12 17V21"
+            : root.kind == 13 ? "M8 4H16V7H8ZM6 6H18V20H6ZM9 12H15M9 16H13"
             : root.kind == 7 ? "M9 4H15L14 10L17 13H7L10 10ZM12 13V20"
             : root.kind == 5 ? "M5 8H19L18 20H6ZM9 8V6A3 3 0 0 1 15 6V8"
             : "M4 6H20V18H4ZM7 10L10 12L7 14M12 15H16";
@@ -440,6 +442,7 @@ export component App inherits Window {
     callback run-tool(int, string, string, string);
 
     callback send(string);
+    callback clip-ask();
     callback retry();
     callback read-aloud();
     callback voice-tap();
@@ -645,8 +648,9 @@ export component App inherits Window {
             }
             Rectangle {
                 background: C.bg;
-                height: 116px;
-                VerticalLayout {
+                // 116px for one line; taller when a pasted block grows the field.
+                height: composer-col.preferred-height;
+                composer-col := VerticalLayout {
                     padding-top: 12px;
                     padding-bottom: 12px;
                     // Same reading width as the messages above.
@@ -656,22 +660,32 @@ export component App inherits Window {
                     // One field, with the send control inside it, the way the
                     // current assistant apps do it: the field is the page.
                     Rectangle {
-                        height: 52px;
+                        // Grows with what is typed or pasted (up to 160px) so
+                        // a copied block can be read before it is sent.
+                        height: min(160px, max(52px, input.preferred-height + 24px));
                         background: C.bg;
                         border-radius: 16px;
                         border-width: 1px;
                         border-color: C.line;
                         input := TextInput {
                             x: 16px;
+                            y: 12px;
                             width: parent.width - 76px;
-                            height: parent.height;
+                            height: parent.height - 24px;
                             font-size: 15px;
                             color: C.text;
                             horizontal-alignment: Tr.align;
-                            vertical-alignment: center;
-                            single-line: true;
+                            wrap: word-wrap;
+                            single-line: false;
                             text <=> input-text;
-                            accepted => { if (!busy && model-installed) { send(input-text); input-text = ""; } }
+                            // Enter sends, Shift+Enter adds a line.
+                            key-pressed(e) => {
+                                if (e.text == Key.Return && !e.modifiers.shift) {
+                                    if (!busy && model-installed) { send(input-text); input-text = ""; }
+                                    return accept;
+                                }
+                                return reject;
+                            }
                         }
                         if input-text == "" : Text {
                             x: 16px;
@@ -707,7 +721,7 @@ export component App inherits Window {
                     HorizontalLayout {
                         spacing: 8px;
                         alignment: Tr.rtl ? end : start;
-                        c1 := Chip { compact: c1.full-width + c2.full-width + c3.full-width + c4.full-width + 24px > chips-room; kind: 9; label: Tr.msg-retry; enabled: !busy && model-installed; clicked => { retry(); } }
+                        c1 := Chip { compact: c1.full-width + c2.full-width + c3.full-width + c4.full-width + c5.full-width + 32px > chips-room; kind: 9; label: Tr.msg-retry; enabled: !busy && model-installed; clicked => { retry(); } }
                         c2 := Chip { compact: c1.compact; kind: 10; label: Tr.voice-read; enabled: !busy; clicked => { read-aloud(); } }
                         c3 := Chip { compact: c1.compact; kind: 11; label: Tr.voice-stop; clicked => { stop-reading(); } }
                         c4 := Chip {
@@ -717,6 +731,7 @@ export component App inherits Window {
                             active: voice-is-recording;
                             clicked => { voice-tap(); }
                         }
+                        c5 := Chip { compact: c1.compact; kind: 13; label: Tr.clip-chip; enabled: !busy; clicked => { clip-ask(); } }
                     }
                 }
             }

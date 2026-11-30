@@ -57,6 +57,62 @@ pub fn copy_text(text: &str) -> Result<(), String> {
     Ok(())
 }
 
+/// The most the app will take from the clipboard in one read, in bytes of
+/// UTF-16 text. A huge copied block is cut here, before it is turned into a
+/// Rust string.
+pub const MAX_READ_BYTES: usize = 4 * 1024 * 1024;
+
+/// Read the clipboard's text once, only when the user asks. Nothing watches
+/// the clipboard in the background. `Ok(None)` means it holds no text.
+#[cfg(windows)]
+pub fn read_text() -> Result<Option<String>, String> {
+    use std::ptr;
+    use windows_sys::Win32::System::DataExchange::{
+        CloseClipboard, GetClipboardData, IsClipboardFormatAvailable, OpenClipboard,
+    };
+    use windows_sys::Win32::System::Memory::{GlobalLock, GlobalSize, GlobalUnlock};
+    use windows_sys::Win32::System::Ole::CF_UNICODETEXT;
+
+    struct CloseOnDrop;
+    impl Drop for CloseOnDrop {
+        fn drop(&mut self) {
+            unsafe {
+                CloseClipboard();
+            }
+        }
+    }
+
+    unsafe {
+        if IsClipboardFormatAvailable(CF_UNICODETEXT as u32) == 0 {
+            return Ok(None);
+        }
+        if OpenClipboard(ptr::null_mut()) == 0 {
+            return Err("another program is using the clipboard".into());
+        }
+        let _close = CloseOnDrop;
+        let handle = GetClipboardData(CF_UNICODETEXT as u32);
+        if handle.is_null() {
+            return Ok(None);
+        }
+        let size = GlobalSize(handle as _).min(MAX_READ_BYTES);
+        let src = GlobalLock(handle as _) as *const u16;
+        if src.is_null() {
+            return Err("the clipboard block could not be locked".into());
+        }
+        let units = size / 2;
+        let slice = std::slice::from_raw_parts(src, units);
+        let end = slice.iter().position(|&c| c == 0).unwrap_or(units);
+        let text = String::from_utf16_lossy(&slice[..end]);
+        GlobalUnlock(handle as _);
+        Ok(Some(text))
+    }
+}
+
+#[cfg(not(windows))]
+pub fn read_text() -> Result<Option<String>, String> {
+    Err("reading the clipboard is only built for Windows".into())
+}
+
 /// Nothing to copy with on this system: say so rather than silently do nothing.
 #[cfg(not(windows))]
 pub fn copy_text(_text: &str) -> Result<(), String> {

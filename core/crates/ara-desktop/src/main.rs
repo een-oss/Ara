@@ -23,6 +23,7 @@ mod keystore;
 mod locale_files;
 mod md;
 mod providers;
+mod pcfeat;
 mod store;
 mod security;
 mod smarthome;
@@ -385,6 +386,16 @@ fn engine_install_id(dir: &std::path::Path) -> String {
 
 /// Currency choice saved in settings ("auto", "egp", "usd") and the region of
 /// this PC. Both stay on this PC.
+/// The clipboard text, read once. In a debug build ARA_TEST_CLIPBOARD stands
+/// in for it so the button can be exercised where there is no Windows clipboard.
+fn pc_clipboard_text() -> Option<String> {
+    #[cfg(debug_assertions)]
+    if let Ok(t) = std::env::var("ARA_TEST_CLIPBOARD") {
+        return Some(t);
+    }
+    ara_clipboard::read_text().ok().flatten()
+}
+
 fn store_choice() -> Option<store::Currency> {
     store::Currency::from_setting(read_settings()["currency"].as_str().unwrap_or("auto"))
 }
@@ -1522,6 +1533,33 @@ fn run() -> AraResult<()> {
             Err(e) => app.set_store_status(format!("{e}").into()),
         }
         refresh_store(&app);
+    });
+
+    let w_clip = app.as_weak();
+    app.on_clip_ask(move || {
+        let Some(app) = w_clip.upgrade() else { return };
+        // One read, only because the button was pressed.
+        let raw = pc_clipboard_text();
+        match raw.as_deref().map(pcfeat::prepare_clip) {
+            None | Some(pcfeat::Clip::Empty) => app.set_status(i18n::tr("d_clip_empty").into()),
+            Some(pcfeat::Clip::Text { text, cut, hidden }) => {
+                let mut note = String::new();
+                if cut > 0 {
+                    note.push_str(&i18n::tr("d_clip_cut").replace("{n}", &cut.to_string()));
+                }
+                if hidden > 0 {
+                    if !note.is_empty() {
+                        note.push(' ');
+                    }
+                    note.push_str(&i18n::tr("d_clip_hidden").replace("{n}", &hidden.to_string()));
+                }
+                let block = pcfeat::clip_block(&i18n::tr("d_clip_heading"), &text);
+                let cur = app.get_input_text().to_string();
+                let joined = if cur.trim().is_empty() { block } else { format!("{cur}\n{block}") };
+                app.set_input_text(joined.as_str().into());
+                app.set_status(note.as_str().into());
+            }
+        }
     });
 
     let w_cur = app.as_weak();

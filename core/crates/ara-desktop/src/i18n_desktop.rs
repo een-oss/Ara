@@ -5981,6 +5981,225 @@ const EX_TABLES: &[(&str, Table)] = &[
     ("zh", EX_ZH),
 ];
 
+const PC_AR: Table = &[
+    ("d_clip_chip", "اسأل عمّا نسخته"),
+    ("d_clip_heading", "النص المنسوخ:"),
+    ("d_clip_empty", "لا يوجد ما يُضاف: الحافظة لا تحتوي نصًا."),
+    ("d_clip_cut", "النص طويل: تم تجاهل آخر {n} حرفًا."),
+    ("d_clip_hidden", "تم إخفاء {n} جزء يشبه الأسرار."),
+];
+
+const PC_BN: Table = &[
+    ("d_clip_chip", "কপি করা বিষয়ে জিজ্ঞাসা করুন"),
+    ("d_clip_heading", "কপি করা লেখা:"),
+    ("d_clip_empty", "যোগ করার কিছু নেই: ক্লিপবোর্ডে লেখা নেই।"),
+    ("d_clip_cut", "দীর্ঘ লেখা: শেষের {n}টি অক্ষর বাদ দেওয়া হয়েছে।"),
+    ("d_clip_hidden", "গোপন তথ্যের মতো {n}টি অংশ লুকানো হয়েছে।"),
+];
+
+const PC_DE: Table = &[
+    ("d_clip_chip", "Frag zur Kopie"),
+    ("d_clip_heading", "Kopierter Text:"),
+    ("d_clip_empty", "Nichts hinzuzufügen: Die Zwischenablage enthält keinen Text."),
+    ("d_clip_cut", "Langer Text: die letzten {n} Zeichen wurden weggelassen."),
+    ("d_clip_hidden", "{n} geheimnisähnliche Teile wurden ausgeblendet."),
+];
+
+const PC_EL: Table = &[
+    ("d_clip_chip", "Ρώτα για ό,τι αντέγραψα"),
+    ("d_clip_heading", "Αντιγραμμένο κείμενο:"),
+    ("d_clip_empty", "Δεν υπάρχει τίποτα να προστεθεί: το πρόχειρο δεν έχει κείμενο."),
+    ("d_clip_cut", "Μεγάλο κείμενο: οι τελευταίοι {n} χαρακτήρες παραλείφθηκαν."),
+    ("d_clip_hidden", "Αποκρύφθηκαν {n} τμήματα που μοιάζουν με μυστικά."),
+];
+
+const PC_EN: Table = &[
+    ("d_clip_chip", "Ask about my copy"),
+    ("d_clip_heading", "Copied text:"),
+    ("d_clip_empty", "Nothing to add: the clipboard has no text."),
+    ("d_clip_cut", "Long text: the last {n} characters were left out."),
+    ("d_clip_hidden", "{n} secret-looking part(s) were hidden."),
+];
+
+const PC_ES: Table = &[
+    ("d_clip_chip", "Preguntar sobre lo copiado"),
+    ("d_clip_heading", "Texto copiado:"),
+    ("d_clip_empty", "Nada que añadir: el portapapeles no tiene texto."),
+    ("d_clip_cut", "Texto largo: se omitieron los últimos {n} caracteres."),
+    ("d_clip_hidden", "Se ocultaron {n} parte(s) que parecen secretos."),
+];
+
+const PC_FA: Table = &[
+    ("d_clip_chip", "درباره کپی‌شده بپرس"),
+    ("d_clip_heading", "متن کپی‌شده:"),
+    ("d_clip_empty", "چیزی برای افزودن نیست: کلیپ‌بورد متن ندارد."),
+    ("d_clip_cut", "متن طولانی: {n} نویسه آخر کنار گذاشته شد."),
+    ("d_clip_hidden", "{n} بخش شبیه رمز پنهان شد."),
+];
+
+const PC_FR: Table = &[
+    ("d_clip_chip", "Questionner ma copie"),
+    ("d_clip_heading", "Texte copié :"),
+    ("d_clip_empty", "Rien à ajouter : le presse-papiers ne contient pas de texte."),
+    ("d_clip_cut", "Texte long : les {n} derniers caractères ont été omis."),
+    ("d_clip_hidden", "{n} élément(s) ressemblant à un secret masqué(s)."),
+];
+
+const PC_HI: Table = &[
+    ("d_clip_chip", "कॉपी की गई चीज़ के बारे में पूछें"),
+    ("d_clip_heading", "कॉपी किया गया पाठ:"),
+    ("d_clip_empty", "जोड़ने को कुछ नहीं: क्लिपबोर्ड में पाठ नहीं है।"),
+    ("d_clip_cut", "लंबा पाठ: अंतिम {n} अक्षर छोड़ दिए गए।"),
+    ("d_clip_hidden", "{n} गोपनीय जैसे भाग छिपाए गए।"),
+];
+
+const PC_ID: Table = &[
+    ("d_clip_chip", "Tanya soal salinan saya"),
+    ("d_clip_heading", "Teks yang disalin:"),
+    ("d_clip_empty", "Tidak ada yang ditambahkan: papan klip tidak berisi teks."),
+    ("d_clip_cut", "Teks panjang: {n} karakter terakhir dilewati."),
+    ("d_clip_hidden", "{n} bagian yang mirip rahasia disembunyikan."),
+];
+
+const PC_IT: Table = &[
+    ("d_clip_chip", "Chiedi della copia"),
+    ("d_clip_heading", "Testo copiato:"),
+    ("d_clip_empty", "Niente da aggiungere: gli appunti non contengono testo."),
+    ("d_clip_cut", "Testo lungo: gli ultimi {n} caratteri sono stati omessi."),
+    ("d_clip_hidden", "{n} parte/i simili a segreti nascoste."),
+];
+
+const PC_JA: Table = &[
+    ("d_clip_chip", "コピーした内容について聞く"),
+    ("d_clip_heading", "コピーしたテキスト:"),
+    ("d_clip_empty", "追加するものがありません。クリップボードにテキストがありません。"),
+    ("d_clip_cut", "長いテキスト: 最後の {n} 文字を省きました。"),
+    ("d_clip_hidden", "機密に見える部分を {n} 件隠しました。"),
+];
+
+const PC_KO: Table = &[
+    ("d_clip_chip", "복사한 내용 물어보기"),
+    ("d_clip_heading", "복사한 텍스트:"),
+    ("d_clip_empty", "추가할 내용이 없습니다. 클립보드에 텍스트가 없습니다."),
+    ("d_clip_cut", "긴 텍스트: 마지막 {n}자는 제외했습니다."),
+    ("d_clip_hidden", "비밀로 보이는 부분 {n}개를 숨겼습니다."),
+];
+
+const PC_MS: Table = &[
+    ("d_clip_chip", "Tanya tentang salinan saya"),
+    ("d_clip_heading", "Teks yang disalin:"),
+    ("d_clip_empty", "Tiada apa untuk ditambah: papan keratan tiada teks."),
+    ("d_clip_cut", "Teks panjang: {n} aksara terakhir ditinggalkan."),
+    ("d_clip_hidden", "{n} bahagian yang menyerupai rahsia disembunyikan."),
+];
+
+const PC_NL: Table = &[
+    ("d_clip_chip", "Vraag over mijn kopie"),
+    ("d_clip_heading", "Gekopieerde tekst:"),
+    ("d_clip_empty", "Niets toe te voegen: het klembord bevat geen tekst."),
+    ("d_clip_cut", "Lange tekst: de laatste {n} tekens zijn weggelaten."),
+    ("d_clip_hidden", "{n} geheimachtige deel(en) verborgen."),
+];
+
+const PC_PL: Table = &[
+    ("d_clip_chip", "Zapytaj o skopiowane"),
+    ("d_clip_heading", "Skopiowany tekst:"),
+    ("d_clip_empty", "Brak czego dodać: schowek nie zawiera tekstu."),
+    ("d_clip_cut", "Długi tekst: pominięto ostatnie {n} znaków."),
+    ("d_clip_hidden", "Ukryto fragmenty podobne do sekretów: {n}."),
+];
+
+const PC_PT: Table = &[
+    ("d_clip_chip", "Perguntar sobre a cópia"),
+    ("d_clip_heading", "Texto copiado:"),
+    ("d_clip_empty", "Nada a adicionar: a área de transferência não tem texto."),
+    ("d_clip_cut", "Texto longo: os últimos {n} caracteres foram omitidos."),
+    ("d_clip_hidden", "{n} parte(s) parecida(s) com segredos foram ocultadas."),
+];
+
+const PC_RU: Table = &[
+    ("d_clip_chip", "Спросить о скопированном"),
+    ("d_clip_heading", "Скопированный текст:"),
+    ("d_clip_empty", "Нечего добавить: в буфере нет текста."),
+    ("d_clip_cut", "Длинный текст: последние {n} симв. пропущены."),
+    ("d_clip_hidden", "Скрыто частей, похожих на секреты: {n}."),
+];
+
+const PC_SW: Table = &[
+    ("d_clip_chip", "Uliza kuhusu nilichonakili"),
+    ("d_clip_heading", "Maandishi yaliyonakiliwa:"),
+    ("d_clip_empty", "Hakuna cha kuongeza: ubao wa kunakili hauna maandishi."),
+    ("d_clip_cut", "Maandishi marefu: herufi {n} za mwisho ziliachwa."),
+    ("d_clip_hidden", "Sehemu {n} zinazofanana na siri zimefichwa."),
+];
+
+const PC_TR: Table = &[
+    ("d_clip_chip", "Kopyaladığım hakkında sor"),
+    ("d_clip_heading", "Kopyalanan metin:"),
+    ("d_clip_empty", "Eklenecek bir şey yok: panoda metin yok."),
+    ("d_clip_cut", "Uzun metin: son {n} karakter dışarıda bırakıldı."),
+    ("d_clip_hidden", "Gizli bilgiye benzeyen {n} bölüm gizlendi."),
+];
+
+const PC_UK: Table = &[
+    ("d_clip_chip", "Запитати про скопійоване"),
+    ("d_clip_heading", "Скопійований текст:"),
+    ("d_clip_empty", "Нічого додати: у буфері немає тексту."),
+    ("d_clip_cut", "Довгий текст: останні {n} символів пропущено."),
+    ("d_clip_hidden", "Приховано частин, схожих на секрети: {n}."),
+];
+
+const PC_UR: Table = &[
+    ("d_clip_chip", "کاپی کی گئی چیز کے بارے میں پوچھیں"),
+    ("d_clip_heading", "کاپی شدہ متن:"),
+    ("d_clip_empty", "شامل کرنے کو کچھ نہیں: کلپ بورڈ میں متن نہیں ہے۔"),
+    ("d_clip_cut", "لمبا متن: آخری {n} حروف چھوڑ دیے گئے۔"),
+    ("d_clip_hidden", "رازوں جیسے {n} حصے چھپا دیے گئے۔"),
+];
+
+const PC_VI: Table = &[
+    ("d_clip_chip", "Hỏi về nội dung đã sao chép"),
+    ("d_clip_heading", "Văn bản đã sao chép:"),
+    ("d_clip_empty", "Không có gì để thêm: bộ nhớ tạm không có văn bản."),
+    ("d_clip_cut", "Văn bản dài: {n} ký tự cuối đã bị bỏ qua."),
+    ("d_clip_hidden", "Đã ẩn {n} phần giống bí mật."),
+];
+
+const PC_ZH: Table = &[
+    ("d_clip_chip", "询问我复制的内容"),
+    ("d_clip_heading", "复制的文本："),
+    ("d_clip_empty", "没有可添加的内容：剪贴板中没有文本。"),
+    ("d_clip_cut", "文本过长：最后 {n} 个字符已省略。"),
+    ("d_clip_hidden", "已隐藏 {n} 处疑似机密的内容。"),
+];
+
+const PC_TABLES: &[(&str, Table)] = &[
+    ("ar", PC_AR),
+    ("bn", PC_BN),
+    ("de", PC_DE),
+    ("el", PC_EL),
+    ("en", PC_EN),
+    ("es", PC_ES),
+    ("fa", PC_FA),
+    ("fr", PC_FR),
+    ("hi", PC_HI),
+    ("id", PC_ID),
+    ("it", PC_IT),
+    ("ja", PC_JA),
+    ("ko", PC_KO),
+    ("ms", PC_MS),
+    ("nl", PC_NL),
+    ("pl", PC_PL),
+    ("pt", PC_PT),
+    ("ru", PC_RU),
+    ("sw", PC_SW),
+    ("tr", PC_TR),
+    ("uk", PC_UK),
+    ("ur", PC_UR),
+    ("vi", PC_VI),
+    ("zh", PC_ZH),
+];
+
 const CL_TABLES: &[(&str, Table)] = &[
     ("ar", CL_AR),
     ("bn", CL_BN),
@@ -6031,6 +6250,7 @@ pub fn get(lang: &str, key: &str) -> Option<&'static str> {
         .or_else(|| look(ST_TABLES))
         .or_else(|| look(CU_TABLES))
         .or_else(|| look(EX_TABLES))
+        .or_else(|| look(PC_TABLES))
 }
 
 /// Every key this module is expected to cover.
@@ -6064,6 +6284,11 @@ pub const KEYS: &[&str] = &[
     "d_tasks_need_model",
     "d_currency_label",
     "d_currency_auto",
+    "d_clip_chip",
+    "d_clip_heading",
+    "d_clip_empty",
+    "d_clip_cut",
+    "d_clip_hidden",
     "d_store_until",
     "d_store_expired",
     "d_store_code_expired",
