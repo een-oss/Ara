@@ -375,9 +375,21 @@ export component App inherits Window {
                         width: 80px;
                         clicked => { stop-reading(); }
                     }
+                    if voice-is-recording : Rectangle {
+                        width: 12px;
+                        background: transparent;
+                        Rectangle {
+                            width: 12px;
+                            height: 12px;
+                            border-radius: 6px;
+                            background: C.error;
+                            y: (parent.height - 12px) / 2;
+                        }
+                    }
                     Btn {
                         label: voice-is-recording ? Tr.voice-recording : Tr.voice-speak;
-                        width: voice-is-recording ? 200px : 90px;
+                        primary: voice-is-recording;
+                        width: voice-is-recording ? 150px : 90px;
                         clicked => { voice-tap(); }
                     }
                     Rectangle {

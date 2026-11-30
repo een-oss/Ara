@@ -55,6 +55,15 @@ fn voice_input_ready() -> bool {
     cfg!(all(feature = "voice-input", windows)) && ara_voice::input::engine_available()
 }
 
+/// Whether a speech pack is installed. Without one the engine has no model, so
+/// the record button says so instead of opening the microphone for nothing.
+fn voice_pack_installed() -> bool {
+    let path = voice_store().model_path(ara_voice::packs::recommended().id);
+    std::fs::metadata(path)
+        .map(|m| m.is_file() && m.len() > 0)
+        .unwrap_or(false)
+}
+
 #[derive(Clone)]
 struct Msg {
     role: String,
@@ -498,11 +507,12 @@ fn stop_and_transcribe(app: &App) {
     let pack_path = voice_store().model_path(ara_voice::packs::recommended().id);
     let weak = app.as_weak();
     let existing = app.get_input_text().to_string();
+    let language = voice_input::engine_language(&i18n::current());
     std::thread::spawn(move || {
         let heard = ara_voice::input::wav_from_mono_16k(&samples)
             .and_then(|wav| {
                 let engine = ara_voice::engine::WhisperTranscriber::load(&pack_path)?;
-                ara_voice::input::Transcriber::transcribe(&engine, &wav, "auto")
+                ara_voice::input::Transcriber::transcribe(&engine, &wav, &language)
             })
             .unwrap_or_default();
         let text = ara_voice::input::insert_transcript(&existing, &heard);
@@ -1877,11 +1887,16 @@ fn run() -> AraResult<()> {
         } else {
             voice_input::State::Idle
         };
-        let (next, action) = voice_input::on_tap(state, voice_input_ready());
+        let (next, action) =
+            voice_input::on_tap(state, voice_input_ready(), voice_pack_installed());
         app.set_voice_is_recording(next == voice_input::State::Recording);
         match action {
-            voice_input::Action::Unavailable => {
-                app.set_status(i18n::tr("d_voice_input_missing").into());
+            voice_input::Action::Unavailable(missing) => {
+                let key = match missing {
+                    voice_input::Missing::Engine => "d_voice_input_missing",
+                    voice_input::Missing::Pack => "d_voice_pack_missing",
+                };
+                app.set_status(i18n::tr(key).into());
                 app.set_failed_status(false);
             }
             voice_input::Action::StartRecording => start_recording(&app),
