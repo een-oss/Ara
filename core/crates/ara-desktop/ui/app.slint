@@ -165,7 +165,7 @@ component NavBtn inherits Rectangle {
     in property <bool> selected: false;
     in property <bool> enabled: true;
     callback clicked();
-    height: 38px;
+    height: 34px;
     border-radius: 10px;
     background: selected ? C.container : ta.has-hover ? C.variant : transparent;
     opacity: enabled ? 1.0 : 0.5;
@@ -1040,10 +1040,13 @@ export component App inherits Window {
                 ScrollView {
                     min-height: 60px;
                     VerticalLayout {
-                        spacing: 4px;
+                        spacing: 2px;
                         alignment: start;
+                        // Room on the scrollbar side so it never sits on the text.
+                        padding-right: Tr.rtl ? 0px : 10px;
+                        padding-left: Tr.rtl ? 10px : 0px;
                         VerticalLayout {
-                            spacing: 2px;
+                            spacing: 0px;
                             NavBtn { label: Tr.tab-chat; selected: page == 0; clicked => { page = 0; } }
                             NavBtn { label: Tr.tab-security; selected: page == 1; clicked => { page = 1; } }
                             NavBtn { label: Tr.tab-settings; selected: page == 2; clicked => { page = 2; } }
@@ -1053,7 +1056,7 @@ export component App inherits Window {
                             NavBtn { label: Tr.term-title; selected: page == 6; clicked => { page = 6; } }
                         }
                         for c[i] in chats : Rectangle {
-                            height: 38px;
+                            height: 34px;
                             border-radius: 10px;
                             background: c.selected ? C.container : transparent;
                             Text {
