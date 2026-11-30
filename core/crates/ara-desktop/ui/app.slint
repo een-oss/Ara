@@ -1,6 +1,6 @@
 import "./fonts/NotoKufiArabic-Regular.ttf";
 import "./fonts/NotoKufiArabic-Bold.ttf";
-import { ScrollView, ComboBox } from "std-widgets.slint";
+import { ScrollView, ComboBox, CheckBox, LineEdit } from "std-widgets.slint";
 
 // Palette: android/app/.../Theme.kt (light scheme).
 global C {
@@ -34,6 +34,28 @@ export global Tr {
     in property <string> consent-accept;
     in property <string> consent-cancel;
     in property <string> language-title;
+    in property <string> tab-chat;
+    in property <string> tab-security;
+    in property <string> tab-settings;
+    in property <string> security-title;
+    in property <string> security-note;
+    in property <string> run-scan;
+    in property <string> strict-title;
+    in property <string> strict-note;
+    in property <string> backup-title;
+    in property <string> backup-note;
+    in property <string> backup-path;
+    in property <string> export-data;
+    in property <string> import-data;
+    in property <string> delete-data;
+    in property <string> wipe-title;
+    in property <string> wipe-body;
+    in property <string> wipe-cancel;
+    in property <string> wipe-accept;
+    in property <string> privacy-title;
+    in property <string> privacy-note;
+    in property <string> restore-confirm;
+
 }
 
 export struct ChatItem { title: string, selected: bool }
@@ -82,6 +104,16 @@ export component App inherits Window {
     in property <[string]> lang-names;
     in-out property <int> lang-index: 0;
     callback lang-changed(int);
+    in-out property <int> page: 0;
+    in property <bool> strict-offline;
+    in property <string> security-report;
+    in property <string> settings-status;
+    in property <string> privacy-log;
+    in-out property <bool> show-wipe: false;
+    callback strict-changed(bool);
+    callback scan();
+    callback backup(bool, string, string);
+    callback wipe();
 
     callback send(string);
     callback new-chat();
@@ -93,7 +125,7 @@ export component App inherits Window {
 
     Rectangle {
         // Sidebar on the right for right-to-left languages, on the left otherwise.
-        VerticalLayout {
+        if page == 0 : VerticalLayout {
             x: Tr.rtl ? 0px : 271px;
             width: parent.width - 271px;
             height: parent.height;
@@ -188,6 +220,38 @@ export component App inherits Window {
                 }
             }
         }
+        if page != 0 : ScrollView {
+            x: Tr.rtl ? 0px : 271px;
+            width: parent.width - 271px;
+            height: parent.height;
+            VerticalLayout {
+                padding: 28px; spacing: 16px; alignment: start;
+                if page == 1 : Text { text: Tr.security-title; font-size: 26px; font-weight: 700; color: C.text; horizontal-alignment: Tr.align; }
+                if page == 1 : Text { text: Tr.security-note; wrap: word-wrap; color: C.muted; horizontal-alignment: Tr.align; }
+                if page == 1 : Btn { label: Tr.run-scan; primary: true; enabled: !busy; clicked => { scan(); } }
+                if page == 1 : Text { text: security-report; wrap: word-wrap; color: C.text; horizontal-alignment: Tr.align; }
+                if page == 1 : Text { text: Tr.privacy-title; font-size: 20px; color: C.primary; }
+                if page == 1 : Text { text: Tr.privacy-note; wrap: word-wrap; color: C.muted; }
+                if page == 1 : Text { text: privacy-log; wrap: word-wrap; color: C.text; }
+                if page == 2 : Text { text: Tr.tab-settings; font-size: 26px; font-weight: 700; color: C.text; horizontal-alignment: Tr.align; }
+                if page == 2 : Text { text: Tr.language-title; color: C.text; }
+                if page == 2 : ComboBox { model: lang-names; current-index <=> lang-index; selected => { lang-changed(lang-index); } }
+                if page == 2 : CheckBox { text: Tr.strict-title; checked: strict-offline; enabled: !busy; toggled => { strict-changed(self.checked); } }
+                if page == 2 : Text { text: Tr.strict-note; wrap: word-wrap; color: C.muted; }
+                if page == 2 : Text { text: Tr.backup-title; font-size: 20px; color: C.primary; }
+                if page == 2 : Text { text: Tr.backup-note; wrap: word-wrap; color: C.muted; }
+                archive := LineEdit { visible: page == 2; placeholder-text: Tr.backup-path; }
+                pass := LineEdit { visible: page == 2; placeholder-text: Tr.backup-title; input-type: password; }
+                confirm-restore := CheckBox { visible: page == 2; text: Tr.restore-confirm; }
+                if page == 2 : HorizontalLayout {
+                    spacing: 12px;
+                    Btn { label: Tr.export-data; enabled: !busy; clicked => { backup(false, archive.text, pass.text); pass.text = ""; } }
+                    Btn { label: Tr.import-data; enabled: !busy && confirm-restore.checked; clicked => { backup(true, archive.text, pass.text); pass.text = ""; } }
+                }
+                if page == 2 : Text { text: settings-status; wrap: word-wrap; color: C.text; }
+                if page == 2 : Btn { label: Tr.delete-data; enabled: !busy; clicked => { show-wipe = true; } }
+            }
+        }
         Rectangle { x: Tr.rtl ? parent.width - 271px : 270px; width: 1px; height: parent.height; background: C.line; }
         Rectangle {
             x: Tr.rtl ? parent.width - 270px : 0px;
@@ -209,7 +273,13 @@ export component App inherits Window {
                     }
                     Image { source: @image-url("logo.png"); width: 40px; height: 40px; image-fit: contain; }
                 }
-                Btn { label: "+ " + Tr.new-chat; primary: true; clicked => { new-chat(); } }
+                VerticalLayout {
+                    spacing: 4px;
+                    Btn { label: Tr.tab-chat; clicked => { page = 0; } }
+                    Btn { label: Tr.tab-security; clicked => { page = 1; } }
+                    Btn { label: Tr.tab-settings; clicked => { page = 2; } }
+                }
+                Btn { label: "+ " + Tr.new-chat; primary: true; enabled: !busy; clicked => { new-chat(); } }
                 ComboBox {
                     model: model-names;
                     current-index <=> model-index;
@@ -249,12 +319,7 @@ export component App inherits Window {
                         }
                     }
                 }
-                ComboBox {
-                    model: lang-names;
-                    current-index <=> lang-index;
-                    selected => { lang-changed(lang-index); }
-                }
-                Btn { label: Tr.delete-chat; clicked => { delete-chat(); } }
+                Btn { label: Tr.delete-chat; enabled: !busy; clicked => { delete-chat(); } }
                 Text {
                     text: Tr.encrypted;
                     color: C.muted;
@@ -265,6 +330,23 @@ export component App inherits Window {
         }
     }
 
+    if show-wipe : Rectangle {
+        background: #00000066;
+        TouchArea { }
+        Rectangle {
+            width: min(520px, parent.width - 40px); height: 280px; background: C.bg; border-radius: 20px;
+            VerticalLayout {
+                padding: 24px; spacing: 16px;
+                Text { text: Tr.wipe-title; color: C.text; font-size: 22px; }
+                Text { text: Tr.wipe-body; color: C.muted; wrap: word-wrap; }
+                HorizontalLayout {
+                    spacing: 10px;
+                    Btn { label: Tr.wipe-cancel; clicked => { show-wipe = false; } }
+                    Btn { label: Tr.wipe-accept; primary: true; clicked => { show-wipe = false; wipe(); } }
+                }
+            }
+        }
+    }
     if show-consent : Rectangle {
         background: #00000066;
         TouchArea { }

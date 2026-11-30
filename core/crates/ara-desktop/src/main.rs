@@ -8,12 +8,14 @@
 
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
+mod backup;
 mod consent;
 mod engine;
 mod history;
 mod i18n;
 mod keystore;
 mod locale_files;
+mod security;
 mod ui_text;
 use ui_text::apply_language;
 
@@ -122,10 +124,42 @@ fn read_lang_pref() -> String {
         .unwrap_or_else(|| "system".into())
 }
 
-fn write_lang_pref(pref: &str) {
-    let d = data_dir();
-    let _ = std::fs::create_dir_all(&d);
-    let _ = std::fs::write(d.join("settings.json"), json!({"lang": pref}).to_string());
+fn read_settings() -> Value {
+    std::fs::read_to_string(data_dir().join("settings.json"))
+        .ok()
+        .and_then(|s| serde_json::from_str(&s).ok())
+        .filter(Value::is_object)
+        .unwrap_or_else(|| json!({}))
+}
+fn write_setting(key: &str, value: Value) -> AraResult<()> {
+    let mut settings = read_settings();
+    settings[key] = value;
+    let path = data_dir().join("settings.json");
+    std::fs::write(path.with_extension("tmp"), settings.to_string())?;
+    std::fs::rename(path.with_extension("tmp"), path)?;
+    Ok(())
+}
+fn audit(event: &str) {
+    use std::io::Write;
+    let path = data_dir().join("privacy.log");
+    if std::fs::metadata(&path).is_ok_and(|m| m.len() > 128 * 1024) {
+        let _ = std::fs::remove_file(&path);
+    }
+    if let Ok(mut f) = std::fs::OpenOptions::new()
+        .append(true)
+        .create(true)
+        .open(path)
+    {
+        let seconds = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_secs();
+        let _ = writeln!(f, "{seconds} {event}");
+    }
+}
+fn privacy_text() -> String {
+    std::fs::read_to_string(data_dir().join("privacy.log"))
+        .unwrap_or_else(|_| i18n::tr("privacy_log_empty"))
 }
 
 fn refresh(app: &App, model_index: Option<usize>) {
@@ -211,6 +245,18 @@ fn start_send(app: &App, text: String) {
     let Some(model) = selected_model(app) else {
         return;
     };
+    if with(|st| st.busy) {
+        return;
+    }
+    if model.cloud && read_settings()["strict_offline"].as_bool().unwrap_or(false) {
+        audit("cloud_chat_blocked_offline");
+        with(|st| {
+            st.status = i18n::tr("d_strict");
+            st.status_failed = true;
+        });
+        refresh(app, None);
+        return;
+    }
     let text = match with(|st| st.gate.request(text, model.cloud)) {
         Decision::Send(t) => t,
         Decision::AskConsent => {
@@ -219,6 +265,11 @@ fn start_send(app: &App, text: String) {
             return;
         }
     };
+    audit(if model.cloud {
+        "cloud_chat_started"
+    } else {
+        "local_chat_started"
+    });
     let (engine, history_msgs) = with(|st| {
         if st.cur.is_none() {
             st.chats.insert(
@@ -306,6 +357,7 @@ fn run() -> AraResult<()> {
     std::fs::create_dir_all(&dir)?;
     let key = keystore::load_or_create(&dir)?;
     let engine = Arc::new(Engine::open(&dir)?);
+    engine.set_strict_offline(read_settings()["strict_offline"].as_bool().unwrap_or(false));
     let history = history::History::new(&dir, key);
     let chats = load_chats(&history.load());
     let cur = if chats.is_empty() { None } else { Some(0) };
@@ -337,15 +389,202 @@ fn run() -> AraResult<()> {
         with(|st| st.engine.cloud_is_local()),
     );
     refresh(&app, Some(first));
+    app.set_strict_offline(read_settings()["strict_offline"].as_bool().unwrap_or(false));
+    app.set_privacy_log(privacy_text().into());
+
+    let w = app.as_weak();
+    app.on_strict_changed(move |enabled| {
+        let Some(app) = w.upgrade() else { return };
+        if with(|st| st.busy) {
+            return;
+        }
+        match write_setting("strict_offline", json!(enabled)) {
+            Ok(()) => {
+                with(|st| {
+                    st.engine.set_strict_offline(enabled);
+                    st.gate = ConsentGate::default();
+                });
+                app.set_strict_offline(enabled);
+                audit(if enabled {
+                    "strict_offline_enabled"
+                } else {
+                    "strict_offline_disabled"
+                });
+                app.set_privacy_log(privacy_text().into());
+            }
+            Err(e) => app.set_settings_status(friendly_error(&e).into()),
+        }
+    });
+    app.on_scan(move || {
+        if with(|st| st.busy) {
+            return;
+        }
+        with(|st| st.busy = true);
+        ui(|app| refresh(app, None));
+        let ar = i18n::tr("tab_chat") == i18n::tr_in("ar", "tab_chat");
+        std::thread::spawn(move || {
+            let report = security::scan(&data_dir(), ar).unwrap_or_else(|e| friendly_error(&e));
+            audit("security_scan_completed");
+            ui(move |app| {
+                with(|st| st.busy = false);
+                app.set_security_report(report.into());
+                app.set_privacy_log(privacy_text().into());
+                refresh(app, None);
+            });
+        });
+    });
+    app.on_backup(move |restore, path, pass| {
+        if with(|st| st.busy) {
+            return;
+        }
+        let path = PathBuf::from(path.as_str());
+        if !path.is_absolute() {
+            ui(|app| app.set_settings_status("Use an absolute backup path".into()));
+            return;
+        }
+        // Never write an archive over one of ARA's live files.
+        let home = std::fs::canonicalize(data_dir()).unwrap_or_else(|_| data_dir());
+        let parent = path.parent().and_then(|p| std::fs::canonicalize(p).ok());
+        if parent.as_ref().is_none_or(|p| p.starts_with(&home)) {
+            ui(|app| {
+                app.set_settings_status(
+                    "Choose an existing folder outside ARA's data directory".into(),
+                )
+            });
+            return;
+        }
+        with(|st| {
+            save(st);
+            st.busy = true;
+        });
+        ui(|app| refresh(app, None));
+        let chats = with(|st| st.history.load());
+        let settings = read_settings().to_string();
+        std::thread::spawn(move || {
+            let result = if restore {
+                backup::restore(&path, &pass).map(Some)
+            } else {
+                backup::export(&path, &pass, &chats, &settings).map(|_| None)
+            };
+            ui(move |app| {
+                with(|st| st.busy = false);
+                match result {
+                    Err(e) => app.set_settings_status(friendly_error(&e).into()),
+                    Ok(restored) => {
+                        if let Some((chats, settings)) = restored {
+                            let saved = with(|st| st.history.save(&chats));
+                            if let Err(e) = saved {
+                                app.set_settings_status(friendly_error(&e).into());
+                                refresh(app, None);
+                                return;
+                            }
+                            with(|st| {
+                                st.chats = load_chats(&chats);
+                                st.cur = if st.chats.is_empty() { None } else { Some(0) };
+                                st.gate = ConsentGate::default();
+                            });
+                            let mut settings: Value =
+                                serde_json::from_str(&settings).unwrap_or_else(|_| json!({}));
+                            if !settings.is_object() {
+                                settings = json!({});
+                            }
+                            // A backup cannot silently relax the current offline protection.
+                            let offline = app.get_strict_offline()
+                                || settings["strict_offline"].as_bool().unwrap_or(false);
+                            settings["strict_offline"] = json!(offline);
+                            let persist = std::fs::write(
+                                data_dir().join("settings.json"),
+                                settings.to_string(),
+                            );
+                            with(|st| st.engine.set_strict_offline(offline));
+                            app.set_strict_offline(offline);
+                            apply_language(
+                                app,
+                                &read_lang_pref(),
+                                with(|st| st.engine.cloud_is_local()),
+                            );
+                            if let Err(e) = persist {
+                                app.set_settings_status(
+                                    format!("Chats restored, settings write failed: {e}").into(),
+                                );
+                            } else {
+                                app.set_settings_status(i18n::tr("import_done_restart").into());
+                            }
+                            audit("backup_restored");
+                        } else {
+                            audit("backup_exported");
+                            app.set_settings_status(i18n::tr("export_done").into());
+                        }
+                        app.set_privacy_log(privacy_text().into());
+                    }
+                }
+                refresh(app, None);
+            });
+        });
+    });
+    let w = app.as_weak();
+    app.on_wipe(move || {
+        let Some(app) = w.upgrade() else { return };
+        if with(|st| st.busy) {
+            return;
+        }
+        let result = (|| -> AraResult<()> {
+            for name in [
+                "chats.enc",
+                "chat.key",
+                "install_id",
+                "settings.json",
+                "privacy.log",
+                "integrity-baseline.json",
+            ] {
+                let path = data_dir().join(name);
+                if path.exists() {
+                    std::fs::remove_file(path)?;
+                }
+            }
+            let key = keystore::load_or_create(&data_dir())?;
+            let engine = Arc::new(Engine::open(&data_dir())?);
+            engine.set_strict_offline(true);
+            with(|st| {
+                st.engine = engine;
+                st.history = history::History::new(&data_dir(), key);
+                st.chats.clear();
+                st.cur = None;
+                st.gate = ConsentGate::default();
+                st.engine.set_strict_offline(true);
+            });
+            write_setting("strict_offline", json!(true))?;
+            Ok(())
+        })();
+        app.set_strict_offline(true);
+        app.set_settings_status(
+            match result {
+                Ok(()) => i18n::tr("wipe_done_restart"),
+                Err(e) => friendly_error(&e),
+            }
+            .into(),
+        );
+        app.set_privacy_log(privacy_text().into());
+        app.set_security_report("".into());
+        refresh(&app, None);
+    });
 
     let w = app.as_weak();
     app.on_lang_changed(move |i| {
+        if i as usize > i18n::LANGS.len() {
+            return;
+        }
         let pref = if i <= 0 {
             "system".to_string()
         } else {
             i18n::LANGS[(i - 1) as usize].0.to_string()
         };
-        write_lang_pref(&pref);
+        if let Err(e) = write_setting("lang", json!(pref)) {
+            if let Some(app) = w.upgrade() {
+                app.set_settings_status(friendly_error(&e).into());
+            }
+            return;
+        }
         if let Some(app) = w.upgrade() {
             apply_language(&app, &pref, with(|st| st.engine.cloud_is_local()));
             refresh(&app, None);
@@ -360,6 +599,9 @@ fn run() -> AraResult<()> {
     });
     let w = app.as_weak();
     app.on_new_chat(move || {
+        if with(|st| st.busy) {
+            return;
+        }
         with(|st| {
             st.gate.abandon();
             st.cur = None;
@@ -377,6 +619,9 @@ fn run() -> AraResult<()> {
     });
     let w = app.as_weak();
     app.on_delete_chat(move || {
+        if with(|st| st.busy) {
+            return;
+        }
         with(|st| {
             if let Some(i) = st.cur {
                 st.chats.remove(i);

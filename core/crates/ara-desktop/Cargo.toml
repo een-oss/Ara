@@ -20,6 +20,7 @@ llama = ["ara-inference/llama"]
 ara-core-api.workspace = true
 ara-model-registry.workspace = true
 ara-model-manager = { path = "../ara-model-manager" }
+ara-sentinel = { path = "../ara-sentinel" }
 ara-crypto = { path = "../ara-crypto" }
 ara-cloud = { path = "../ara-cloud" }
 ara-inference = { path = "../ara-inference", default-features = false }
@@ -31,7 +32,8 @@ slint = { version = "1", default-features = false, features = ["std", "compat-1-
 slint-build = "1"
 
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_Security_Cryptography", "Win32_Globalization"] }
+windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_Security_Cryptography", "Win32_Globalization", "Win32_System_Diagnostics_Debug"] }
 
 [dev-dependencies]
+tempfile = "3"
 png = "0.17"

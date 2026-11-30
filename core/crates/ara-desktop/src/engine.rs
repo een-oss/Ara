@@ -5,7 +5,10 @@ use ara_inference::{ChatMessage, GenerationParams, Role};
 use ara_model_manager::{InstallState, ModelStore, StoragePolicy};
 use ara_model_registry::ModelRegistry;
 use std::path::Path;
-use std::sync::{Arc, Mutex};
+use std::sync::{
+    atomic::{AtomicBool, Ordering},
+    Arc, Mutex,
+};
 
 const CATALOG: &str = include_str!("../../../catalog/models.json");
 
@@ -29,6 +32,7 @@ pub struct Engine {
     cloud_url: String,
     install_id: String,
     busy: Mutex<()>,
+    strict_offline: AtomicBool,
 }
 
 impl Engine {
@@ -39,12 +43,17 @@ impl Engine {
             cloud_url: std::env::var("ARA_CLOUD_URL").unwrap_or_else(|_| CLOUD_URL.to_string()),
             install_id: install_id(dir)?,
             busy: Mutex::new(()),
+            strict_offline: AtomicBool::new(false),
         })
     }
 
     /// True when ARA Cloud points at a server on this PC (http://127.0.0.1).
     pub fn cloud_is_local(&self) -> bool {
-        self.cloud_url.starts_with("http://")
+        ara_cloud::validate_loopback_url(&self.cloud_url).is_ok()
+    }
+
+    pub fn set_strict_offline(&self, enabled: bool) {
+        self.strict_offline.store(enabled, Ordering::SeqCst);
     }
 
     pub fn models(&self) -> Vec<ModelInfo> {
@@ -103,6 +112,9 @@ impl Engine {
         cloud_consent: bool,
         on_text: &mut dyn FnMut(&str),
     ) -> AraResult<()> {
+        if id == CLOUD_ID && self.strict_offline.load(Ordering::SeqCst) {
+            return Err(AraError::Unsupported("strict offline".into()));
+        }
         // Defense in depth: even if the UI is wrong, no online request is
         // built or sent without consent.
         if id == CLOUD_ID && !cloud_consent {
@@ -256,6 +268,15 @@ mod tests {
         ));
         std::fs::create_dir_all(&dir).unwrap();
         (Engine::open(&dir).unwrap(), dir)
+    }
+
+    #[test]
+    fn strict_offline_blocks_even_with_consent() {
+        let (e, dir) = engine();
+        e.set_strict_offline(true);
+        let r = e.chat(CLOUD_ID, &[], true, &mut |_| panic!("must not generate"));
+        assert!(r.unwrap_err().to_string().contains("strict offline"));
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]

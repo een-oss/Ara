@@ -121,6 +121,55 @@ fn tables() -> &'static HashMap<&'static str, Table> {
 fn desktop(lang: &str, key: &str) -> Option<&'static str> {
     let ar = lang == "ar";
     Some(match key {
+        "d_security_note" => {
+            if ar {
+                "فحص محدود لملفات النماذج ونسخة التطبيق وتصحيح الأخطاء ومنافذ هذا التطبيق على ويندوز. لا يفحص الجهاز كله ولا يضمن الأمان."
+            } else {
+                "Limited checks of model files, build/debugger posture and this app's TCP listeners on Windows. Not a whole-device scan or a security guarantee."
+            }
+        }
+        "d_strict_note" => {
+            if ar {
+                "يمنع محادثات ARA Cloud قبل فتح الاتصال. تنزيل النماذج الذي تبدأه بنفسك ما زال يعمل."
+            } else {
+                "Blocks ARA Cloud chat before opening a connection. Model downloads you start yourself still work."
+            }
+        }
+        "d_backup_note" => {
+            if ar {
+                "نسخة محمولة مشفرة للمحادثات والإعدادات فقط. لا تشمل النماذج أو مفتاح ويندوز. اختر عبارة مرور من 12 حرفًا على الأقل؛ لا يمكن استعادتها. الاستعادة تستبدل المحادثات والإعدادات الحالية."
+            } else {
+                "Portable passphrase-encrypted backup of chats and settings only. Models and the Windows key are excluded. Use at least 12 characters; there is no passphrase recovery. Restore replaces current chats and settings."
+            }
+        }
+        "d_backup_path" => {
+            if ar {
+                "المسار الكامل لملف النسخة الاحتياطية (.arad)"
+            } else {
+                "Full path to the backup file (.arad)"
+            }
+        }
+        "d_wipe_body" => {
+            if ar {
+                "حذف محادثات هذا التطبيق وإعداداته وسجل الخصوصية وخط أساس الفحص من الكمبيوتر. تبقى النماذج وملفات النسخ الاحتياطية التي صدّرتها. لا يمكن التراجع."
+            } else {
+                "Deletes this app's chats, settings, privacy log and integrity baseline from this PC. Models and exported backup files are kept. This cannot be undone."
+            }
+        }
+        "d_privacy_note" => {
+            if ar {
+                "سجل أحداث محلي محدود: محادثة محلية أو سحابية، حظر وضع عدم الاتصال، والفحص والنسخ الاحتياطي. لا نصوص محادثات أو عناوين ملفات."
+            } else {
+                "Limited local event log: local/cloud chat, offline blocks, scans and backups. No message text or file paths."
+            }
+        }
+        "d_restore_confirm" => {
+            if ar {
+                "أوافق على استبدال المحادثات والإعدادات الحالية بهذه النسخة"
+            } else {
+                "I confirm replacing my current chats and settings with this backup"
+            }
+        }
         "d_title" => "ARA",
         "d_empty" => {
             if ar {
@@ -140,21 +189,21 @@ fn desktop(lang: &str, key: &str) -> Option<&'static str> {
             if ar {
                 "عند تشغيل ARA Cloud تخرج رسائل المحادثة من هذا الكمبيوتر عبر الإنترنت. تمر عبر وسيط ARA إلى مزوّدي ذكاء اصطناعي خارجيين. يُرسَل نص المحادثة فقط، وتُخفى الإيميلات وأرقام الهاتف والبطاقات والهويات قدر الإمكان، أما الأسماء والعناوين وباقي الكلام فلا تُخفى. وسياسات المزوّدين تختلف وقد تتغير، ولا نتحكم فيها. لا ترسل أسرارًا أو معلومات حساسة. يوجد حد يومي صغير لكل تثبيت."
             } else {
-                "When ARA Cloud is on, your chat messages leave this computer over the internet. They go through the ARA proxy (hosted on Cloudflare) to outside AI providers. Only the chat text is sent. Emails, phone numbers, card numbers and ID numbers are masked as far as possible, but names, addresses and the rest of the text are not. Provider policies differ and can change, and we do not control them. Do not send secrets or sensitive information. There is a small daily limit per install."
+                "When ARA Cloud is on, your chat messages leave this computer over the internet. They go through your configured ARA proxy to outside AI providers. Only the chat text is sent. Emails, phone numbers, card numbers and ID numbers are masked as far as possible, but names, addresses and the rest of the text are not. Provider policies differ and can change, and we do not control them. Do not send secrets or sensitive information. There is a small daily limit per install."
             }
         }
         "d_consent_body_local" => {
             if ar {
-                "عند تشغيل ARA Cloud تذهب رسائل المحادثة إلى خادم ARA المثبّت على هذا الكمبيوتر نفسه (127.0.0.1). ثم يرسلها هذا الخادم عبر الإنترنت إلى مزوّدي الذكاء الاصطناعي الذين ضُبط عليهم، لذلك تخرج الرسائل من جهازك في النهاية. يُرسَل نص المحادثة فقط، وتُخفى الإيميلات وأرقام الهاتف والبطاقات والهويات قدر الإمكان، أما الأسماء والعناوين وباقي الكلام فلا تُخفى. وسياسات المزوّدين تختلف وقد تتغير، ولا نتحكم فيها. لا ترسل أسرارًا أو معلومات حساسة."
+                "عند تشغيل ARA Cloud تذهب رسائل المحادثة إلى خادم ARA المثبّت على هذا الكمبيوتر نفسه (loopback). قد يرسلها هذا الخادم عبر الإنترنت إلى مزوّدي الذكاء الاصطناعي الذين ضُبط عليهم. تشغيل الوسيط محليًا لا يجعل معالجة المزوّد محلية. يُرسَل نص المحادثة فقط، وتُخفى الإيميلات وأرقام الهاتف والبطاقات والهويات قدر الإمكان، أما الأسماء والعناوين وباقي الكلام فلا تُخفى. وسياسات المزوّدين تختلف وقد تتغير، ولا نتحكم فيها. لا ترسل أسرارًا أو معلومات حساسة."
             } else {
-                "When ARA Cloud is on, your chat messages go to the ARA server running on this same computer (127.0.0.1). That server then sends them over the internet to the AI providers it is set up with, so the text still leaves your computer. Only the chat text is sent. Emails, phone numbers, card numbers and ID numbers are masked as far as possible, but names, addresses and the rest of the text are not. Provider policies differ and can change, and we do not control them. Do not send secrets or sensitive information."
+                "When ARA Cloud is on, your chat messages go to the ARA server running on this same computer (loopback). That server may forward them to its configured AI providers over the internet. Running the proxy locally does not make upstream AI processing local. Only the chat text is sent. Emails, phone numbers, card numbers and ID numbers are masked as far as possible, but names, addresses and the rest of the text are not. Provider policies differ and can change, and we do not control them. Do not send secrets or sensitive information."
             }
         }
         "d_online_banner_local" => {
             if ar {
                 "وضع أونلاين: النص يمر بخادم ARA على جهازك ثم يخرج إلى مزوّد خارجي. غير خاص."
             } else {
-                "Online mode: your text goes through the ARA server on this PC and then to an outside provider. Not private."
+                "Online mode: your text goes through the ARA server on this PC and may then go to an outside provider. Not guaranteed private."
             }
         }
         "d_encrypted" => {

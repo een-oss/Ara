@@ -236,11 +236,13 @@ dependencies = [
  "ara-inference",
  "ara-model-manager",
  "ara-model-registry",
+ "ara-sentinel",
  "png 0.17.16",
  "serde",
  "serde_json",
  "slint",
  "slint-build",
+ "tempfile",
  "windows-sys 0.59.0",
 ]
 

@@ -138,4 +138,13 @@ fn main() {
     }
     ui_text::apply_language(&app, "en", true);
     snap(&win, &format!("{out}/lang-en-local.png"));
+    app.set_show_consent(false);
+    for tag in ["en", "ar"] {
+        ui_text::apply_language(&app, tag, false);
+        app.set_page(2);
+        snap(&win, &format!("{out}/settings-{tag}.png"));
+        app.set_page(1);
+        app.set_security_report("Score: 88 / 100\nChecks run: model file integrity, build/debugger posture\nMedium: Debuggable build\ndebuggable=true\nLimited heuristic, not a security guarantee.".into());
+        snap(&win, &format!("{out}/security-{tag}.png"));
+    }
 }
