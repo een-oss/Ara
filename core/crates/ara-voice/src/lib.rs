@@ -15,6 +15,15 @@
 pub mod input;
 pub mod packs;
 
+/// Speech input through whisper.cpp. Off unless the `whisper` feature is on,
+/// and the shipped build keeps it off until CI has compiled it.
+#[cfg(feature = "whisper")]
+pub mod engine;
+
+/// The microphone. Windows only: the capture backend is WASAPI through cpal.
+#[cfg(all(windows, feature = "whisper"))]
+pub mod capture;
+
 use ara_core_api::{AraError, AraResult};
 
 #[cfg(windows)]

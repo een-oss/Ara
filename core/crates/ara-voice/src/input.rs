@@ -6,7 +6,7 @@
 //! that a transcript lands in the chat input for review and is never sent by
 //! itself, and the tidying applied to what the engine returns.
 
-use ara_core_api::AraResult;
+use ara_core_api::{AraError, AraResult};
 
 /// Something that turns recorded audio into text.
 pub trait Transcriber: Send + Sync {
@@ -91,5 +91,113 @@ mod tests {
         let stub = StubTranscriber { text: "  what time is it ".into() };
         let heard = stub.transcribe(&[], "en").expect("stub always answers");
         assert_eq!(insert_transcript("", &heard), "what time is it");
+    }
+}
+
+/// Read a 16-bit PCM WAV into mono samples at 16 kHz.
+///
+/// The recorder produces this format, so anything else is refused rather than
+/// quietly mis-transcribed: the engine assumes 16 kHz mono, and feeding it a
+/// 44.1 kHz stereo file would produce nonsense.
+pub fn wav_to_mono_f32(wav: &[u8]) -> AraResult<Vec<f32>> {
+    if wav.len() < 44 || &wav[0..4] != b"RIFF" || &wav[8..12] != b"WAVE" {
+        return Err(AraError::InvalidInput("not a WAV file".into()));
+    }
+    let mut pos = 12usize;
+    let mut channels = 0u16;
+    let mut rate = 0u32;
+    let mut bits = 0u16;
+    let mut data: Option<&[u8]> = None;
+    while pos + 8 <= wav.len() {
+        let id = &wav[pos..pos + 4];
+        let size = u32::from_le_bytes([wav[pos + 4], wav[pos + 5], wav[pos + 6], wav[pos + 7]]) as usize;
+        let start = pos + 8;
+        let end = start.saturating_add(size).min(wav.len());
+        let body = &wav[start..end];
+        if id == b"fmt " && body.len() >= 16 {
+            channels = u16::from_le_bytes([body[2], body[3]]);
+            rate = u32::from_le_bytes([body[4], body[5], body[6], body[7]]);
+            bits = u16::from_le_bytes([body[14], body[15]]);
+        } else if id == b"data" {
+            data = Some(body);
+        }
+        pos = start + size + (size & 1);
+    }
+    let data = data.ok_or_else(|| AraError::InvalidInput("the WAV file has no audio".into()))?;
+    if channels == 0 {
+        return Err(AraError::InvalidInput("the WAV file has no channel count".into()));
+    }
+    if bits != 16 {
+        return Err(AraError::InvalidInput("the recording must be 16-bit".into()));
+    }
+    if rate != 16_000 {
+        return Err(AraError::InvalidInput("the recording must be 16 kHz".into()));
+    }
+    let frame = 2 * channels as usize;
+    let mut out = Vec::with_capacity(data.len() / frame);
+    for chunk in data.chunks_exact(frame) {
+        let mut sum = 0f32;
+        for c in 0..channels as usize {
+            let i = c * 2;
+            let sample = i16::from_le_bytes([chunk[i], chunk[i + 1]]);
+            sum += sample as f32 / 32_768.0;
+        }
+        out.push(sum / channels as f32);
+    }
+    Ok(out)
+}
+
+#[cfg(test)]
+mod wav_tests {
+    use super::*;
+
+    /// A minimal 16-bit PCM WAV around the given samples.
+    fn wav(rate: u32, channels: u16, samples: &[i16]) -> Vec<u8> {
+        let data_len = (samples.len() * 2) as u32;
+        let mut out = Vec::new();
+        out.extend_from_slice(b"RIFF");
+        out.extend_from_slice(&(36 + data_len).to_le_bytes());
+        out.extend_from_slice(b"WAVEfmt ");
+        out.extend_from_slice(&16u32.to_le_bytes());
+        out.extend_from_slice(&1u16.to_le_bytes());
+        out.extend_from_slice(&channels.to_le_bytes());
+        out.extend_from_slice(&rate.to_le_bytes());
+        out.extend_from_slice(&(rate * 2 * channels as u32).to_le_bytes());
+        out.extend_from_slice(&(2 * channels).to_le_bytes());
+        out.extend_from_slice(&16u16.to_le_bytes());
+        out.extend_from_slice(b"data");
+        out.extend_from_slice(&data_len.to_le_bytes());
+        for s in samples {
+            out.extend_from_slice(&s.to_le_bytes());
+        }
+        out
+    }
+
+    #[test]
+    fn mono_samples_come_back_as_floats() {
+        let pcm = wav_to_mono_f32(&wav(16_000, 1, &[0, 16_384, -16_384])).expect("readable");
+        assert_eq!(pcm.len(), 3);
+        assert!((pcm[0]).abs() < 1e-6);
+        assert!((pcm[1] - 0.5).abs() < 1e-3);
+        assert!((pcm[2] + 0.5).abs() < 1e-3);
+    }
+
+    #[test]
+    fn stereo_is_mixed_to_one_channel() {
+        let pcm = wav_to_mono_f32(&wav(16_000, 2, &[16_384, 0, 0, 16_384])).expect("readable");
+        assert_eq!(pcm.len(), 2);
+        assert!((pcm[0] - 0.25).abs() < 1e-3);
+        assert!((pcm[1] - 0.25).abs() < 1e-3);
+    }
+
+    #[test]
+    fn the_wrong_rate_is_refused() {
+        let err = wav_to_mono_f32(&wav(44_100, 1, &[0, 1, 2]));
+        assert!(matches!(err, Err(AraError::InvalidInput(_))));
+    }
+
+    #[test]
+    fn something_that_is_not_a_wav_is_refused() {
+        assert!(wav_to_mono_f32(b"hello").is_err());
     }
 }
