@@ -26,6 +26,9 @@ use std::sync::OnceLock;
 use std::time::Instant;
 
 const BATCH: u32 = 512;
+/// Prefill is split into small chunks so a cancellation is noticed between them.
+/// On a slow machine a full-batch prefill can run for tens of seconds.
+const PREFILL_CHUNK: u32 = 16;
 
 fn backend() -> AraResult<&'static LlamaBackend> {
     static BACKEND: OnceLock<Result<LlamaBackend, String>> = OnceLock::new();
@@ -225,10 +228,10 @@ fn generate(
 
     // Prefill the new tail in chunks so cancellation is honoured.
     let mut batch = LlamaBatch::new(BATCH as usize, 1);
-    for chunk_start in (keep..tokens.len()).step_by(BATCH as usize) {
+    for chunk_start in (keep..tokens.len()).step_by(PREFILL_CHUNK as usize) {
         cancel.check()?;
         batch.clear();
-        let end = (chunk_start + BATCH as usize).min(tokens.len());
+        let end = (chunk_start + PREFILL_CHUNK as usize).min(tokens.len());
         for (pos, t) in tokens.iter().enumerate().take(end).skip(chunk_start) {
             batch
                 .add(*t, pos as i32, &[0], pos + 1 == tokens.len())
@@ -240,6 +243,9 @@ fn generate(
         s.cached.extend_from_slice(&tokens[chunk_start..end]);
     }
     let prompt_eval_ms = started.elapsed().as_millis() as u64;
+    if std::env::var_os("ARA_LLAMA_TRACE").is_some() {
+        eprintln!("ara-llama: prompt {n_prompt} tokens prefill {prompt_eval_ms} ms");
+    }
 
     let mut sampler = sampler(model, params);
     let mut utf8 = Utf8Stream::new();
@@ -250,6 +256,7 @@ fn generate(
     let mut reason = StopReason::MaxTokens;
 
     while generated < params.max_tokens {
+        let token_started = Instant::now();
         if cancel.is_cancelled() {
             reason = StopReason::Cancelled;
             break;
@@ -285,6 +292,12 @@ fn generate(
             .map_err(|e| AraError::Internal(format!("decode: {e}")))?;
         s.cached.push(token);
         pos += 1;
+        if std::env::var_os("ARA_LLAMA_TRACE").is_some() && generated % 10 == 0 {
+            eprintln!(
+                "ara-llama: token {generated} took {} ms",
+                token_started.elapsed().as_millis()
+            );
+        }
     }
     if reason != StopReason::StopSequence {
         let tail = format!("{}{}", stop.push(&utf8.finish()).emit, stop.finish());

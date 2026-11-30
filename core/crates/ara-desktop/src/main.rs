@@ -777,12 +777,15 @@ fn run() -> AraResult<()> {
                             // failure part way through puts the old state back rather
                             // than leaving chats, tasks and settings from different days.
                             let home = data_dir();
-                            let guard = backup::Snapshot::take(&[
-                                home.join("chats.enc"),
-                                home.join("settings.json"),
-                                home.join("missions"),
-                                home.join("scheduler"),
-                            ]);
+                            let guard = backup::Snapshot::take(
+                                &[
+                                    home.join("chats.enc"),
+                                    home.join("settings.json"),
+                                    home.join("missions"),
+                                    home.join("scheduler"),
+                                ],
+                                &home.join("restore-recovery"),
+                            );
                             let mut guard = match guard {
                                 Ok(g) => g,
                                 Err(e) => {
@@ -831,7 +834,8 @@ fn run() -> AraResult<()> {
                                 let status = match undone {
                                     Ok(()) => format!("Restore failed, previous data kept: {why}"),
                                     Err(e) => format!(
-                                        "Restore failed and could not be undone: {why} / {e}"
+                                        "Restore failed and could not be undone ({why} / {e}). The previous data is still in {}",
+                                        home.join("restore-recovery").display()
                                     ),
                                 };
                                 app.set_settings_status(status.into());

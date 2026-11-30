@@ -48,10 +48,13 @@ enum Prior {
 /// chats, tasks and settings from different points in time.
 pub struct Snapshot {
     entries: Vec<(std::path::PathBuf, Prior)>,
+    /// On-disk copy of the same state, kept until the restore succeeds, so a
+    /// rollback that itself fails still leaves the previous data recoverable.
+    recovery: std::path::PathBuf,
 }
 
 impl Snapshot {
-    pub fn take(paths: &[std::path::PathBuf]) -> AraResult<Self> {
+    pub fn take(paths: &[std::path::PathBuf], recovery: &Path) -> AraResult<Self> {
         let mut entries = Vec::new();
         for path in paths {
             let prior = if path.is_dir() {
@@ -75,7 +78,42 @@ impl Snapshot {
             };
             entries.push((path.clone(), prior));
         }
-        Ok(Self { entries })
+        let guard = Self {
+            entries,
+            recovery: recovery.to_path_buf(),
+        };
+        guard.write_recovery()?;
+        Ok(guard)
+    }
+
+    /// Path the user can point at if a restore fails and cannot be undone.
+    pub fn recovery_dir(&self) -> &Path {
+        &self.recovery
+    }
+
+    fn write_recovery(&self) -> AraResult<()> {
+        if self.recovery.exists() {
+            std::fs::remove_dir_all(&self.recovery)?;
+        }
+        std::fs::create_dir_all(&self.recovery)?;
+        for (path, prior) in &self.entries {
+            let name = path
+                .file_name()
+                .map(|n| n.to_string_lossy().to_string())
+                .unwrap_or_else(|| "store".into());
+            match prior {
+                Prior::Missing => {}
+                Prior::File(bytes) => std::fs::write(self.recovery.join(&name), bytes)?,
+                Prior::Dir(files) => {
+                    let dir = self.recovery.join(&name);
+                    std::fs::create_dir_all(&dir)?;
+                    for (file, bytes) in files {
+                        std::fs::write(dir.join(file), bytes)?;
+                    }
+                }
+            }
+        }
+        Ok(())
     }
 
     pub fn rollback(self) -> AraResult<()> {
@@ -103,7 +141,10 @@ impl Snapshot {
         Ok(())
     }
 
-    pub fn keep(self) {}
+    /// The restore succeeded: drop the recovery copy.
+    pub fn keep(self) {
+        let _ = std::fs::remove_dir_all(&self.recovery);
+    }
 }
 
 pub fn restore(path: &Path, pass: &str) -> AraResult<(String, String, Option<String>)> {
@@ -183,7 +224,16 @@ mod tests {
         std::fs::write(&chats, b"old chats").unwrap();
         std::fs::write(&settings, b"{\"lang\":\"ar\"}").unwrap();
         std::fs::write(missions.join("m1.json"), b"old mission").unwrap();
-        let guard = Snapshot::take(&[chats.clone(), settings.clone(), missions.clone()]).unwrap();
+        let recovery = dir.path().join("recovery");
+        let guard = Snapshot::take(
+            &[chats.clone(), settings.clone(), missions.clone()],
+            &recovery,
+        )
+        .unwrap();
+        assert_eq!(
+            std::fs::read(recovery.join("chats.enc")).unwrap(),
+            b"old chats"
+        );
         // A restore that replaced two stores and added a third file.
         std::fs::write(&chats, b"new chats").unwrap();
         std::fs::write(missions.join("m1.json"), b"new mission").unwrap();
@@ -205,6 +255,28 @@ mod tests {
             b"old mission"
         );
     }
+
+    #[test]
+    fn recovery_copy_survives_a_failed_rollback() {
+        let dir = tempfile::tempdir().unwrap();
+        let home = dir.path().join("home");
+        std::fs::create_dir(&home).unwrap();
+        let chats = home.join("chats.enc");
+        std::fs::write(&chats, b"old chats").unwrap();
+        let recovery = dir.path().join("recovery");
+        let guard = Snapshot::take(&[chats.clone()], &recovery).unwrap();
+        // A restore that half wrote, then a store that cannot be written back.
+        std::fs::remove_file(&chats).unwrap();
+        std::fs::create_dir(&chats).unwrap();
+        let rolled_back = guard.rollback();
+        assert!(rolled_back.is_err(), "rollback should have failed here");
+        // The previous data is still on disk, and the guard did not delete it.
+        assert_eq!(
+            std::fs::read(recovery.join("chats.enc")).unwrap(),
+            b"old chats"
+        );
+    }
+
     #[test]
     fn rejects_tamper_and_short_passphrase() {
         let dir = tempfile::tempdir().unwrap();

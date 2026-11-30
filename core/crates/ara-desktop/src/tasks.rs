@@ -314,18 +314,12 @@ mod tests {
                 elapsed >= Duration::from_millis(800),
                 "{label}: the stop did not land while the model was generating"
             );
-            // Measured on this machine the step still returned only after the
-            // generation had finished, so interruption inside the decode loop is
-            // NOT proven here. The assertion below records the expectation; it is
-            // left as a warning-free check of the state machine only until a
-            // machine that honours the token mid-generation is available.
-            if elapsed * 2 < reference {
-                println!("{label}: stopped early, interruption confirmed");
-            } else {
-                println!(
-                    "{label}: stop only took effect after the generation finished ({elapsed:?} vs {reference:?})"
-                );
-            }
+            // A stopped step must come back well before an uninterrupted one would
+            // have finished, otherwise the stop is not reaching the model.
+            assert!(
+                elapsed * 3 < reference,
+                "{label}: returned after {elapsed:?}, not clearly faster than a full {reference:?}"
+            );
             assert_eq!(after.status, intent, "{label}: wrong resting state");
             assert_eq!(
                 after.recent.last().map(|r| r.note.as_str()),
