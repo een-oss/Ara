@@ -39,7 +39,9 @@ impl Orders {
             .and_then(|f| secrets::load(f))
             .and_then(|t| serde_json::from_str::<Vec<Order>>(&t).ok())
             .unwrap_or_default();
-        Self { list: Mutex::new(list), file, pubkey: Mutex::new(None) }
+        // Public key: ARA_ORDERS_PUBKEY, else the file saved by the admin API.
+        let key = env("ARA_ORDERS_PUBKEY").or_else(|| file.as_ref().and_then(|f| std::fs::read_to_string(f.with_extension("pub")).ok())).and_then(|k| parse_pub(&k));
+        Self { list: Mutex::new(list), file, pubkey: Mutex::new(key) }
     }
     fn save(&self, l: &[Order]) {
         if let Some(f) = &self.file {
@@ -60,6 +62,16 @@ impl Orders {
             }
         }
         ch
+    }
+    pub fn set_pubkey(&self, k: Option<Vec<u8>>) {
+        *self.pubkey.lock().unwrap() = k.clone();
+        if let Some(f) = &self.file {
+            let p = f.with_extension("pub");
+            match k {
+                Some(k) => { let _ = std::fs::write(p, hex(&k)); }
+                None => { let _ = std::fs::remove_file(p); }
+            }
+        }
     }
     pub fn with<R>(&self, f: impl FnOnce(&mut Vec<Order>) -> R) -> R {
         let mut l = self.list.lock().unwrap();
@@ -251,6 +263,12 @@ pub fn admin(app: &App, mut req: Request, path: &str) {
             let r = app.orders.with(|l| {
                 let Some(o) = l.iter_mut().find(|o| o.id == id) else { return Err("not_found") };
                 if st == "approved" {
+                    // Trust boundary: without a public key anyone with the admin token
+                    // could mint a "valid" code, so approval is refused unless the
+                    // operator opts in explicitly.
+                    if pk.is_none() && env("ARA_ALLOW_UNSIGNED_CODES").as_deref() != Some("1") {
+                        return Err("no_pubkey");
+                    }
                     check_code(&code, o, pk.as_deref())?;
                     o.code = code.clone();
                 }
@@ -274,11 +292,11 @@ pub fn admin(app: &App, mut req: Request, path: &str) {
             let Some(b) = body(&mut req) else { return err(req, 400, "bad_json") };
             let raw = b["pub"].as_str().unwrap_or("");
             if raw.is_empty() {
-                *app.orders.pubkey.lock().unwrap() = None;
+                app.orders.set_pubkey(None);
                 return reply(req, 200, json!({"ok": true, "pubkey_set": false}));
             }
             match parse_pub(raw) {
-                Some(k) => { *app.orders.pubkey.lock().unwrap() = Some(k); reply(req, 200, json!({"ok": true, "pubkey_set": true})) }
+                Some(k) => { app.orders.set_pubkey(Some(k)); reply(req, 200, json!({"ok": true, "pubkey_set": true})) }
                 None => err(req, 400, "bad_pubkey"),
             }
         }
@@ -297,6 +315,44 @@ mod tests {
         assert!(is_oid("o0123456789") && !is_oid("0123456789a"));
         assert_eq!(clean("a\u{202e}b\n c", 10), "a b c");
     }
+    #[test]
+    fn real_ed25519_signatures_are_verified() {
+        use ring::signature::{Ed25519KeyPair, KeyPair};
+        let rng = ring::rand::SystemRandom::new();
+        let pkcs8 = Ed25519KeyPair::generate_pkcs8(&rng).unwrap();
+        let kp = Ed25519KeyPair::from_pkcs8(pkcs8.as_ref()).unwrap();
+        let other = Ed25519KeyPair::from_pkcs8(Ed25519KeyPair::generate_pkcs8(&rng).unwrap().as_ref()).unwrap();
+        let o = Order { id: "o0123456789".into(), device_id: "d".repeat(32), addon_id: "pack".into(), plan: "p".into(), method: "other".into(), from: "x".into(), contact: "".into(), note: "".into(), status: "pending".into(), created: 0, closed: 0, code: "".into() };
+        let enc = |s: &[u8]| -> String {
+            const T: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+            let mut o = String::new();
+            for ch in s.chunks(3) {
+                let n = ch.iter().enumerate().fold(0u32, |a, (i, x)| a | (*x as u32) << (16 - 8 * i));
+                for i in 0..=ch.len() { o.push(T[((n >> (18 - 6 * i)) & 63) as usize] as char); }
+            }
+            o
+        };
+        let pay = format!("ara-license-v1|{}|pack|x|y|-", o.device_id);
+        let code = |k: &Ed25519KeyPair, p: &str| format!("{}.{}", enc(p.as_bytes()), enc(k.sign(p.as_bytes()).as_ref()));
+        let pk = kp.public_key().as_ref().to_vec();
+        // Valid signature from the configured key passes.
+        assert_eq!(check_code(&code(&kp, &pay), &o, Some(&pk)), Ok(()));
+        // Signed by a different key: rejected.
+        assert_eq!(check_code(&code(&other, &pay), &o, Some(&pk)), Err("bad_signature"));
+        // Payload changed after signing (expiry edited): rejected.
+        let signed = code(&kp, &pay);
+        let tampered = format!("{}.{}", enc(format!("ara-license-v1|{}|pack|x|y|9999999999", o.device_id).as_bytes()), signed.split('.').nth(1).unwrap());
+        assert_eq!(check_code(&tampered, &o, Some(&pk)), Err("bad_signature"));
+        // Correct signature for another device: rejected before the signature check.
+        let other_dev = code(&kp, &format!("ara-license-v1|{}|pack|x|y|-", "e".repeat(32)));
+        assert_eq!(check_code(&other_dev, &o, Some(&pk)), Err("code_wrong_device"));
+        // Expired code, even correctly signed.
+        assert_eq!(check_code(&code(&kp, &format!("ara-license-v1|{}|pack|x|y|1000", o.device_id)), &o, Some(&pk)), Err("code_expired"));
+        // Key parsing: hex and base64url forms.
+        assert_eq!(parse_pub(&hex(&pk)), Some(pk.clone()));
+        assert_eq!(parse_pub(&enc(&pk)), Some(pk));
+    }
+
     #[test]
     fn activation_code_checks() {
         let o = Order { id: "o0123456789".into(), device_id: "d".repeat(32), addon_id: "pack".into(), plan: "p".into(), method: "other".into(), from: "x".into(), contact: "".into(), note: "".into(), status: "pending".into(), created: 0, closed: 0, code: "".into() };
