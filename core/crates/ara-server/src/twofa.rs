@@ -84,6 +84,49 @@ pub fn verify(secret: &[u8], code: &str, last_step: &mut Option<u64>) -> bool {
     false
 }
 
+/// Recovery code accepted once. The used list holds SHA-256 hashes, so the file
+/// never carries a usable code even if it is read.
+pub fn recovery_allowed(codes: &str, used_path: &std::path::Path, supplied: &str) -> bool {
+    let supplied = supplied.trim();
+    if supplied.len() < 10 {
+        return false;
+    }
+    let offered = codes.split(',').map(str::trim).filter(|c| !c.is_empty());
+    let mut matches = false;
+    for code in offered {
+        if ct_eq(code.as_bytes(), supplied.as_bytes()) {
+            matches = true;
+        }
+    }
+    if !matches {
+        return false;
+    }
+    let hash = digest(supplied);
+    let used = std::fs::read_to_string(used_path).unwrap_or_default();
+    if used.lines().any(|l| l.trim() == hash) {
+        return false;
+    }
+    use std::io::Write;
+    let mut options = std::fs::OpenOptions::new();
+    options.create(true).append(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.mode(0o600);
+    }
+    if let Ok(mut f) = options.open(used_path) {
+        let _ = writeln!(f, "{hash}");
+        true
+    } else {
+        false
+    }
+}
+
+fn digest(text: &str) -> String {
+    let d = ring::digest::digest(&ring::digest::SHA256, text.as_bytes());
+    d.as_ref().iter().map(|b| format!("{b:02x}")).collect()
+}
+
 fn ct_eq(a: &[u8], b: &[u8]) -> bool {
     if a.len() != b.len() {
         return false;
@@ -119,6 +162,23 @@ mod tests {
         assert_eq!(code(secret, 1111111109 / 30), "081804");
         assert_eq!(code(secret, 1234567890 / 30), "005924");
     }
+    #[test]
+    fn recovery_codes_work_once_each() {
+        let dir = tempfile::tempdir().unwrap();
+        let used = dir.path().join("recovery-used");
+        let codes = "first-recovery-code,second-recovery-code";
+        assert!(recovery_allowed(codes, &used, "first-recovery-code"));
+        // The same code is spent.
+        assert!(!recovery_allowed(codes, &used, "first-recovery-code"));
+        assert!(recovery_allowed(codes, &used, "second-recovery-code"));
+        assert!(!recovery_allowed(codes, &used, "not-a-listed-code"));
+        assert!(!recovery_allowed(codes, &used, "short"));
+        // The file holds hashes, never the codes themselves.
+        let raw = std::fs::read_to_string(&used).unwrap();
+        assert!(!raw.contains("first-recovery-code"));
+        assert_eq!(raw.lines().count(), 2);
+    }
+
     #[test]
     fn refuses_wrong_codes_and_replays() {
         let secret = b"12345678901234567890";

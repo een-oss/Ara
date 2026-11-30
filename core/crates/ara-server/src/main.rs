@@ -48,6 +48,8 @@ struct App {
     audit: audit::Audit,
     otp_secret: Option<Vec<u8>>,
     otp_last: std::sync::Mutex<Option<u64>>,
+    recovery_codes: String,
+    recovery_used: std::path::PathBuf,
 }
 
 /// One extra upstream from `ARA_PROVIDERS_FILE`.
@@ -308,7 +310,12 @@ fn admin(app: &App, mut req: Request, path: &str, ip: &str) {
     if let Some(secret) = app.otp_secret.as_ref() {
         let supplied = header(&req, "x-ara-otp");
         let mut last = app.otp_last.lock().unwrap();
-        if !twofa::verify(secret, &supplied, &mut last) {
+        // A recovery code is the way back in when the authenticator is gone.
+        let recovery = header(&req, "x-ara-recovery");
+        let allowed = twofa::verify(secret, &supplied, &mut last)
+            || (!recovery.is_empty()
+                && twofa::recovery_allowed(&app.recovery_codes, &app.recovery_used, &recovery));
+        if !allowed {
             return err(req, 401, "otp_required");
         }
     }
@@ -659,6 +666,8 @@ fn main() {
             .and_then(|s| twofa::decode_base32(&s))
             .filter(|b| b.len() >= 10),
         otp_last: std::sync::Mutex::new(None),
+        recovery_codes: env("ARA_ADMIN_RECOVERY_CODES").unwrap_or_default(),
+        recovery_used: format!("{state}.recovery-used").into(),
     });
     let server = Arc::new(Server::http(&bind).unwrap_or_else(|e| {
         eprintln!("cannot listen on {bind}: {e}");
@@ -751,6 +760,8 @@ mod tests {
             audit: audit::Audit::new(None),
             otp_secret: None,
             otp_last: std::sync::Mutex::new(None),
+            recovery_codes: String::new(),
+            recovery_used: std::env::temp_dir().join("ara-test-recovery-used"),
         };
         let c = app.challenge();
         let id = "abcdefghijklmnop";
