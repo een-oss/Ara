@@ -245,6 +245,7 @@ dependencies = [
  "ara-sentinel",
  "ara-smarthome",
  "ara-tools",
+ "ara-voice",
  "png 0.17.16",
  "serde",
  "serde_json",
@@ -451,6 +452,14 @@ dependencies = [
  "ara-crypto",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "ara-voice"
+version = "0.1.0"
+dependencies = [
+ "ara-core-api",
+ "windows",
 ]
 
 [[package]]

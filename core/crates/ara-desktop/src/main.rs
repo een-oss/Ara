@@ -142,6 +142,22 @@ fn save(st: &State) {
     }
 }
 
+/// The reply the read-aloud button should speak: the newest message that is not
+/// the user's and did not fail. A failed turn has nothing worth reading.
+fn reply_to_read(st: &State) -> Option<String> {
+    st.cur
+        .and_then(|i| st.chats.get(i))
+        .and_then(|c| pick_reply(&c.msgs))
+}
+
+/// Newest message that is not the user's and did not fail.
+fn pick_reply(msgs: &[Msg]) -> Option<String> {
+    msgs.iter()
+        .rev()
+        .find(|m| m.role != "user" && !m.failed)
+        .map(|m| m.content.clone())
+}
+
 /// Saved language choice: "system" or a tag from `i18n::LANGS`.
 fn read_lang_pref() -> String {
     std::fs::read_to_string(data_dir().join("settings.json"))
@@ -1659,6 +1675,36 @@ fn run() -> AraResult<()> {
         start_send(&app, text);
     });
     let w = app.as_weak();
+    app.on_read_aloud(move || {
+        let Some(app) = w.upgrade() else { return };
+        // Read the newest reply aloud. The text is cleaned first (no code, no
+        // markdown, no URLs), and nothing is sent anywhere: the speech engine is
+        // the one installed on this machine.
+        let last_reply = with(|st| reply_to_read(st));
+        let Some(text) = last_reply else {
+            app.set_status(i18n::tr("d_voice_nothing").into());
+            app.set_failed_status(false);
+            return;
+        };
+        match ara_voice::speak(&text) {
+            Ok(()) => {
+                app.set_status(i18n::tr("d_voice_reading").into());
+                app.set_failed_status(false);
+            }
+            Err(_) => {
+                app.set_status(i18n::tr("d_voice_unsupported").into());
+                app.set_failed_status(false);
+            }
+        }
+    });
+    let w = app.as_weak();
+    app.on_stop_reading(move || {
+        let Some(app) = w.upgrade() else { return };
+        let _ = ara_voice::stop();
+        app.set_status(SharedString::from(""));
+        app.set_failed_status(false);
+    });
+    let w = app.as_weak();
     app.on_new_chat(move || {
         if with(|st| st.busy) {
             return;
@@ -1784,5 +1830,42 @@ fn main() {
     if let Err(e) = run() {
         eprintln!("ARA: {e}");
         std::process::exit(1);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn msg(role: &str, content: &str, failed: bool) -> Msg {
+        Msg { role: role.into(), content: content.into(), failed }
+    }
+
+    #[test]
+    fn reads_the_newest_reply() {
+        let msgs = vec![
+            msg("user", "first question", false),
+            msg("assistant", "first answer", false),
+            msg("user", "second question", false),
+            msg("assistant", "second answer", false),
+        ];
+        assert_eq!(pick_reply(&msgs).as_deref(), Some("second answer"));
+    }
+
+    #[test]
+    fn skips_a_failed_turn() {
+        let msgs = vec![
+            msg("user", "question", false),
+            msg("assistant", "real answer", false),
+            msg("user", "another", false),
+            msg("assistant", "Something went wrong", true),
+        ];
+        assert_eq!(pick_reply(&msgs).as_deref(), Some("real answer"));
+    }
+
+    #[test]
+    fn nothing_to_read_before_a_reply() {
+        assert_eq!(pick_reply(&[msg("user", "only a question", false)]), None);
+        assert_eq!(pick_reply(&[]), None);
     }
 }

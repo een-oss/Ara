@@ -1,0 +1,12 @@
+[package]
+name = "ara-voice"
+description = "Speech output for ARA: read a reply aloud with the speech voices installed on the machine. Speech input (whisper.cpp) is a later step."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+ara-core-api.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_Media_Speech", "Win32_System_Com"] }

@@ -23,6 +23,8 @@ export global Tr {
     in property <string> window-title;
     in property <string> new-chat;
     in property <string> send;
+    in property <string> voice-read;
+    in property <string> voice-stop;
     in property <string> delete-chat;
     in property <string> download-model;
     in property <string> hint;
@@ -245,6 +247,8 @@ export component App inherits Window {
 
     callback send(string);
     callback retry();
+    callback read-aloud();
+    callback stop-reading();
     callback new-chat();
     callback select-chat(int);
     callback delete-chat();
@@ -328,6 +332,17 @@ export component App inherits Window {
                         enabled: !busy && model-installed;
                         width: 110px;
                         clicked => { retry(); }
+                    }
+                    Btn {
+                        label: Tr.voice-read;
+                        enabled: !busy;
+                        width: 120px;
+                        clicked => { read-aloud(); }
+                    }
+                    Btn {
+                        label: Tr.voice-stop;
+                        width: 80px;
+                        clicked => { stop-reading(); }
                     }
                     Rectangle {
                         background: C.variant;

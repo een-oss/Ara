@@ -3138,6 +3138,224 @@ const EV_ZH: Table = &[
     ("d_ev_enabled", "开启"),
 ];
 
+const VOICE_AR: Table = &[
+    ("d_voice_read", "اقرأ بصوت عالٍ"),
+    ("d_voice_stop", "إيقاف"),
+    ("d_voice_reading", "يُقرأ بصوت عالٍ بالأصوات المثبتة في ويندوز."),
+    ("d_voice_unsupported", "الإخراج الصوتي غير متاح على هذا النظام."),
+    ("d_voice_nothing", "لا يوجد رد لقراءته بعد."),
+];
+
+const VOICE_BN: Table = &[
+    ("d_voice_read", "জোরে পড়ুন"),
+    ("d_voice_stop", "থামুন"),
+    ("d_voice_reading", "উইন্ডোজে ইনস্টল করা কণ্ঠে জোরে পড়া হচ্ছে।"),
+    ("d_voice_unsupported", "এই সিস্টেমে কথা বলা উপলব্ধ নেই।"),
+    ("d_voice_nothing", "পড়ার মতো কোনো উত্তর এখনো নেই।"),
+];
+
+const VOICE_DE: Table = &[
+    ("d_voice_read", "Vorlesen"),
+    ("d_voice_stop", "Stopp"),
+    ("d_voice_reading", "Wird mit den in Windows installierten Stimmen vorgelesen."),
+    ("d_voice_unsupported", "Sprachausgabe ist auf diesem System nicht verfügbar."),
+    ("d_voice_nothing", "Es gibt noch keine Antwort zum Vorlesen."),
+];
+
+const VOICE_EL: Table = &[
+    ("d_voice_read", "Ανάγνωση φωναχτά"),
+    ("d_voice_stop", "Διακοπή"),
+    ("d_voice_reading", "Ανάγνωση με τις φωνές που είναι εγκατεστημένες στα Windows."),
+    ("d_voice_unsupported", "Η εκφώνηση δεν είναι διαθέσιμη σε αυτό το σύστημα."),
+    ("d_voice_nothing", "Δεν υπάρχει ακόμη απάντηση για ανάγνωση."),
+];
+
+const VOICE_EN: Table = &[
+    ("d_voice_read", "Read aloud"),
+    ("d_voice_stop", "Stop"),
+    ("d_voice_reading", "Reading aloud with the voices installed in Windows."),
+    ("d_voice_unsupported", "Speech output isn't available on this system."),
+    ("d_voice_nothing", "There is no reply to read yet."),
+];
+
+const VOICE_ES: Table = &[
+    ("d_voice_read", "Leer en voz alta"),
+    ("d_voice_stop", "Detener"),
+    ("d_voice_reading", "Leyendo en voz alta con las voces instaladas en Windows."),
+    ("d_voice_unsupported", "La salida de voz no está disponible en este sistema."),
+    ("d_voice_nothing", "Todavía no hay una respuesta que leer."),
+];
+
+const VOICE_FA: Table = &[
+    ("d_voice_read", "بلند خواندن"),
+    ("d_voice_stop", "توقف"),
+    ("d_voice_reading", "با صداهای نصب‌شده در ویندوز بلند خوانده می‌شود."),
+    ("d_voice_unsupported", "خواندن با صدا در این سیستم در دسترس نیست."),
+    ("d_voice_nothing", "هنوز پاسخی برای خواندن نیست."),
+];
+
+const VOICE_FR: Table = &[
+    ("d_voice_read", "Lire à voix haute"),
+    ("d_voice_stop", "Arrêter"),
+    ("d_voice_reading", "Lecture avec les voix installées dans Windows."),
+    ("d_voice_unsupported", "La lecture audio n'est pas disponible sur ce système."),
+    ("d_voice_nothing", "Il n'y a pas encore de réponse à lire."),
+];
+
+const VOICE_HI: Table = &[
+    ("d_voice_read", "ज़ोर से पढ़ें"),
+    ("d_voice_stop", "रोकें"),
+    ("d_voice_reading", "Windows में इंस्टॉल आवाज़ों से ज़ोर से पढ़ा जा रहा है।"),
+    ("d_voice_unsupported", "इस सिस्टम पर आवाज़ में पढ़ना उपलब्ध नहीं है।"),
+    ("d_voice_nothing", "अभी पढ़ने के लिए कोई जवाब नहीं है।"),
+];
+
+const VOICE_ID: Table = &[
+    ("d_voice_read", "Bacakan"),
+    ("d_voice_stop", "Berhenti"),
+    ("d_voice_reading", "Dibacakan dengan suara yang terpasang di Windows."),
+    ("d_voice_unsupported", "Keluaran suara tidak tersedia di sistem ini."),
+    ("d_voice_nothing", "Belum ada balasan untuk dibacakan."),
+];
+
+const VOICE_IT: Table = &[
+    ("d_voice_read", "Leggi ad alta voce"),
+    ("d_voice_stop", "Ferma"),
+    ("d_voice_reading", "Lettura con le voci installate in Windows."),
+    ("d_voice_unsupported", "L'uscita vocale non è disponibile su questo sistema."),
+    ("d_voice_nothing", "Non c'è ancora una risposta da leggere."),
+];
+
+const VOICE_JA: Table = &[
+    ("d_voice_read", "読み上げ"),
+    ("d_voice_stop", "停止"),
+    ("d_voice_reading", "Windows にインストールされた音声で読み上げています。"),
+    ("d_voice_unsupported", "このシステムでは読み上げを利用できません。"),
+    ("d_voice_nothing", "まだ読み上げる返信がありません。"),
+];
+
+const VOICE_KO: Table = &[
+    ("d_voice_read", "소리 내어 읽기"),
+    ("d_voice_stop", "중지"),
+    ("d_voice_reading", "Windows에 설치된 음성으로 읽고 있습니다."),
+    ("d_voice_unsupported", "이 시스템에서는 음성 출력을 사용할 수 없습니다."),
+    ("d_voice_nothing", "아직 읽을 답변이 없습니다."),
+];
+
+const VOICE_MS: Table = &[
+    ("d_voice_read", "Baca dengan kuat"),
+    ("d_voice_stop", "Hentikan"),
+    ("d_voice_reading", "Dibaca dengan suara yang dipasang dalam Windows."),
+    ("d_voice_unsupported", "Output suara tidak tersedia pada sistem ini."),
+    ("d_voice_nothing", "Belum ada balasan untuk dibaca."),
+];
+
+const VOICE_NL: Table = &[
+    ("d_voice_read", "Hardop voorlezen"),
+    ("d_voice_stop", "Stop"),
+    ("d_voice_reading", "Wordt voorgelezen met de stemmen die in Windows zijn geïnstalleerd."),
+    ("d_voice_unsupported", "Spraakuitvoer is niet beschikbaar op dit systeem."),
+    ("d_voice_nothing", "Er is nog geen antwoord om voor te lezen."),
+];
+
+const VOICE_PL: Table = &[
+    ("d_voice_read", "Czytaj na głos"),
+    ("d_voice_stop", "Zatrzymaj"),
+    ("d_voice_reading", "Czytanie głosami zainstalowanymi w Windows."),
+    ("d_voice_unsupported", "Wymowa nie jest dostępna w tym systemie."),
+    ("d_voice_nothing", "Nie ma jeszcze odpowiedzi do przeczytania."),
+];
+
+const VOICE_PT: Table = &[
+    ("d_voice_read", "Ler em voz alta"),
+    ("d_voice_stop", "Parar"),
+    ("d_voice_reading", "A ler com as vozes instaladas no Windows."),
+    ("d_voice_unsupported", "A saída de voz não está disponível neste sistema."),
+    ("d_voice_nothing", "Ainda não há resposta para ler."),
+];
+
+const VOICE_RU: Table = &[
+    ("d_voice_read", "Прочитать вслух"),
+    ("d_voice_stop", "Стоп"),
+    ("d_voice_reading", "Чтение голосами, установленными в Windows."),
+    ("d_voice_unsupported", "Озвучивание недоступно в этой системе."),
+    ("d_voice_nothing", "Ответа для чтения пока нет."),
+];
+
+const VOICE_SW: Table = &[
+    ("d_voice_read", "Soma kwa sauti"),
+    ("d_voice_stop", "Acha"),
+    ("d_voice_reading", "Inasomwa kwa sauti zilizosakinishwa kwenye Windows."),
+    ("d_voice_unsupported", "Sauti haipatikani kwenye mfumo huu."),
+    ("d_voice_nothing", "Hakuna jibu la kusoma bado."),
+];
+
+const VOICE_TR: Table = &[
+    ("d_voice_read", "Sesli oku"),
+    ("d_voice_stop", "Durdur"),
+    ("d_voice_reading", "Windows'ta yüklü seslerle sesli okunuyor."),
+    ("d_voice_unsupported", "Bu sistemde sesli okuma kullanılamıyor."),
+    ("d_voice_nothing", "Henüz okunacak bir yanıt yok."),
+];
+
+const VOICE_UK: Table = &[
+    ("d_voice_read", "Прочитати вголос"),
+    ("d_voice_stop", "Стоп"),
+    ("d_voice_reading", "Читання голосами, встановленими у Windows."),
+    ("d_voice_unsupported", "Озвучення недоступне в цій системі."),
+    ("d_voice_nothing", "Відповіді для читання ще немає."),
+];
+
+const VOICE_UR: Table = &[
+    ("d_voice_read", "بلند آواز میں پڑھیں"),
+    ("d_voice_stop", "رکیں"),
+    ("d_voice_reading", "ونڈوز میں نصب آوازوں کے ساتھ بلند آواز میں پڑھا جا رہا ہے۔"),
+    ("d_voice_unsupported", "اس سسٹم پر آواز میں پڑھنا دستیاب نہیں۔"),
+    ("d_voice_nothing", "ابھی پڑھنے کے لیے کوئی جواب نہیں۔"),
+];
+
+const VOICE_VI: Table = &[
+    ("d_voice_read", "Đọc to"),
+    ("d_voice_stop", "Dừng"),
+    ("d_voice_reading", "Đang đọc bằng giọng có sẵn trong Windows."),
+    ("d_voice_unsupported", "Tính năng đọc thành tiếng không có trên hệ thống này."),
+    ("d_voice_nothing", "Chưa có câu trả lời để đọc."),
+];
+
+const VOICE_ZH: Table = &[
+    ("d_voice_read", "朗读"),
+    ("d_voice_stop", "停止"),
+    ("d_voice_reading", "正在使用 Windows 中已安装的语音朗读。"),
+    ("d_voice_unsupported", "此系统不支持语音朗读。"),
+    ("d_voice_nothing", "还没有可朗读的回复。"),
+];
+const VOICE_TABLES: &[(&str, Table)] = &[
+    ("ar", VOICE_AR),
+    ("bn", VOICE_BN),
+    ("de", VOICE_DE),
+    ("el", VOICE_EL),
+    ("en", VOICE_EN),
+    ("es", VOICE_ES),
+    ("fa", VOICE_FA),
+    ("fr", VOICE_FR),
+    ("hi", VOICE_HI),
+    ("id", VOICE_ID),
+    ("it", VOICE_IT),
+    ("ja", VOICE_JA),
+    ("ko", VOICE_KO),
+    ("ms", VOICE_MS),
+    ("nl", VOICE_NL),
+    ("pl", VOICE_PL),
+    ("pt", VOICE_PT),
+    ("ru", VOICE_RU),
+    ("sw", VOICE_SW),
+    ("tr", VOICE_TR),
+    ("uk", VOICE_UK),
+    ("ur", VOICE_UR),
+    ("vi", VOICE_VI),
+    ("zh", VOICE_ZH),
+];
+
 const EV_TABLES: &[(&str, Table)] = &[
     ("ar", EV_AR),
     ("bn", EV_BN),
@@ -3233,10 +3451,16 @@ pub fn get(lang: &str, key: &str) -> Option<&'static str> {
         .or_else(|| look(ACC_TABLES))
         .or_else(|| look(SMH_TABLES))
         .or_else(|| look(EV_TABLES))
+        .or_else(|| look(VOICE_TABLES))
 }
 
 /// Every key this module is expected to cover.
 pub const KEYS: &[&str] = &[
+    "d_voice_read",
+    "d_voice_stop",
+    "d_voice_reading",
+    "d_voice_unsupported",
+    "d_voice_nothing",
     "d_ev_title",
     "d_ev_note",
     "d_ev_battery_low",
