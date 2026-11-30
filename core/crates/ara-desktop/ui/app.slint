@@ -142,6 +142,31 @@ export struct VoicePackItem { id: string, label: string, size: string, installed
 export struct ShDevice { id: string, label: string, controllable: bool, on: bool, action: string }
 export struct EvRow { id: string, label: string, enabled: bool }
 
+component NavBtn inherits Rectangle {
+    in property <string> label;
+    in property <bool> selected: false;
+    in property <bool> enabled: true;
+    callback clicked();
+    height: 38px;
+    border-radius: 10px;
+    background: selected ? C.container : ta.has-hover ? C.variant : transparent;
+    opacity: enabled ? 1.0 : 0.5;
+    Text {
+        text: root.label;
+        color: root.selected ? C.on-container : C.text;
+        font-size: 15px;
+        font-weight: root.selected ? 600 : 400;
+        vertical-alignment: center;
+        horizontal-alignment: Tr.align;
+        x: 14px;
+        width: parent.width - 28px;
+    }
+    ta := TouchArea {
+        enabled: root.enabled;
+        clicked => { root.clicked(); }
+    }
+}
+
 component Btn inherits Rectangle {
     in property <string> label;
     in property <bool> primary: false;
@@ -918,14 +943,14 @@ export component App inherits Window {
                     }
                 }
                 VerticalLayout {
-                    spacing: 4px;
-                    Btn { label: Tr.tab-chat; clicked => { page = 0; } }
-                    Btn { label: Tr.tab-security; clicked => { page = 1; } }
-                    Btn { label: Tr.tab-settings; clicked => { page = 2; } }
-                    Btn { label: Tr.tab-tasks; clicked => { page = 3; } }
-                    Btn { label: Tr.tab-skills; clicked => { page = 4; } }
-                    Btn { label: Tr.store-title; clicked => { page = 5; } }
-                    Btn { label: Tr.term-title; clicked => { page = 6; } }
+                    spacing: 2px;
+                    NavBtn { label: Tr.tab-chat; selected: page == 0; clicked => { page = 0; } }
+                    NavBtn { label: Tr.tab-security; selected: page == 1; clicked => { page = 1; } }
+                    NavBtn { label: Tr.tab-settings; selected: page == 2; clicked => { page = 2; } }
+                    NavBtn { label: Tr.tab-tasks; selected: page == 3; clicked => { page = 3; } }
+                    NavBtn { label: Tr.tab-skills; selected: page == 4; clicked => { page = 4; } }
+                    NavBtn { label: Tr.store-title; selected: page == 5; clicked => { page = 5; } }
+                    NavBtn { label: Tr.term-title; selected: page == 6; clicked => { page = 6; } }
                 }
                 Btn { label: "+ " + Tr.new-chat; primary: true; enabled: !busy; clicked => { new-chat(); } }
                 ComboBox {
