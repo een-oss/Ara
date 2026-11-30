@@ -246,6 +246,7 @@ fn refresh_tasks(app: &App) {
             let i = app.get_selected_task();
             if i >= 0 {
                 if let Some(m) = missions.get(i as usize) {
+                    app.set_task_final(m.status.is_final());
                     app.set_task_detail(
                         with(|st| st.tasks.detail(&m.id))
                             .unwrap_or_else(|e| friendly_error(&e))
@@ -526,9 +527,13 @@ fn run() -> AraResult<()> {
                 },
             )
         });
-        if let Err(e) = result {
-            app.set_tasks_status(friendly_error(&e).into());
-        }
+        app.set_tasks_status(
+            result
+                .err()
+                .map(|e| friendly_error(&e))
+                .unwrap_or_default()
+                .into(),
+        );
         refresh_tasks(&app);
     });
     let w = app.as_weak();
