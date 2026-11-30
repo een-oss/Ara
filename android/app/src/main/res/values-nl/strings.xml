@@ -138,4 +138,5 @@
     <string name="store_expired">Verlopen. Verleng om het weer te gebruiken. Je gegevens blijven bewaard.</string>
     <string name="voice_device_lang">Taal van je apparaat: %1$s. Spraakinvoer herkent de taal zelf. Het werkt het best voor Arabisch, Engels, Turks en Spaans; andere talen zijn mogelijk minder nauwkeurig.</string>
     <string name="store_renewal_price">Verlengingsprijs: %1$s per maand (%2$d%% korting)</string>
+    <string name="about_tagline">Je offline assistent, eerst Arabisch</string>
 </resources>

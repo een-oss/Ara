@@ -138,4 +138,5 @@
     <string name="store_expired">منقضی شد. برای استفاده دوباره تمدید کنید. داده‌های شما حفظ می‌شود.</string>
     <string name="voice_device_lang">زبان دستگاه شما: %1$s. تایپ صوتی زبان را خودش تشخیص می‌دهد. برای عربی، انگلیسی، ترکی و اسپانیایی بهتر کار می‌کند؛ زبان‌های دیگر ممکن است دقت کمتری داشته باشند.</string>
     <string name="store_renewal_price">قیمت تمدید: %1$s در ماه (%2$d%% تخفیف)</string>
+    <string name="about_tagline">دستیار آفلاین شما، با اولویت عربی</string>
 </resources>

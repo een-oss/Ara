@@ -138,4 +138,5 @@
     <string name="store_expired">만료되었습니다. 다시 사용하려면 갱신하세요. 데이터는 보관됩니다.</string>
     <string name="voice_device_lang">기기 언어: %1$s. 음성 입력은 언어를 자동으로 감지합니다. 아랍어, 영어, 터키어, 스페인어에서 가장 잘 작동하며 다른 언어는 정확도가 낮을 수 있습니다.</string>
     <string name="store_renewal_price">갱신 가격: 월 %1$s (%2$d%% 할인)</string>
+    <string name="about_tagline">아랍어를 우선하는 오프라인 어시스턴트</string>
 </resources>

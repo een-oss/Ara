@@ -138,4 +138,5 @@
     <string name="store_expired">میعاد ختم۔ دوبارہ استعمال کے لیے تجدید کریں۔ آپ کا ڈیٹا محفوظ ہے۔</string>
     <string name="voice_device_lang">آپ کے آلے کی زبان: %1$s۔ صوتی ٹائپنگ زبان خود پہچان لیتی ہے۔ عربی، انگریزی، ترکی اور ہسپانوی میں بہتر کام کرتی ہے؛ دوسری زبانوں میں درستی کم ہو سکتی ہے۔</string>
     <string name="store_renewal_price">تجدید کی قیمت: %1$s ماہانہ (%2$d%% رعایت)</string>
+    <string name="about_tagline">آپ کا آف لائن، عربی کو ترجیح دینے والا معاون</string>
 </resources>

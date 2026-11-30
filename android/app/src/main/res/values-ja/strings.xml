@@ -138,4 +138,5 @@
     <string name="store_expired">期限切れです。再び使うには更新してください。データは保持されます。</string>
     <string name="voice_device_lang">端末の言語: %1$s。音声入力は言語を自動で判別します。アラビア語、英語、トルコ語、スペイン語で最も精度が高く、他の言語では精度が下がることがあります。</string>
     <string name="store_renewal_price">更新価格: 月額 %1$s (%2$d%% オフ)</string>
+    <string name="about_tagline">アラビア語を第一に考えた、オフラインのアシスタント</string>
 </resources>

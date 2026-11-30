@@ -515,4 +515,5 @@
     <string name="store_expired">انتهى الاشتراك. جدّد لتستخدمها مجددًا. بياناتك محفوظة.</string>
     <string name="voice_device_lang">لغة جهازك: %1$s. الكتابة الصوتية تتعرّف على اللغة تلقائيًا. تعمل أفضل مع العربية والإنجليزية والتركية والإسبانية، وقد تقلّ الدقة في لغات أخرى.</string>
     <string name="store_renewal_price">سعر التجديد: %1$s شهريًا (خصم %2$d%%)</string>
+    <string name="about_tagline">مساعدك العربي أولاً، يعمل بدون إنترنت</string>
 </resources>

@@ -489,4 +489,5 @@
     <string name="store_expired">Süresi doldu. Tekrar kullanmak için yenileyin. Verileriniz saklanır.</string>
     <string name="voice_device_lang">Cihaz dili: %1$s. Sesli yazma dili kendisi algılar. Arapça, İngilizce, Türkçe ve İspanyolcada en iyi çalışır; diğer dillerde doğruluk daha düşük olabilir.</string>
     <string name="store_renewal_price">Yenileme fiyatı: ayda %1$s (%%%2$d indirim)</string>
+    <string name="about_tagline">Çevrimdışı, önce Arapça asistanınız</string>
 </resources>

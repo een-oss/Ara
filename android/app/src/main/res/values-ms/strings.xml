@@ -138,4 +138,5 @@
     <string name="store_expired">Tamat tempoh. Perbaharui untuk menggunakannya semula. Data anda disimpan.</string>
     <string name="voice_device_lang">Bahasa peranti anda: %1$s. Menaip suara mengesan bahasa sendiri. Paling baik untuk Arab, Inggeris, Turki dan Sepanyol; bahasa lain mungkin kurang tepat.</string>
     <string name="store_renewal_price">Harga pembaharuan: %1$s sebulan (diskaun %2$d%%)</string>
+    <string name="about_tagline">Pembantu luar talian anda, mengutamakan bahasa Arab</string>
 </resources>

@@ -138,4 +138,5 @@
     <string name="store_expired">Đã hết hạn. Gia hạn để dùng lại. Dữ liệu của bạn được giữ nguyên.</string>
     <string name="voice_device_lang">Ngôn ngữ thiết bị: %1$s. Nhập bằng giọng nói tự nhận diện ngôn ngữ. Hoạt động tốt nhất với tiếng Ả Rập, Anh, Thổ Nhĩ Kỳ và Tây Ban Nha; ngôn ngữ khác có thể kém chính xác hơn.</string>
     <string name="store_renewal_price">Giá gia hạn: %1$s mỗi tháng (giảm %2$d%%)</string>
+    <string name="about_tagline">Trợ lý ngoại tuyến của bạn, ưu tiên tiếng Ả Rập</string>
 </resources>

@@ -138,4 +138,5 @@
     <string name="store_expired">Abgelaufen. Verlängere, um es wieder zu nutzen. Deine Daten bleiben erhalten.</string>
     <string name="voice_device_lang">Sprache deines Geräts: %1$s. Die Spracheingabe erkennt die Sprache selbst. Am besten funktioniert sie für Arabisch, Englisch, Türkisch und Spanisch; andere Sprachen sind evtl. weniger genau.</string>
     <string name="store_renewal_price">Verlängerungspreis: %1$s pro Monat (%2$d%% Rabatt)</string>
+    <string name="about_tagline">Dein Offline-Assistent mit Arabisch zuerst</string>
 </resources>

@@ -25,4 +25,5 @@
     <string name="decline">لا</string>
     <string name="fit_estimated">يحتاج حوالي %1$s من الذاكرة · ~%2$s كلمة/ث (تقدير)</string>
     <string name="fit_measured">يحتاج %1$s من الذاكرة · %2$s كلمة/ث (مقاس على هذا الهاتف)</string>
+    <string name="about_tagline">مساعدك العربي أولاً، بيشتغل من غير نت</string>
 </resources>

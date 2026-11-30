@@ -413,10 +413,16 @@ fun SettingsScreen(
         item {
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(Spacing.lg), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                    Text(stringResource(R.string.about_title), style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        stringResource(R.string.app_name).uppercase(),
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    Text(stringResource(R.string.about_tagline), style = MaterialTheme.typography.bodyMedium)
                     Text(
                         stringResource(R.string.app_version, BuildConfig.VERSION_NAME),
                         style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     if (coreVersion.isNotEmpty()) {
                         Text(
@@ -424,7 +430,12 @@ fun SettingsScreen(
                             style = MaterialTheme.typography.bodySmall,
                         )
                     }
-                    Text(stringResource(R.string.about_ceos), style = MaterialTheme.typography.bodySmall)
+                    androidx.compose.material3.HorizontalDivider()
+                    Text(
+                        stringResource(R.string.about_ceos),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                     val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
                     @Composable
                     fun FbButton(url: String, descRes: Int) {
@@ -448,6 +459,7 @@ fun SettingsScreen(
                         Text(stringResource(R.string.fb_card_title), style = MaterialTheme.typography.bodyMedium)
                         FbButton("https://www.facebook.com/profile.php?id=61596644535428", R.string.about_facebook)
                     }
+                    androidx.compose.material3.HorizontalDivider()
                     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.lg)) {
                         TextButton(onClick = { showLicenses = true }) {
                             Text(stringResource(R.string.licenses_title))

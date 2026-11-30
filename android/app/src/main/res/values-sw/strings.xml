@@ -138,4 +138,5 @@
     <string name="store_expired">Imeisha muda. Sasisha ili kuitumia tena. Data yako imehifadhiwa.</string>
     <string name="voice_device_lang">Lugha ya kifaa chako: %1$s. Kuandika kwa sauti hutambua lugha yenyewe. Hufanya kazi vizuri zaidi kwa Kiarabu, Kiingereza, Kituruki na Kihispania; lugha nyingine zinaweza kuwa na usahihi mdogo.</string>
     <string name="store_renewal_price">Bei ya kusasisha: %1$s kwa mwezi (punguzo la %2$d%%)</string>
+    <string name="about_tagline">Msaidizi wako wa nje ya mtandao, Kiarabu kwanza</string>
 </resources>

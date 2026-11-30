@@ -138,4 +138,5 @@
     <string name="store_expired">已过期。续订后可再次使用。你的数据会保留。</string>
     <string name="voice_device_lang">设备语言：%1$s。语音输入会自动识别语言。对阿拉伯语、英语、土耳其语和西班牙语效果最好，其他语言的准确度可能较低。</string>
     <string name="store_renewal_price">续订价格：每月 %1$s（优惠 %2$d%%）</string>
+    <string name="about_tagline">你的离线阿拉伯语优先助手</string>
 </resources>

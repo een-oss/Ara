@@ -489,4 +489,5 @@
     <string name="store_expired">Caducado. Renueva para volver a usarlo. Tus datos se conservan.</string>
     <string name="voice_device_lang">Idioma de tu dispositivo: %1$s. El dictado detecta el idioma solo. Funciona mejor con árabe, inglés, turco y español; otros idiomas pueden ser menos precisos.</string>
     <string name="store_renewal_price">Precio de renovación: %1$s al mes (%2$d%% de descuento)</string>
+    <string name="about_tagline">Tu asistente sin conexión, con el árabe primero</string>
 </resources>

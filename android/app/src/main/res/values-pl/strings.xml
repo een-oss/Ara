@@ -138,4 +138,5 @@
     <string name="store_expired">Wygasło. Odnów, aby znów korzystać. Twoje dane są zachowane.</string>
     <string name="voice_device_lang">Język urządzenia: %1$s. Pisanie głosem samo wykrywa język. Najlepiej działa dla arabskiego, angielskiego, tureckiego i hiszpańskiego; inne języki mogą być mniej dokładne.</string>
     <string name="store_renewal_price">Cena odnowienia: %1$s miesięcznie (%2$d%% zniżki)</string>
+    <string name="about_tagline">Twój asystent offline, najpierw po arabsku</string>
 </resources>
