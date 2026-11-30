@@ -21,13 +21,22 @@ jobs:
           workspaces: core
       - name: Tests (desktop crate, UI compile, no inference engine)
         run: cargo test -p ara-desktop --no-default-features
+      - name: Tests (ara-cloud, ara-server, desktop client to local server)
+        run: cargo test -p ara-cloud -p ara-server
       - name: Build release exe (llama.cpp, MSVC)
         run: cargo build -p ara-desktop --release
+      - name: Build release server
+        run: cargo build -p ara-server --release
       - name: Checksum
         shell: pwsh
         run: |
           Get-FileHash target\release\ara-desktop.exe -Algorithm SHA256 | Format-List
+          Get-FileHash target\release\ara-server.exe -Algorithm SHA256 | Format-List
       - uses: actions/upload-artifact@v4
         with:
           name: ara-desktop-windows-x64
           path: core/target/release/ara-desktop.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ara-server-windows-x64
+          path: core/target/release/ara-server.exe

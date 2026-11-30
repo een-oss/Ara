@@ -177,6 +177,26 @@ pub fn validate_base_url(url: &str) -> AraResult<String> {
     Ok(u.to_string())
 }
 
+/// Base URL of a proxy running on this same machine (`http://127.0.0.1:PORT`,
+/// `http://localhost:PORT` or `http://[::1]:PORT`). Plain http is accepted
+/// ONLY for loopback, where nothing crosses a network. Used by the desktop
+/// app for a self-hosted ara-server; every other URL still needs https.
+pub fn validate_loopback_url(url: &str) -> AraResult<String> {
+    let u = url.trim().trim_end_matches('/');
+    let rest = u
+        .strip_prefix("http://")
+        .ok_or_else(|| AraError::InvalidInput("local URL must start with http://".into()))?;
+    let (host, port) = match rest.rsplit_once(':') {
+        Some((h, p)) => (h, p),
+        None => (rest, ""),
+    };
+    let ok_port = !port.is_empty() && port.len() <= 5 && port.chars().all(|c| c.is_ascii_digit());
+    if !["127.0.0.1", "localhost", "[::1]"].contains(&host) || !ok_port {
+        return Err(AraError::InvalidInput("http is only allowed for 127.0.0.1, localhost or [::1] with a port".into()));
+    }
+    Ok(u.to_string())
+}
+
 pub(crate) fn agent() -> ureq::Agent {
     ureq::Agent::config_builder()
         .timeout_connect(Some(Duration::from_secs(20)))
@@ -423,6 +443,15 @@ mod tests {
     use std::io::{Read, Write};
     use std::net::TcpListener;
     use std::sync::{Arc, Mutex};
+
+    #[test]
+    fn loopback_url_rules() {
+        assert!(validate_loopback_url("http://127.0.0.1:8787/").is_ok());
+        assert!(validate_loopback_url("http://localhost:8787").is_ok());
+        for bad in ["http://example.com:80", "http://127.0.0.1.evil.com:8787", "http://127.0.0.1", "https://127.0.0.1:1", "http://user@127.0.0.1:1", "http://127.0.0.1:8787/x"] {
+            assert!(validate_loopback_url(bad).is_err(), "{bad}");
+        }
+    }
 
     #[test]
     fn base_url_validation() {

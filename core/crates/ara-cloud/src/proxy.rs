@@ -60,6 +60,21 @@ impl ProxyModel {
 }
 
 impl ProxyModel {
+    /// Same as `new`, for an ara-server on this machine (http on loopback only).
+    pub fn new_local(
+        url: &str,
+        install_id: &str,
+        policy: NetworkPolicy,
+        info: Arc<Mutex<ProxyInfo>>,
+    ) -> AraResult<Self> {
+        let url = crate::validate_loopback_url(url)?;
+        let mut m = Self::new("https://placeholder.invalid", install_id, policy, info)?;
+        m.url = url;
+        Ok(m)
+    }
+}
+
+impl ProxyModel {
     /// Registers this install with the proxy (proof of work). Retries once
     /// with a fresh challenge when the first one expired (`bad_challenge`).
     pub fn register(&self, cancel: &CancellationToken) -> AraResult<()> {

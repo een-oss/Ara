@@ -9,7 +9,7 @@ use std::sync::{Arc, Mutex};
 
 const CATALOG: &str = include_str!("../../../catalog/models.json");
 
-/// Default ARA Cloud endpoint (override with ARA_CLOUD_URL; https only).
+/// Default ARA Cloud endpoint (override with ARA_CLOUD_URL: https, or http://127.0.0.1:PORT for a local ara-server).
 const CLOUD_URL: &str = "https://ara-proxy.zeroxjacks.workers.dev";
 pub const CLOUD_ID: &str = "ara-cloud";
 pub const CONSENT_REQUIRED: &str = "consent_required";
@@ -127,7 +127,12 @@ impl Engine {
         };
         use ara_inference::LoadedModel;
         let info = Arc::new(Mutex::new(ProxyInfo::default()));
-        let mut m = ProxyModel::new(&self.cloud_url, &self.install_id, NetworkPolicy::Online, info)?;
+        let mut m = if self.cloud_url.starts_with("http://") {
+            // Self-hosted ara-server on this PC (loopback only, checked by the core).
+            ProxyModel::new_local(&self.cloud_url, &self.install_id, NetworkPolicy::Online, info)?
+        } else {
+            ProxyModel::new(&self.cloud_url, &self.install_id, NetworkPolicy::Online, info)?
+        };
         m.generate_chat(chat, &GenerationParams::default(), &CancellationToken::new(), on_text)?;
         Ok(())
     }

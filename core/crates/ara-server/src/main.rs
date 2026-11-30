@@ -20,7 +20,7 @@ use tiny_http::{Header, Method, Request, Response, Server};
 
 struct Provider {
     name: &'static str,
-    url: &'static str,
+    url: String,
     key: String,
     model: String,
     cap: u64,
@@ -126,7 +126,7 @@ fn call_provider(p: &Provider, msgs: &[Value], mt: u64, t: f64) -> Option<String
     let agent: ureq::Agent = ureq::Agent::config_builder().timeout_global(Some(Duration::from_secs(45))).build().into();
     let body = json!({"model": p.model, "messages": msgs, "max_tokens": mt, "temperature": t});
     let mut r = agent
-        .post(p.url)
+        .post(&p.url)
         .header("authorization", &format!("Bearer {}", p.key))
         .header("content-type", "application/json")
         .send(body.to_string())
@@ -171,6 +171,7 @@ fn read_body(req: &mut Request, max: usize) -> Option<Vec<u8>> {
     (buf.len() <= max).then_some(buf)
 }
 
+const GROQ_URL: &str = "https://api.groq.com/openai/v1/chat/completions";
 const ADMIN_HTML: &str = include_str!("admin.html");
 
 fn admin(app: &App, mut req: Request, path: &str, ip: &str) {
@@ -301,20 +302,67 @@ fn handle(app: &App, mut req: Request) {
     err(req, 502, "upstream_failed")
 }
 
+fn random_hex(n: usize) -> String {
+    use ring::rand::SecureRandom;
+    let mut b = vec![0u8; n];
+    ring::rand::SystemRandom::new().fill(&mut b).expect("system randomness");
+    hex(&b)
+}
+
+fn write_private(p: &std::path::Path, text: &str) {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        use std::io::Write;
+        if let Ok(mut f) = std::fs::OpenOptions::new().write(true).create(true).truncate(true).mode(0o600).open(p) {
+            let _ = f.write_all(text.as_bytes());
+        }
+    }
+    #[cfg(not(unix))]
+    {
+        // Windows: the file lives in the user's own profile folder by default.
+        let _ = std::fs::write(p, text);
+    }
+}
+
 fn main() {
-    let admin_token = env("ARA_ADMIN_TOKEN").unwrap_or_default();
-    let reg_secret = env("ARA_REG_SECRET").unwrap_or_default();
+    let bind = env("ARA_BIND").unwrap_or_else(|| "127.0.0.1:8787".into());
+    let state = env("ARA_STATE").unwrap_or_else(|| "ara-server-state.json".into());
+    let mut admin_token = env("ARA_ADMIN_TOKEN").unwrap_or_default();
+    let mut reg_secret = env("ARA_REG_SECRET").unwrap_or_default();
     if admin_token.len() < 24 || reg_secret.len() < 24 {
-        eprintln!("Set ARA_ADMIN_TOKEN and ARA_REG_SECRET (each at least 24 characters). Refusing to start.");
-        std::process::exit(2);
+        // Local use only: on loopback, make strong secrets once and keep them
+        // next to the state file. Any other bind address must set them itself.
+        let loopback = bind.starts_with("127.0.0.1:") || bind.starts_with("[::1]:");
+        if !loopback || !admin_token.is_empty() || !reg_secret.is_empty() {
+            eprintln!("Set ARA_ADMIN_TOKEN and ARA_REG_SECRET (each at least 24 characters). Refusing to start.");
+            std::process::exit(2);
+        }
+        let f = std::path::PathBuf::from(format!("{state}.secrets"));
+        let saved = std::fs::read_to_string(&f).unwrap_or_default();
+        let mut it = saved.lines();
+        match (it.next(), it.next()) {
+            (Some(a), Some(r)) if a.len() >= 24 && r.len() >= 24 => {
+                admin_token = a.into();
+                reg_secret = r.into();
+            }
+            _ => {
+                admin_token = random_hex(24);
+                reg_secret = random_hex(24);
+                write_private(&f, &format!("{admin_token}\n{reg_secret}\n"));
+                eprintln!("First run: admin token saved in {}", f.display());
+            }
+        }
     }
     let mut providers = vec![];
     for (name, url, kenv, menv, dm, cenv, dc) in [
-        ("groq", "https://api.groq.com/openai/v1/chat/completions", "GROQ_KEY", "GROQ_MODEL", "openai/gpt-oss-120b", "CAP_GROQ", 800),
+        ("groq", GROQ_URL, "GROQ_KEY", "GROQ_MODEL", "openai/gpt-oss-120b", "CAP_GROQ", 800),
         ("openrouter", "https://openrouter.ai/api/v1/chat/completions", "OR_KEY", "OR_MODEL", "openrouter/free", "CAP_OR", 45),
         ("gemini", "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", "GEMINI_KEY", "GEMINI_MODEL", "gemini-3.5-flash-lite", "CAP_GEMINI", 150),
     ] {
         if let Some(key) = env(kenv) {
+            // GROQ_URL lets tests point groq at a fake upstream; it is a trusted env setting.
+            let url = if name == "groq" { env("GROQ_URL").unwrap_or(url.into()) } else { url.to_string() };
             providers.push(Provider { name, url, key, model: env(menv).unwrap_or(dm.into()), cap: envn(cenv, dc) });
         }
     }
@@ -327,8 +375,6 @@ fn main() {
         ip_new_ids: envn("IP_NEW_IDS", d.ip_new_ids),
         reg_daily: envn("REG_DAILY", d.reg_daily),
     };
-    let state = env("ARA_STATE").unwrap_or_else(|| "ara-server-state.json".into());
-    let bind = env("ARA_BIND").unwrap_or_else(|| "127.0.0.1:8787".into());
     let app = Arc::new(App {
         quota: Quota::new(Some(state.into())),
         limits,
