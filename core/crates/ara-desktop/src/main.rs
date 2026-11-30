@@ -41,6 +41,7 @@ struct Msg {
 struct Chat {
     title: String,
     msgs: Vec<Msg>,
+    archived: bool,
 }
 
 struct State {
@@ -52,6 +53,8 @@ struct State {
     cur: Option<usize>,
     gate: ConsentGate,
     busy: bool,
+    /// Chat indices currently shown in the sidebar.
+    visible: Vec<usize>,
     status: String,
     status_failed: bool,
 }
@@ -86,6 +89,7 @@ fn load_chats(json: &str) -> Vec<Chat> {
             a.iter()
                 .map(|c| Chat {
                     title: c["title"].as_str().unwrap_or("").to_string(),
+                    archived: c["archived"].as_bool().unwrap_or(false),
                     msgs: c["messages"]
                         .as_array()
                         .map(|m| {
@@ -109,7 +113,7 @@ fn save(st: &State) {
         .chats
         .iter()
         .map(|c| {
-            json!({"title": c.title, "messages": c.msgs.iter().filter(|m| !m.failed)
+            json!({"title": c.title, "archived": c.archived, "messages": c.msgs.iter().filter(|m| !m.failed)
                 .map(|m| json!({"role": m.role, "content": m.content})).collect::<Vec<_>>()})
         })
         .collect();
@@ -168,19 +172,36 @@ fn privacy_text() -> String {
 
 fn refresh(app: &App, model_index: Option<usize>) {
     with(|st| {
-        let chats: Vec<ChatItem> = st
+        // Archived chats stay out of the sidebar unless the user asks for them;
+        // `visible` keeps the list index and the chat index in step.
+        let include_archived = app.get_show_archived_chats();
+        let visible: Vec<usize> = st
             .chats
             .iter()
             .enumerate()
-            .map(|(i, c)| ChatItem {
-                title: if c.title.is_empty() {
-                    i18n::tr("d_chat_default").into()
-                } else {
-                    c.title.as_str().into()
-                },
-                selected: st.cur == Some(i),
+            .filter(|(_, c)| include_archived || !c.archived)
+            .map(|(i, _)| i)
+            .collect();
+        let chats: Vec<ChatItem> = visible
+            .iter()
+            .map(|&i| {
+                let c = &st.chats[i];
+                ChatItem {
+                    title: if c.title.is_empty() {
+                        i18n::tr("d_chat_default").into()
+                    } else {
+                        c.title.as_str().into()
+                    },
+                    selected: st.cur == Some(i),
+                }
             })
             .collect();
+        st.visible = visible;
+        app.set_chat_archived(
+            st.cur
+                .and_then(|i| st.chats.get(i))
+                .is_some_and(|c| c.archived),
+        );
         let msgs: Vec<MsgItem> = st
             .cur
             .and_then(|i| st.chats.get(i))
@@ -354,6 +375,7 @@ fn start_send(app: &App, text: String) {
                 Chat {
                     title: String::new(),
                     msgs: vec![],
+                    archived: false,
                 },
             );
             st.cur = Some(0);
@@ -449,6 +471,7 @@ fn run() -> AraResult<()> {
             cur,
             gate: ConsentGate::default(),
             busy: false,
+            visible: Vec::new(),
             status: String::new(),
             status_failed: false,
         })
@@ -1059,10 +1082,30 @@ fn run() -> AraResult<()> {
     });
     let w = app.as_weak();
     app.on_select_chat(move |i| {
-        if with(|st| st.busy || i < 0 || i as usize >= st.chats.len()) {
+        if with(|st| st.busy || i < 0 || i as usize >= st.visible.len()) {
             return;
         }
-        with(|st| st.cur = Some(i as usize));
+        with(|st| st.cur = st.visible.get(i as usize).copied());
+        if let Some(app) = w.upgrade() {
+            refresh(&app, None);
+        }
+    });
+    let w = app.as_weak();
+    app.on_archive_chat(move || {
+        let Some(app) = w.upgrade() else { return };
+        if with(|st| st.busy) {
+            return;
+        }
+        with(|st| {
+            if let Some(c) = st.cur.and_then(|i| st.chats.get_mut(i)) {
+                c.archived = !c.archived;
+                save(st);
+            }
+        });
+        refresh(&app, None);
+    });
+    let w = app.as_weak();
+    app.on_show_archived_chats_changed(move |_| {
         if let Some(app) = w.upgrade() {
             refresh(&app, None);
         }
