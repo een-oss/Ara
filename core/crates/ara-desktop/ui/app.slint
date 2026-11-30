@@ -145,17 +145,20 @@ export struct EvRow { id: string, label: string, enabled: bool }
 component Btn inherits Rectangle {
     in property <string> label;
     in property <bool> primary: false;
+    // Text-only: for actions that must not compete with the screen's one main
+    // action (delete, archive, the per-message buttons).
+    in property <bool> quiet: false;
     in property <bool> enabled: true;
     callback clicked();
     height: 40px;
     border-radius: 12px;
-    background: !enabled ? C.variant : primary ? C.primary : C.bg;
-    border-width: primary ? 0px : 1px;
+    background: !enabled ? C.variant : primary ? C.primary : quiet ? transparent : C.bg;
+    border-width: primary || quiet ? 0px : 1px;
     border-color: C.line;
     opacity: enabled ? 1.0 : 0.5;
     Text {
         text: root.label;
-        color: !root.enabled ? C.muted : root.primary ? #FFFFFF : C.text;
+        color: !root.enabled ? C.muted : root.primary ? #FFFFFF : quiet ? C.muted : C.text;
         font-size: 15px;
         horizontal-alignment: center;
         vertical-alignment: center;
@@ -357,6 +360,7 @@ export component App inherits Window {
                             spacing: 6px;
                             if m.mine : Btn {
                                 label: Tr.msg-edit;
+                                quiet: true;
                                 clicked => {
                                     open-message-actions = -1;
                                     message-action(i, 0);
@@ -364,6 +368,7 @@ export component App inherits Window {
                             }
                             if !m.mine && i == messages.length - 1 : Btn {
                                 label: Tr.msg-regenerate;
+                                quiet: true;
                                 clicked => {
                                     open-message-actions = -1;
                                     message-action(i, 2);
@@ -371,6 +376,7 @@ export component App inherits Window {
                             }
                             Btn {
                                 label: Tr.msg-copy;
+                                quiet: true;
                                 clicked => {
                                     open-message-actions = -1;
                                     message-action(i, 3);
@@ -378,6 +384,7 @@ export component App inherits Window {
                             }
                             Btn {
                                 label: Tr.msg-delete;
+                                quiet: true;
                                 clicked => {
                                     open-message-actions = -1;
                                     message-action(i, 1);
@@ -923,8 +930,8 @@ export component App inherits Window {
                 HorizontalLayout {
                     spacing: 8px;
                     // Unarchive stays reachable right after archiving, when the row is gone from the list.
-                    Btn { label: chat-archived ? "Unarchive / إلغاء الأرشفة" : "Archive / أرشفة"; enabled: !busy && (chats.length > 0 || chat-archived); clicked => { archive-chat(); } }
-                    Btn { label: Tr.delete-chat; enabled: !busy; clicked => { delete-chat(); } }
+                    Btn { label: chat-archived ? "Unarchive / إلغاء الأرشفة" : "Archive / أرشفة"; quiet: true; enabled: !busy && (chats.length > 0 || chat-archived); clicked => { archive-chat(); } }
+                    Btn { label: Tr.delete-chat; quiet: true; enabled: !busy; clicked => { delete-chat(); } }
                 }
                 CheckBox { text: "Show archived / إظهار المؤرشفة"; checked <=> show-archived-chats; toggled => { show-archived-chats-changed(self.checked); } }
                 Text {
