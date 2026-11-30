@@ -92,10 +92,19 @@ impl Snapshot {
     }
 
     fn write_recovery(&self) -> AraResult<()> {
+        // A copy left behind by an earlier failed rollback is the only way back
+        // to that data: never overwrite it silently.
         if self.recovery.exists() {
-            std::fs::remove_dir_all(&self.recovery)?;
+            let used = std::fs::read_dir(&self.recovery)?.next().is_some();
+            if used {
+                return Err(AraError::InvalidInput(format!(
+                    "an earlier restore left a recovery copy in {}; move or delete it before restoring again",
+                    self.recovery.display()
+                )));
+            }
         }
         std::fs::create_dir_all(&self.recovery)?;
+        restrict(&self.recovery, true)?;
         for (path, prior) in &self.entries {
             let name = path
                 .file_name()
@@ -103,12 +112,19 @@ impl Snapshot {
                 .unwrap_or_else(|| "store".into());
             match prior {
                 Prior::Missing => {}
-                Prior::File(bytes) => std::fs::write(self.recovery.join(&name), bytes)?,
+                Prior::File(bytes) => {
+                    let copy = self.recovery.join(&name);
+                    std::fs::write(&copy, bytes)?;
+                    restrict(&copy, false)?;
+                }
                 Prior::Dir(files) => {
                     let dir = self.recovery.join(&name);
                     std::fs::create_dir_all(&dir)?;
+                    restrict(&dir, true)?;
                     for (file, bytes) in files {
-                        std::fs::write(dir.join(file), bytes)?;
+                        let copy = dir.join(file);
+                        std::fs::write(&copy, bytes)?;
+                        restrict(&copy, false)?;
                     }
                 }
             }
@@ -145,6 +161,21 @@ impl Snapshot {
     pub fn keep(self) {
         let _ = std::fs::remove_dir_all(&self.recovery);
     }
+}
+
+/// Recovery copies hold the same bytes as the live stores (encrypted stores stay
+/// encrypted), so they get the same owner-only access on Unix.
+#[cfg(unix)]
+fn restrict(path: &Path, dir: bool) -> AraResult<()> {
+    use std::os::unix::fs::PermissionsExt;
+    let mode = if dir { 0o700 } else { 0o600 };
+    std::fs::set_permissions(path, std::fs::Permissions::from_mode(mode))?;
+    Ok(())
+}
+#[cfg(not(unix))]
+fn restrict(_: &Path, _: bool) -> AraResult<()> {
+    // Windows ACLs are not applied here; the desktop build is unverified there.
+    Ok(())
 }
 
 pub fn restore(path: &Path, pass: &str) -> AraResult<(String, String, Option<String>)> {
@@ -274,6 +305,44 @@ mod tests {
         assert_eq!(
             std::fs::read(recovery.join("chats.enc")).unwrap(),
             b"old chats"
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn recovery_copy_is_owner_only() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        let chats = dir.path().join("chats.enc");
+        std::fs::write(&chats, b"sealed bytes").unwrap();
+        let missions = dir.path().join("missions");
+        std::fs::create_dir(&missions).unwrap();
+        std::fs::write(missions.join("m1.json"), b"sealed mission").unwrap();
+        let recovery = dir.path().join("recovery");
+        let _guard = Snapshot::take(&[chats, missions], &recovery).unwrap();
+        let mode = |p: &std::path::Path| std::fs::metadata(p).unwrap().permissions().mode() & 0o777;
+        assert_eq!(mode(&recovery), 0o700);
+        assert_eq!(mode(&recovery.join("chats.enc")), 0o600);
+        assert_eq!(mode(&recovery.join("missions")), 0o700);
+        assert_eq!(mode(&recovery.join("missions").join("m1.json")), 0o600);
+    }
+
+    #[test]
+    fn stale_recovery_copy_is_not_overwritten() {
+        let dir = tempfile::tempdir().unwrap();
+        let chats = dir.path().join("chats.enc");
+        std::fs::write(&chats, b"current").unwrap();
+        let recovery = dir.path().join("recovery");
+        std::fs::create_dir(&recovery).unwrap();
+        std::fs::write(recovery.join("chats.enc"), b"only copy of older data").unwrap();
+        let attempt = Snapshot::take(&[chats], &recovery);
+        assert!(
+            attempt.is_err(),
+            "a used recovery copy must block a new restore"
+        );
+        assert_eq!(
+            std::fs::read(recovery.join("chats.enc")).unwrap(),
+            b"only copy of older data"
         );
     }
 
