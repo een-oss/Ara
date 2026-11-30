@@ -17,6 +17,8 @@ pub fn apply_language(app: &App, pref: &str, local_server: bool) {
     t.set_window_title(if tag == "ar" { "ARA آرا" } else { "ARA" }.into());
     t.set_new_chat(tr("new_chat").into());
     t.set_send(tr("send").into());
+    t.set_voice_title(tr("d_voice_title").into());
+    t.set_voice_note(tr("d_voice_note").into());
     t.set_voice_read(tr("d_voice_read").into());
     t.set_voice_stop(tr("d_voice_stop").into());
     t.set_delete_chat(tr("delete").into());

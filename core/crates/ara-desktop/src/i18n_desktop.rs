@@ -3144,6 +3144,8 @@ const VOICE_AR: Table = &[
     ("d_voice_reading", "يُقرأ بصوت عالٍ بالأصوات المثبتة في ويندوز."),
     ("d_voice_unsupported", "الإخراج الصوتي غير متاح على هذا النظام."),
     ("d_voice_nothing", "لا يوجد رد لقراءته بعد."),
+    ("d_voice_title", "الصوت"),
+    ("d_voice_note", "قراءة الردود بصوت عالٍ تستخدم الأصوات المثبتة في ويندوز. النطق بالعربية يحتاج صوتًا عربيًا مثبتًا هناك."),
 ];
 
 const VOICE_BN: Table = &[
@@ -3152,6 +3154,8 @@ const VOICE_BN: Table = &[
     ("d_voice_reading", "উইন্ডোজে ইনস্টল করা কণ্ঠে জোরে পড়া হচ্ছে।"),
     ("d_voice_unsupported", "এই সিস্টেমে কথা বলা উপলব্ধ নেই।"),
     ("d_voice_nothing", "পড়ার মতো কোনো উত্তর এখনো নেই।"),
+    ("d_voice_title", "কণ্ঠস্বর"),
+    ("d_voice_note", "জোরে উত্তর পড়া উইন্ডোজে ইনস্টল করা কণ্ঠ ব্যবহার করে। আরবিতে পড়তে সেখানে আরবি কণ্ঠ ইনস্টল থাকা দরকার।"),
 ];
 
 const VOICE_DE: Table = &[
@@ -3160,6 +3164,8 @@ const VOICE_DE: Table = &[
     ("d_voice_reading", "Wird mit den in Windows installierten Stimmen vorgelesen."),
     ("d_voice_unsupported", "Sprachausgabe ist auf diesem System nicht verfügbar."),
     ("d_voice_nothing", "Es gibt noch keine Antwort zum Vorlesen."),
+    ("d_voice_title", "Stimme"),
+    ("d_voice_note", "Antworten werden mit den in Windows installierten Stimmen vorgelesen. Für Arabisch muss dort eine arabische Stimme installiert sein."),
 ];
 
 const VOICE_EL: Table = &[
@@ -3168,6 +3174,8 @@ const VOICE_EL: Table = &[
     ("d_voice_reading", "Ανάγνωση με τις φωνές που είναι εγκατεστημένες στα Windows."),
     ("d_voice_unsupported", "Η εκφώνηση δεν είναι διαθέσιμη σε αυτό το σύστημα."),
     ("d_voice_nothing", "Δεν υπάρχει ακόμη απάντηση για ανάγνωση."),
+    ("d_voice_title", "Φωνή"),
+    ("d_voice_note", "Η ανάγνωση απαντήσεων χρησιμοποιεί τις φωνές που είναι εγκατεστημένες στα Windows. Για αραβικά χρειάζεται αραβική φωνή εγκατεστημένη εκεί."),
 ];
 
 const VOICE_EN: Table = &[
@@ -3176,6 +3184,8 @@ const VOICE_EN: Table = &[
     ("d_voice_reading", "Reading aloud with the voices installed in Windows."),
     ("d_voice_unsupported", "Speech output isn't available on this system."),
     ("d_voice_nothing", "There is no reply to read yet."),
+    ("d_voice_title", "Voice"),
+    ("d_voice_note", "Reading replies aloud uses the voices installed in Windows. Arabic speech needs an Arabic voice installed there."),
 ];
 
 const VOICE_ES: Table = &[
@@ -3184,6 +3194,8 @@ const VOICE_ES: Table = &[
     ("d_voice_reading", "Leyendo en voz alta con las voces instaladas en Windows."),
     ("d_voice_unsupported", "La salida de voz no está disponible en este sistema."),
     ("d_voice_nothing", "Todavía no hay una respuesta que leer."),
+    ("d_voice_title", "Voz"),
+    ("d_voice_note", "Leer respuestas en voz alta usa las voces instaladas en Windows. Para el árabe hace falta una voz árabe instalada allí."),
 ];
 
 const VOICE_FA: Table = &[
@@ -3192,6 +3204,8 @@ const VOICE_FA: Table = &[
     ("d_voice_reading", "با صداهای نصب‌شده در ویندوز بلند خوانده می‌شود."),
     ("d_voice_unsupported", "خواندن با صدا در این سیستم در دسترس نیست."),
     ("d_voice_nothing", "هنوز پاسخی برای خواندن نیست."),
+    ("d_voice_title", "صدا"),
+    ("d_voice_note", "خواندن پاسخ‌ها با صدا از صداهای نصب‌شده در ویندوز استفاده می‌کند. برای عربی باید صدای عربی در آنجا نصب باشد."),
 ];
 
 const VOICE_FR: Table = &[
@@ -3200,6 +3214,8 @@ const VOICE_FR: Table = &[
     ("d_voice_reading", "Lecture avec les voix installées dans Windows."),
     ("d_voice_unsupported", "La lecture audio n'est pas disponible sur ce système."),
     ("d_voice_nothing", "Il n'y a pas encore de réponse à lire."),
+    ("d_voice_title", "Voix"),
+    ("d_voice_note", "La lecture des réponses utilise les voix installées dans Windows. Pour l'arabe, une voix arabe doit y être installée."),
 ];
 
 const VOICE_HI: Table = &[
@@ -3208,6 +3224,8 @@ const VOICE_HI: Table = &[
     ("d_voice_reading", "Windows में इंस्टॉल आवाज़ों से ज़ोर से पढ़ा जा रहा है।"),
     ("d_voice_unsupported", "इस सिस्टम पर आवाज़ में पढ़ना उपलब्ध नहीं है।"),
     ("d_voice_nothing", "अभी पढ़ने के लिए कोई जवाब नहीं है।"),
+    ("d_voice_title", "आवाज़"),
+    ("d_voice_note", "ज़ोर से जवाब पढ़ना Windows में इंस्टॉल आवाज़ों का उपयोग करता है। अरबी के लिए वहाँ अरबी आवाज़ इंस्टॉल होनी चाहिए।"),
 ];
 
 const VOICE_ID: Table = &[
@@ -3216,6 +3234,8 @@ const VOICE_ID: Table = &[
     ("d_voice_reading", "Dibacakan dengan suara yang terpasang di Windows."),
     ("d_voice_unsupported", "Keluaran suara tidak tersedia di sistem ini."),
     ("d_voice_nothing", "Belum ada balasan untuk dibacakan."),
+    ("d_voice_title", "Suara"),
+    ("d_voice_note", "Membacakan balasan memakai suara yang terpasang di Windows. Untuk bahasa Arab perlu suara Arab terpasang di sana."),
 ];
 
 const VOICE_IT: Table = &[
@@ -3224,6 +3244,8 @@ const VOICE_IT: Table = &[
     ("d_voice_reading", "Lettura con le voci installate in Windows."),
     ("d_voice_unsupported", "L'uscita vocale non è disponibile su questo sistema."),
     ("d_voice_nothing", "Non c'è ancora una risposta da leggere."),
+    ("d_voice_title", "Voce"),
+    ("d_voice_note", "La lettura delle risposte usa le voci installate in Windows. Per l'arabo serve una voce araba installata lì."),
 ];
 
 const VOICE_JA: Table = &[
@@ -3232,6 +3254,8 @@ const VOICE_JA: Table = &[
     ("d_voice_reading", "Windows にインストールされた音声で読み上げています。"),
     ("d_voice_unsupported", "このシステムでは読み上げを利用できません。"),
     ("d_voice_nothing", "まだ読み上げる返信がありません。"),
+    ("d_voice_title", "音声"),
+    ("d_voice_note", "返信の読み上げには Windows にインストールされた音声を使います。アラビア語を読むには、そこにアラビア語の音声が必要です。"),
 ];
 
 const VOICE_KO: Table = &[
@@ -3240,6 +3264,8 @@ const VOICE_KO: Table = &[
     ("d_voice_reading", "Windows에 설치된 음성으로 읽고 있습니다."),
     ("d_voice_unsupported", "이 시스템에서는 음성 출력을 사용할 수 없습니다."),
     ("d_voice_nothing", "아직 읽을 답변이 없습니다."),
+    ("d_voice_title", "음성"),
+    ("d_voice_note", "답변 읽기는 Windows에 설치된 음성을 사용합니다. 아랍어를 읽으려면 거기에 아랍어 음성이 설치되어 있어야 합니다."),
 ];
 
 const VOICE_MS: Table = &[
@@ -3248,6 +3274,8 @@ const VOICE_MS: Table = &[
     ("d_voice_reading", "Dibaca dengan suara yang dipasang dalam Windows."),
     ("d_voice_unsupported", "Output suara tidak tersedia pada sistem ini."),
     ("d_voice_nothing", "Belum ada balasan untuk dibaca."),
+    ("d_voice_title", "Suara"),
+    ("d_voice_note", "Membaca balasan menggunakan suara yang dipasang dalam Windows. Untuk bahasa Arab, suara Arab perlu dipasang di sana."),
 ];
 
 const VOICE_NL: Table = &[
@@ -3256,6 +3284,8 @@ const VOICE_NL: Table = &[
     ("d_voice_reading", "Wordt voorgelezen met de stemmen die in Windows zijn geïnstalleerd."),
     ("d_voice_unsupported", "Spraakuitvoer is niet beschikbaar op dit systeem."),
     ("d_voice_nothing", "Er is nog geen antwoord om voor te lezen."),
+    ("d_voice_title", "Stem"),
+    ("d_voice_note", "Antwoorden worden voorgelezen met de stemmen die in Windows zijn geïnstalleerd. Voor Arabisch moet daar een Arabische stem zijn geïnstalleerd."),
 ];
 
 const VOICE_PL: Table = &[
@@ -3264,6 +3294,8 @@ const VOICE_PL: Table = &[
     ("d_voice_reading", "Czytanie głosami zainstalowanymi w Windows."),
     ("d_voice_unsupported", "Wymowa nie jest dostępna w tym systemie."),
     ("d_voice_nothing", "Nie ma jeszcze odpowiedzi do przeczytania."),
+    ("d_voice_title", "Głos"),
+    ("d_voice_note", "Czytanie odpowiedzi używa głosów zainstalowanych w Windows. Do arabskiego potrzebny jest tam zainstalowany głos arabski."),
 ];
 
 const VOICE_PT: Table = &[
@@ -3272,6 +3304,8 @@ const VOICE_PT: Table = &[
     ("d_voice_reading", "A ler com as vozes instaladas no Windows."),
     ("d_voice_unsupported", "A saída de voz não está disponível neste sistema."),
     ("d_voice_nothing", "Ainda não há resposta para ler."),
+    ("d_voice_title", "Voz"),
+    ("d_voice_note", "Ler respostas em voz alta usa as vozes instaladas no Windows. Para árabe é preciso uma voz árabe instalada lá."),
 ];
 
 const VOICE_RU: Table = &[
@@ -3280,6 +3314,8 @@ const VOICE_RU: Table = &[
     ("d_voice_reading", "Чтение голосами, установленными в Windows."),
     ("d_voice_unsupported", "Озвучивание недоступно в этой системе."),
     ("d_voice_nothing", "Ответа для чтения пока нет."),
+    ("d_voice_title", "Голос"),
+    ("d_voice_note", "Чтение ответов использует голоса, установленные в Windows. Для арабского там нужен установленный арабский голос."),
 ];
 
 const VOICE_SW: Table = &[
@@ -3288,6 +3324,8 @@ const VOICE_SW: Table = &[
     ("d_voice_reading", "Inasomwa kwa sauti zilizosakinishwa kwenye Windows."),
     ("d_voice_unsupported", "Sauti haipatikani kwenye mfumo huu."),
     ("d_voice_nothing", "Hakuna jibu la kusoma bado."),
+    ("d_voice_title", "Sauti"),
+    ("d_voice_note", "Kusoma majibu kwa sauti hutumia sauti zilizosakinishwa kwenye Windows. Kwa Kiarabu, sauti ya Kiarabu inahitaji kusakinishwa hapo."),
 ];
 
 const VOICE_TR: Table = &[
@@ -3296,6 +3334,8 @@ const VOICE_TR: Table = &[
     ("d_voice_reading", "Windows'ta yüklü seslerle sesli okunuyor."),
     ("d_voice_unsupported", "Bu sistemde sesli okuma kullanılamıyor."),
     ("d_voice_nothing", "Henüz okunacak bir yanıt yok."),
+    ("d_voice_title", "Ses"),
+    ("d_voice_note", "Yanıtları sesli okuma, Windows'ta yüklü sesleri kullanır. Arapça için orada Arapça bir sesin yüklü olması gerekir."),
 ];
 
 const VOICE_UK: Table = &[
@@ -3304,6 +3344,8 @@ const VOICE_UK: Table = &[
     ("d_voice_reading", "Читання голосами, встановленими у Windows."),
     ("d_voice_unsupported", "Озвучення недоступне в цій системі."),
     ("d_voice_nothing", "Відповіді для читання ще немає."),
+    ("d_voice_title", "Голос"),
+    ("d_voice_note", "Читання відповідей використовує голоси, встановлені у Windows. Для арабської там потрібен встановлений арабський голос."),
 ];
 
 const VOICE_UR: Table = &[
@@ -3312,6 +3354,8 @@ const VOICE_UR: Table = &[
     ("d_voice_reading", "ونڈوز میں نصب آوازوں کے ساتھ بلند آواز میں پڑھا جا رہا ہے۔"),
     ("d_voice_unsupported", "اس سسٹم پر آواز میں پڑھنا دستیاب نہیں۔"),
     ("d_voice_nothing", "ابھی پڑھنے کے لیے کوئی جواب نہیں۔"),
+    ("d_voice_title", "آواز"),
+    ("d_voice_note", "جوابات بلند آواز میں پڑھنا ونڈوز میں نصب آوازوں سے ہوتا ہے۔ عربی کے لیے وہاں عربی آواز نصب ہونی چاہیے۔"),
 ];
 
 const VOICE_VI: Table = &[
@@ -3320,6 +3364,8 @@ const VOICE_VI: Table = &[
     ("d_voice_reading", "Đang đọc bằng giọng có sẵn trong Windows."),
     ("d_voice_unsupported", "Tính năng đọc thành tiếng không có trên hệ thống này."),
     ("d_voice_nothing", "Chưa có câu trả lời để đọc."),
+    ("d_voice_title", "Giọng nói"),
+    ("d_voice_note", "Đọc to câu trả lời dùng giọng đã cài trong Windows. Muốn đọc tiếng Ả Rập cần cài giọng Ả Rập ở đó."),
 ];
 
 const VOICE_ZH: Table = &[
@@ -3328,6 +3374,8 @@ const VOICE_ZH: Table = &[
     ("d_voice_reading", "正在使用 Windows 中已安装的语音朗读。"),
     ("d_voice_unsupported", "此系统不支持语音朗读。"),
     ("d_voice_nothing", "还没有可朗读的回复。"),
+    ("d_voice_title", "语音"),
+    ("d_voice_note", "朗读回复使用 Windows 中已安装的语音。朗读阿拉伯语需要在其中安装阿拉伯语语音。"),
 ];
 const VOICE_TABLES: &[(&str, Table)] = &[
     ("ar", VOICE_AR),
@@ -3456,6 +3504,8 @@ pub fn get(lang: &str, key: &str) -> Option<&'static str> {
 
 /// Every key this module is expected to cover.
 pub const KEYS: &[&str] = &[
+    "d_voice_title",
+    "d_voice_note",
     "d_voice_read",
     "d_voice_stop",
     "d_voice_reading",

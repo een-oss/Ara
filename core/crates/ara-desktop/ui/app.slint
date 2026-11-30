@@ -23,6 +23,8 @@ export global Tr {
     in property <string> window-title;
     in property <string> new-chat;
     in property <string> send;
+    in property <string> voice-title;
+    in property <string> voice-note;
     in property <string> voice-read;
     in property <string> voice-stop;
     in property <string> delete-chat;
@@ -470,6 +472,8 @@ export component App inherits Window {
                 if page == 2 : Text { text: Tr.tab-settings; font-size: 26px; font-weight: 700; color: C.text; horizontal-alignment: Tr.align; }
                 if page == 2 : Text { text: Tr.language-title; color: C.text; horizontal-alignment: Tr.align; }
                 if page == 2 : ComboBox { model: lang-names; current-index <=> lang-index; selected => { lang-changed(lang-index); } }
+                if page == 2 : Text { text: Tr.voice-title; font-size: 20px; color: C.primary; horizontal-alignment: Tr.align; }
+                if page == 2 : Text { text: Tr.voice-note; horizontal-alignment: Tr.align; wrap: word-wrap; color: C.muted; }
                 if page == 2 : HorizontalLayout {
                     alignment: Tr.rtl ? end : start;
                     CheckBox { text: Tr.strict-title; checked: strict-offline; enabled: !busy; toggled => { strict-changed(self.checked); } }
