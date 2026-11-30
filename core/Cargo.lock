@@ -230,6 +230,7 @@ dependencies = [
 name = "ara-desktop"
 version = "0.1.0"
 dependencies = [
+ "ara-accounts",
  "ara-cloud",
  "ara-coordinator",
  "ara-core-api",

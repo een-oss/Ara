@@ -8,6 +8,7 @@
 
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
+mod accounts;
 mod backup;
 mod consent;
 mod engine;
@@ -56,6 +57,9 @@ struct State {
     chats: Vec<Chat>,
     cur: Option<usize>,
     gate: ConsentGate,
+    /// A connect request for a third-party account, held until the user
+    /// accepts the consent panel that names the host.
+    account_gate: accounts::ConsentGate,
     busy: bool,
     /// Chat indices currently shown in the sidebar.
     visible: Vec<usize>,
@@ -252,6 +256,7 @@ fn refresh(app: &App, model_index: Option<usize>) {
         }
     });
     refresh_hub(app);
+    refresh_accounts(app);
     refresh_store(app);
 }
 
@@ -324,6 +329,41 @@ fn refresh_hub(app: &App) {
             .collect();
         app.set_hub_providers(ModelRc::new(VecModel::from(items)));
     });
+}
+
+/// An account error for the status line: the friendly text without the core's
+/// internal "invalid input: " prefix.
+fn account_error(e: &ara_core_api::AraError) -> String {
+    friendly_error(e).replace("invalid input: ", "")
+}
+
+/// Connected accounts: one row per service, showing the handle when connected.
+fn refresh_accounts(app: &App) {
+    let dir = data_dir();
+    let list = accounts::load(&dir);
+    let label = |service: &str| -> String {
+        list.iter()
+            .find(|a| a.service == service)
+            .map(|a| {
+                let who = if a.display.is_empty() {
+                    a.service.clone()
+                } else {
+                    a.display.clone()
+                };
+                if a.chat_id.is_empty() {
+                    who
+                } else {
+                    format!("{who} · {}", a.chat_id)
+                }
+            })
+            .unwrap_or_default()
+    };
+    let github = list.iter().any(|a| a.service == "github");
+    let telegram = list.iter().any(|a| a.service == "telegram");
+    app.set_account_github_connected(github);
+    app.set_account_telegram_connected(telegram);
+    app.set_account_github_label(label("github").as_str().into());
+    app.set_account_telegram_label(label("telegram").as_str().into());
 }
 
 fn refresh_tasks(app: &App) {
@@ -551,6 +591,7 @@ fn run() -> AraResult<()> {
             chats,
             cur,
             gate: ConsentGate::default(),
+            account_gate: accounts::ConsentGate::default(),
             busy: false,
             visible: Vec::new(),
             status: String::new(),
@@ -1139,6 +1180,67 @@ fn run() -> AraResult<()> {
         refresh(&app, None);
     });
 
+    let w_acc = app.as_weak();
+    app.on_account_connect(move |service, token, chat_id| {
+        let Some(app) = w_acc.upgrade() else { return };
+        // Nothing is sent yet: the request is held and the consent panel names
+        // the host the token would go to.
+        let asked = with(|st| st.account_gate.ask(&service, &token, &chat_id));
+        match asked {
+            Ok(host) => {
+                let text = i18n::tr("d_acc_consent").replace("%1$s", host);
+                app.set_account_consent(text.as_str().into());
+                app.set_account_status("".into());
+            }
+            Err(e) => {
+                app.set_account_consent("".into());
+                app.set_account_status(account_error(&e).into());
+            }
+        }
+    });
+
+    let w_acc_ans = app.as_weak();
+    app.on_account_consent_answer(move |accepted| {
+        let Some(app) = w_acc_ans.upgrade() else { return };
+        app.set_account_consent("".into());
+        if !accepted {
+            with(|st| st.account_gate.cancel());
+            app.set_account_status(i18n::tr("d_acc_cancelled").into());
+            return;
+        }
+        let Some(req) = with(|st| st.account_gate.take()) else {
+            return;
+        };
+        let policy = if app.get_strict_offline() {
+            ara_cloud::NetworkPolicy::StrictOffline
+        } else {
+            ara_cloud::NetworkPolicy::Online
+        };
+        match accounts::connect(&data_dir(), &req.service, &req.token, &req.chat_id, policy) {
+            Ok(a) => {
+                audit("account_connected");
+                let text = i18n::tr("d_acc_connected_as").replace("%1$s", &a.display);
+                app.set_account_status(text.as_str().into());
+            }
+            Err(e) => app.set_account_status(account_error(&e).into()),
+        }
+        refresh_accounts(&app);
+    });
+
+    let w_acc_rm = app.as_weak();
+    app.on_account_disconnect(move |service| {
+        let Some(app) = w_acc_rm.upgrade() else { return };
+        match accounts::remove(&data_dir(), &service) {
+            Ok(true) => {
+                audit("account_disconnected");
+                app.set_account_status(i18n::tr("d_acc_disconnected").into());
+            }
+            Ok(false) => {}
+            Err(e) => app.set_account_status(friendly_error(&e).into()),
+        }
+        refresh_accounts(&app);
+    });
+
     app.on_wipe(move || {
         let Some(app) = w_wipe.upgrade() else { return };
         if with(|st| st.busy) {
@@ -1153,13 +1255,14 @@ fn run() -> AraResult<()> {
                 "settings.json",
                 "privacy.log",
                 "integrity-baseline.json",
+                "accounts.json",
             ] {
                 let path = data_dir().join(name);
                 if path.exists() {
                     std::fs::remove_file(path)?;
                 }
             }
-            for name in ["missions", "scheduler"] {
+            for name in ["missions", "scheduler", "accounts"] {
                 let path = data_dir().join(name);
                 if path.exists() {
                     std::fs::remove_dir_all(path)?;
@@ -1175,6 +1278,7 @@ fn run() -> AraResult<()> {
                 st.chats.clear();
                 st.cur = None;
                 st.gate = ConsentGate::default();
+                st.account_gate = accounts::ConsentGate::default();
                 st.engine.set_strict_offline(true);
             });
             write_setting("strict_offline", json!(true))?;

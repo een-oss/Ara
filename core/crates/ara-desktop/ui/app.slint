@@ -69,6 +69,15 @@ export global Tr {
     in property <string> hub-add;
     in property <string> hub-allow;
     in property <string> hub-remove;
+    in property <string> acc-title;
+    in property <string> acc-note;
+    in property <string> acc-github-token;
+    in property <string> acc-telegram-token;
+    in property <string> acc-chat-id;
+    in property <string> acc-connect;
+    in property <string> acc-disconnect;
+    in property <string> acc-allow;
+    in property <string> acc-cancel;
     in property <string> privacy-title;
     in property <string> privacy-note;
     in property <string> restore-confirm;
@@ -152,6 +161,15 @@ export component App inherits Window {
     callback hub-add(string, string, string, string);
     callback hub-allow(string, bool);
     callback hub-remove(string);
+    in property <bool> account-github-connected: false;
+    in property <bool> account-telegram-connected: false;
+    in property <string> account-github-label;
+    in property <string> account-telegram-label;
+    in property <string> account-status;
+    in property <string> account-consent;
+    callback account-connect(string, string, string);
+    callback account-consent-answer(bool);
+    callback account-disconnect(string);
     in-out property <bool> show-wipe: false;
     callback strict-changed(bool);
     callback scan();
@@ -435,6 +453,54 @@ export component App inherits Window {
                     }
                 }
                 if page == 2 && !strict-offline : Text { text: hub-status; horizontal-alignment: Tr.align; wrap: word-wrap; color: C.text; }
+                if page == 2 && !strict-offline : Text { text: Tr.acc-title; horizontal-alignment: Tr.align; font-size: 20px; color: C.primary; }
+                if page == 2 && !strict-offline : Text { text: Tr.acc-note; horizontal-alignment: Tr.align; wrap: word-wrap; color: C.muted; }
+                if page == 2 && !strict-offline && account-github-connected : HorizontalLayout {
+                    spacing: 10px;
+                    alignment: Tr.rtl ? end : start;
+                    Text { text: account-github-label; color: C.text; vertical-alignment: center; }
+                    Btn { label: Tr.acc-disconnect; enabled: !busy; clicked => { account-disconnect("github"); } }
+                }
+                gh-token := LineEdit { visible: page == 2 && !strict-offline && !account-github-connected; placeholder-text: Tr.acc-github-token; horizontal-alignment: Tr.align; input-type: password; }
+                if page == 2 && !strict-offline && !account-github-connected : HorizontalLayout {
+                    spacing: 12px;
+                    alignment: Tr.rtl ? end : start;
+                    Btn {
+                        label: Tr.acc-connect;
+                        enabled: !busy;
+                        clicked => { account-connect("github", gh-token.text, ""); gh-token.text = ""; }
+                    }
+                }
+                if page == 2 && !strict-offline && account-telegram-connected : HorizontalLayout {
+                    spacing: 10px;
+                    alignment: Tr.rtl ? end : start;
+                    Text { text: account-telegram-label; color: C.text; vertical-alignment: center; }
+                    Btn { label: Tr.acc-disconnect; enabled: !busy; clicked => { account-disconnect("telegram"); } }
+                }
+                tg-token := LineEdit { visible: page == 2 && !strict-offline && !account-telegram-connected; placeholder-text: Tr.acc-telegram-token; horizontal-alignment: Tr.align; input-type: password; }
+                tg-chat := LineEdit { visible: page == 2 && !strict-offline && !account-telegram-connected; placeholder-text: Tr.acc-chat-id; horizontal-alignment: Tr.align; }
+                if page == 2 && !strict-offline && !account-telegram-connected : HorizontalLayout {
+                    spacing: 12px;
+                    alignment: Tr.rtl ? end : start;
+                    Btn {
+                        label: Tr.acc-connect;
+                        enabled: !busy;
+                        clicked => { account-connect("telegram", tg-token.text, tg-chat.text); tg-token.text = ""; }
+                    }
+                }
+                if page == 2 && !strict-offline && account-consent != "" : Text {
+                    text: account-consent;
+                    horizontal-alignment: Tr.align;
+                    wrap: word-wrap;
+                    color: C.text;
+                }
+                if page == 2 && !strict-offline && account-consent != "" : HorizontalLayout {
+                    spacing: 12px;
+                    alignment: Tr.rtl ? end : start;
+                    Btn { label: Tr.acc-cancel; width: 130px; clicked => { account-consent-answer(false); } }
+                    Btn { label: Tr.acc-allow; primary: true; width: 200px; clicked => { account-consent-answer(true); } }
+                }
+                if page == 2 && !strict-offline : Text { text: account-status; horizontal-alignment: Tr.align; wrap: word-wrap; color: C.text; }
                 if page == 2 : Text { text: Tr.backup-title; horizontal-alignment: Tr.align; font-size: 20px; color: C.primary; }
                 if page == 2 : Text { text: Tr.backup-note; horizontal-alignment: Tr.align; wrap: word-wrap; color: C.muted; }
                 archive := LineEdit { visible: page == 2; placeholder-text: Tr.backup-path; horizontal-alignment: Tr.align; }

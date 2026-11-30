@@ -20,23 +20,41 @@ const PROVIDER_ENTROPY: &[u8] = b"ara-desktop/provider-key/v1";
 /// bytes come back unchanged and the caller stores them owner-only; that is
 /// NOT a protection claim.
 pub fn seal_secret(secret: &str) -> AraResult<Vec<u8>> {
-    protect_with(secret.as_bytes(), PROVIDER_ENTROPY)
+    seal_secret_for(secret, PROVIDER_ENTROPY)
 }
 
 pub fn open_secret(blob: &[u8]) -> AraResult<String> {
-    let raw = unprotect_with(blob, PROVIDER_ENTROPY)?;
+    open_secret_for(blob, PROVIDER_ENTROPY)
+}
+
+/// Seal a secret under a purpose label. A blob sealed for one purpose (a
+/// provider key, an account token) cannot be opened as another.
+pub fn seal_secret_for(secret: &str, purpose: &[u8]) -> AraResult<Vec<u8>> {
+    protect_with(secret.as_bytes(), purpose)
+}
+
+pub fn open_secret_for(blob: &[u8], purpose: &[u8]) -> AraResult<String> {
+    let raw = unprotect_with(blob, purpose)?;
     String::from_utf8(raw).map_err(|_| AraError::Internal("stored secret is not text".into()))
 }
 
 /// Write a sealed secret next to the app's other private files.
 pub fn save_secret(path: &Path, secret: &str) -> AraResult<()> {
-    write_private(path, &seal_secret(secret)?)
+    save_secret_for(path, secret, PROVIDER_ENTROPY)
+}
+
+pub fn save_secret_for(path: &Path, secret: &str, purpose: &[u8]) -> AraResult<()> {
+    write_private(path, &seal_secret_for(secret, purpose)?)
 }
 
 /// The secret at `path`, or None when nothing is stored there yet.
 pub fn load_secret(path: &Path) -> AraResult<Option<String>> {
+    load_secret_for(path, PROVIDER_ENTROPY)
+}
+
+pub fn load_secret_for(path: &Path, purpose: &[u8]) -> AraResult<Option<String>> {
     match std::fs::read(path) {
-        Ok(blob) => Ok(Some(open_secret(&blob)?)),
+        Ok(blob) => Ok(Some(open_secret_for(&blob, purpose)?)),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
         Err(e) => Err(e.into()),
     }

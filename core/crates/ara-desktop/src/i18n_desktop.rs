@@ -1884,6 +1884,417 @@ const STORE_EL: Table = &[
     ("d_store_activated", "Η άδεια ενεργοποιήθηκε."),
 ];
 
+const ACC_AR: Table = &[
+    ("d_acc_title", "الحسابات المرتبطة"),
+    ("d_acc_note", "اربط GitHub أو Telegram ليتمكن آرا من العمل عليهما بالنيابة عنك. يُفحص الرمز مرة واحدة مع الخدمة عبر https ثم يبقى محميًا بواسطة النظام؛ لا يُخزَّن في ملفات التطبيق سوى اسم الحساب ومعرّف المحادثة."),
+    ("d_acc_github_token", "رمز GitHub"),
+    ("d_acc_telegram_token", "رمز بوت Telegram"),
+    ("d_acc_chat_id", "معرّف محادثة Telegram (اختياري)"),
+    ("d_acc_connect", "ربط"),
+    ("d_acc_disconnect", "إلغاء الربط"),
+    ("d_acc_allow", "السماح والربط"),
+    ("d_acc_cancel", "إلغاء"),
+    ("d_acc_consent", "الربط يرسل هذا الرمز إلى %1$s مرة واحدة عبر https لتتأكد الخدمة منه. لا يُرسل شيء آخر. أتسمح؟"),
+    ("d_acc_connected_as", "مرتبط باسم %1$s"),
+    ("d_acc_cancelled", "أُلغيت العملية. لم يُرسل شيء."),
+    ("d_acc_disconnected", "تم إلغاء الربط."),
+];
+
+const ACC_BN: Table = &[
+    ("d_acc_title", "সংযুক্ত অ্যাকাউন্ট"),
+    ("d_acc_note", "GitHub বা Telegram সংযুক্ত করুন যাতে ARA সেখানে আপনার হয়ে কাজ করতে পারে। টোকেন একবার https-এ সেবার সঙ্গে যাচাই করা হয়, তারপর সিস্টেম সেটি সুরক্ষিত রাখে; অ্যাপের ফাইলে শুধু অ্যাকাউন্টের নাম ও চ্যাট আইডি থাকে।"),
+    ("d_acc_github_token", "GitHub টোকেন"),
+    ("d_acc_telegram_token", "Telegram বট টোকেন"),
+    ("d_acc_chat_id", "Telegram চ্যাট আইডি (ঐচ্ছিক)"),
+    ("d_acc_connect", "সংযুক্ত করুন"),
+    ("d_acc_disconnect", "বিচ্ছিন্ন করুন"),
+    ("d_acc_allow", "অনুমতি দিন ও সংযুক্ত করুন"),
+    ("d_acc_cancel", "বাতিল"),
+    ("d_acc_consent", "সংযুক্ত করলে এই টোকেন একবার https-এ %1$s-এ পাঠানো হয় যাতে সেবা এটি নিশ্চিত করে। অন্য কিছু পাঠানো হয় না। অনুমতি দেবেন?"),
+    ("d_acc_connected_as", "%1$s হিসেবে সংযুক্ত"),
+    ("d_acc_cancelled", "বাতিল হয়েছে। কিছু পাঠানো হয়নি।"),
+    ("d_acc_disconnected", "বিচ্ছিন্ন হয়েছে।"),
+];
+
+const ACC_DE: Table = &[
+    ("d_acc_title", "Verbundene Konten"),
+    ("d_acc_note", "Verbinde GitHub oder Telegram, damit ARA dort für dich handeln kann. Das Token wird einmal über https beim Dienst geprüft und danach vom System geschützt; in den Dateien der App stehen nur Kontoname und Chat-ID."),
+    ("d_acc_github_token", "GitHub-Token"),
+    ("d_acc_telegram_token", "Telegram-Bot-Token"),
+    ("d_acc_chat_id", "Telegram-Chat-ID (optional)"),
+    ("d_acc_connect", "Verbinden"),
+    ("d_acc_disconnect", "Trennen"),
+    ("d_acc_allow", "Erlauben und verbinden"),
+    ("d_acc_cancel", "Abbrechen"),
+    ("d_acc_consent", "Beim Verbinden wird dieses Token einmal über https an %1$s gesendet, damit der Dienst es bestätigt. Mehr wird nicht gesendet. Erlauben?"),
+    ("d_acc_connected_as", "Verbunden als %1$s"),
+    ("d_acc_cancelled", "Abgebrochen. Es wurde nichts gesendet."),
+    ("d_acc_disconnected", "Verbindung getrennt."),
+];
+
+const ACC_EL: Table = &[
+    ("d_acc_title", "Συνδεδεμένοι λογαριασμοί"),
+    ("d_acc_note", "Σύνδεσε GitHub ή Telegram ώστε το ARA να ενεργεί εκεί για σένα. Το token ελέγχεται μία φορά με την υπηρεσία μέσω https και μετά προστατεύεται από το σύστημα· στα αρχεία της εφαρμογής μένουν μόνο το όνομα λογαριασμού και το id συνομιλίας."),
+    ("d_acc_github_token", "Token GitHub"),
+    ("d_acc_telegram_token", "Token bot Telegram"),
+    ("d_acc_chat_id", "Id συνομιλίας Telegram (προαιρετικό)"),
+    ("d_acc_connect", "Σύνδεση"),
+    ("d_acc_disconnect", "Αποσύνδεση"),
+    ("d_acc_allow", "Να επιτραπεί και σύνδεση"),
+    ("d_acc_cancel", "Άκυρο"),
+    ("d_acc_consent", "Η σύνδεση στέλνει αυτό το token μία φορά στο %1$s μέσω https για να το επιβεβαιώσει η υπηρεσία. Τίποτε άλλο δεν στέλνεται. Να επιτραπεί;"),
+    ("d_acc_connected_as", "Συνδεδεμένο ως %1$s"),
+    ("d_acc_cancelled", "Ακυρώθηκε. Δεν στάλθηκε τίποτα."),
+    ("d_acc_disconnected", "Αποσυνδέθηκε."),
+];
+
+const ACC_EN: Table = &[
+    ("d_acc_title", "Connected accounts"),
+    ("d_acc_note", "Link GitHub or Telegram so ARA can act for you there. The token is checked once with the service over https, then kept protected by the system; only the account name and chat id are stored in the app's files."),
+    ("d_acc_github_token", "GitHub token"),
+    ("d_acc_telegram_token", "Telegram bot token"),
+    ("d_acc_chat_id", "Telegram chat id (optional)"),
+    ("d_acc_connect", "Connect"),
+    ("d_acc_disconnect", "Disconnect"),
+    ("d_acc_allow", "Allow and connect"),
+    ("d_acc_cancel", "Cancel"),
+    ("d_acc_consent", "Connecting sends this token to %1$s once, over https, so the service can confirm it. Nothing else is sent. Allow?"),
+    ("d_acc_connected_as", "Connected as %1$s"),
+    ("d_acc_cancelled", "Cancelled. Nothing was sent."),
+    ("d_acc_disconnected", "Disconnected."),
+];
+
+const ACC_ES: Table = &[
+    ("d_acc_title", "Cuentas conectadas"),
+    ("d_acc_note", "Conecta GitHub o Telegram para que ARA pueda actuar por ti. El token se comprueba una vez con el servicio por https y luego el sistema lo protege; en los archivos de la app solo quedan el nombre de la cuenta y el id de chat."),
+    ("d_acc_github_token", "Token de GitHub"),
+    ("d_acc_telegram_token", "Token de bot de Telegram"),
+    ("d_acc_chat_id", "Id de chat de Telegram (opcional)"),
+    ("d_acc_connect", "Conectar"),
+    ("d_acc_disconnect", "Desconectar"),
+    ("d_acc_allow", "Permitir y conectar"),
+    ("d_acc_cancel", "Cancelar"),
+    ("d_acc_consent", "Al conectar se envía este token una vez a %1$s por https para que el servicio lo confirme. No se envía nada más. ¿Permitir?"),
+    ("d_acc_connected_as", "Conectado como %1$s"),
+    ("d_acc_cancelled", "Cancelado. No se envió nada."),
+    ("d_acc_disconnected", "Desconectado."),
+];
+
+const ACC_FA: Table = &[
+    ("d_acc_title", "حساب‌های متصل"),
+    ("d_acc_note", "GitHub یا Telegram را وصل کنید تا آرا بتواند از طرف شما در آن‌ها کار کند. توکن یک بار از طریق https با سرویس بررسی و سپس توسط سیستم محافظت می‌شود؛ در فایل‌های برنامه فقط نام حساب و شناسه گفتگو ذخیره می‌شود."),
+    ("d_acc_github_token", "توکن GitHub"),
+    ("d_acc_telegram_token", "توکن ربات Telegram"),
+    ("d_acc_chat_id", "شناسه گفتگوی Telegram (اختیاری)"),
+    ("d_acc_connect", "اتصال"),
+    ("d_acc_disconnect", "قطع اتصال"),
+    ("d_acc_allow", "اجازه و اتصال"),
+    ("d_acc_cancel", "لغو"),
+    ("d_acc_consent", "اتصال این توکن را یک بار از طریق https به %1$s می‌فرستد تا سرویس آن را تأیید کند. چیز دیگری فرستاده نمی‌شود. اجازه می‌دهید؟"),
+    ("d_acc_connected_as", "متصل به‌عنوان %1$s"),
+    ("d_acc_cancelled", "لغو شد. چیزی فرستاده نشد."),
+    ("d_acc_disconnected", "اتصال قطع شد."),
+];
+
+const ACC_FR: Table = &[
+    ("d_acc_title", "Comptes connectés"),
+    ("d_acc_note", "Associez GitHub ou Telegram pour qu'ARA puisse agir à votre place. Le jeton est vérifié une fois auprès du service via https, puis protégé par le système ; seuls le nom du compte et l'identifiant de discussion sont enregistrés dans les fichiers de l'application."),
+    ("d_acc_github_token", "Jeton GitHub"),
+    ("d_acc_telegram_token", "Jeton de bot Telegram"),
+    ("d_acc_chat_id", "ID de discussion Telegram (facultatif)"),
+    ("d_acc_connect", "Connecter"),
+    ("d_acc_disconnect", "Déconnecter"),
+    ("d_acc_allow", "Autoriser et connecter"),
+    ("d_acc_cancel", "Annuler"),
+    ("d_acc_consent", "La connexion envoie ce jeton une fois à %1$s via https pour que le service le confirme. Rien d'autre n'est envoyé. Autoriser ?"),
+    ("d_acc_connected_as", "Connecté en tant que %1$s"),
+    ("d_acc_cancelled", "Annulé. Rien n'a été envoyé."),
+    ("d_acc_disconnected", "Déconnecté."),
+];
+
+const ACC_HI: Table = &[
+    ("d_acc_title", "जुड़े खाते"),
+    ("d_acc_note", "GitHub या Telegram जोड़ें ताकि ARA आपकी ओर से वहाँ काम कर सके। टोकन एक बार https से सेवा के पास जाँचा जाता है, फिर सिस्टम उसकी सुरक्षा करता है; ऐप की फ़ाइलों में सिर्फ़ खाते का नाम और चैट आईडी रहती है।"),
+    ("d_acc_github_token", "GitHub टोकन"),
+    ("d_acc_telegram_token", "Telegram बॉट टोकन"),
+    ("d_acc_chat_id", "Telegram चैट आईडी (वैकल्पिक)"),
+    ("d_acc_connect", "जोड़ें"),
+    ("d_acc_disconnect", "हटाएँ"),
+    ("d_acc_allow", "अनुमति दें और जोड़ें"),
+    ("d_acc_cancel", "रद्द करें"),
+    ("d_acc_consent", "जोड़ने पर यह टोकन एक बार https से %1$s को भेजा जाता है ताकि सेवा इसे जाँच सके। और कुछ नहीं भेजा जाता। अनुमति दें?"),
+    ("d_acc_connected_as", "%1$s के रूप में जुड़ा"),
+    ("d_acc_cancelled", "रद्द किया। कुछ नहीं भेजा गया।"),
+    ("d_acc_disconnected", "हटा दिया गया।"),
+];
+
+const ACC_ID: Table = &[
+    ("d_acc_title", "Akun terhubung"),
+    ("d_acc_note", "Hubungkan GitHub atau Telegram agar ARA bisa bertindak untuk Anda di sana. Token diperiksa sekali ke layanan lewat https, lalu dilindungi sistem; di berkas aplikasi hanya tersimpan nama akun dan id chat."),
+    ("d_acc_github_token", "Token GitHub"),
+    ("d_acc_telegram_token", "Token bot Telegram"),
+    ("d_acc_chat_id", "Id chat Telegram (opsional)"),
+    ("d_acc_connect", "Hubungkan"),
+    ("d_acc_disconnect", "Putuskan"),
+    ("d_acc_allow", "Izinkan dan hubungkan"),
+    ("d_acc_cancel", "Batal"),
+    ("d_acc_consent", "Menghubungkan mengirim token ini sekali ke %1$s lewat https agar layanan memastikannya. Tidak ada yang lain dikirim. Izinkan?"),
+    ("d_acc_connected_as", "Terhubung sebagai %1$s"),
+    ("d_acc_cancelled", "Dibatalkan. Tidak ada yang dikirim."),
+    ("d_acc_disconnected", "Terputus."),
+];
+
+const ACC_IT: Table = &[
+    ("d_acc_title", "Account collegati"),
+    ("d_acc_note", "Collega GitHub o Telegram così ARA può agire per te. Il token viene verificato una volta con il servizio via https, poi è protetto dal sistema; nei file dell'app restano solo il nome dell'account e l'id della chat."),
+    ("d_acc_github_token", "Token GitHub"),
+    ("d_acc_telegram_token", "Token del bot Telegram"),
+    ("d_acc_chat_id", "ID chat Telegram (facoltativo)"),
+    ("d_acc_connect", "Collega"),
+    ("d_acc_disconnect", "Scollega"),
+    ("d_acc_allow", "Consenti e collega"),
+    ("d_acc_cancel", "Annulla"),
+    ("d_acc_consent", "Il collegamento invia questo token una volta a %1$s via https perché il servizio lo confermi. Non viene inviato altro. Consentire?"),
+    ("d_acc_connected_as", "Collegato come %1$s"),
+    ("d_acc_cancelled", "Annullato. Non è stato inviato nulla."),
+    ("d_acc_disconnected", "Scollegato."),
+];
+
+const ACC_JA: Table = &[
+    ("d_acc_title", "接続済みアカウント"),
+    ("d_acc_note", "GitHub または Telegram を接続すると、ARA がそこで代わりに動けます。トークンは https でサービスに一度確認され、その後はシステムが保護します。アプリのファイルにはアカウント名とチャット ID だけが残ります。"),
+    ("d_acc_github_token", "GitHub トークン"),
+    ("d_acc_telegram_token", "Telegram ボットトークン"),
+    ("d_acc_chat_id", "Telegram チャット ID（任意）"),
+    ("d_acc_connect", "接続"),
+    ("d_acc_disconnect", "切断"),
+    ("d_acc_allow", "許可して接続"),
+    ("d_acc_cancel", "キャンセル"),
+    ("d_acc_consent", "接続すると、このトークンを https で %1$s に一度送り、サービスに確認させます。それ以外は送信しません。許可しますか？"),
+    ("d_acc_connected_as", "%1$s として接続済み"),
+    ("d_acc_cancelled", "キャンセルしました。何も送信していません。"),
+    ("d_acc_disconnected", "切断しました。"),
+];
+
+const ACC_KO: Table = &[
+    ("d_acc_title", "연결된 계정"),
+    ("d_acc_note", "GitHub 또는 Telegram을 연결하면 ARA가 그곳에서 대신 작업할 수 있습니다. 토큰은 https로 서비스에 한 번 확인된 뒤 시스템이 보호합니다. 앱 파일에는 계정 이름과 채팅 ID만 남습니다."),
+    ("d_acc_github_token", "GitHub 토큰"),
+    ("d_acc_telegram_token", "Telegram 봇 토큰"),
+    ("d_acc_chat_id", "Telegram 채팅 ID(선택)"),
+    ("d_acc_connect", "연결"),
+    ("d_acc_disconnect", "연결 해제"),
+    ("d_acc_allow", "허용하고 연결"),
+    ("d_acc_cancel", "취소"),
+    ("d_acc_consent", "연결하면 이 토큰을 https로 %1$s에 한 번 보내 서비스가 확인합니다. 다른 것은 보내지 않습니다. 허용할까요?"),
+    ("d_acc_connected_as", "%1$s(으)로 연결됨"),
+    ("d_acc_cancelled", "취소했습니다. 아무것도 보내지 않았습니다."),
+    ("d_acc_disconnected", "연결을 해제했습니다."),
+];
+
+const ACC_MS: Table = &[
+    ("d_acc_title", "Akaun disambungkan"),
+    ("d_acc_note", "Sambungkan GitHub atau Telegram supaya ARA boleh bertindak bagi pihak anda. Token disemak sekali dengan perkhidmatan melalui https, kemudian dilindungi oleh sistem; dalam fail aplikasi hanya nama akaun dan id sembang disimpan."),
+    ("d_acc_github_token", "Token GitHub"),
+    ("d_acc_telegram_token", "Token bot Telegram"),
+    ("d_acc_chat_id", "Id sembang Telegram (pilihan)"),
+    ("d_acc_connect", "Sambung"),
+    ("d_acc_disconnect", "Putuskan"),
+    ("d_acc_allow", "Benarkan dan sambung"),
+    ("d_acc_cancel", "Batal"),
+    ("d_acc_consent", "Menyambung menghantar token ini sekali ke %1$s melalui https supaya perkhidmatan mengesahkannya. Tiada apa-apa lagi dihantar. Benarkan?"),
+    ("d_acc_connected_as", "Disambungkan sebagai %1$s"),
+    ("d_acc_cancelled", "Dibatalkan. Tiada apa-apa dihantar."),
+    ("d_acc_disconnected", "Diputuskan."),
+];
+
+const ACC_NL: Table = &[
+    ("d_acc_title", "Gekoppelde accounts"),
+    ("d_acc_note", "Koppel GitHub of Telegram zodat ARA daar voor je kan handelen. Het token wordt één keer via https bij de dienst gecontroleerd en daarna door het systeem beschermd; in de bestanden van de app staan alleen de accountnaam en het chat-id."),
+    ("d_acc_github_token", "GitHub-token"),
+    ("d_acc_telegram_token", "Telegram-bottoken"),
+    ("d_acc_chat_id", "Telegram-chat-id (optioneel)"),
+    ("d_acc_connect", "Koppelen"),
+    ("d_acc_disconnect", "Ontkoppelen"),
+    ("d_acc_allow", "Toestaan en koppelen"),
+    ("d_acc_cancel", "Annuleren"),
+    ("d_acc_consent", "Koppelen stuurt dit token één keer via https naar %1$s zodat de dienst het bevestigt. Er wordt niets anders verstuurd. Toestaan?"),
+    ("d_acc_connected_as", "Gekoppeld als %1$s"),
+    ("d_acc_cancelled", "Geannuleerd. Er is niets verstuurd."),
+    ("d_acc_disconnected", "Ontkoppeld."),
+];
+
+const ACC_PL: Table = &[
+    ("d_acc_title", "Połączone konta"),
+    ("d_acc_note", "Połącz GitHub lub Telegram, aby ARA mógł tam działać za Ciebie. Token jest raz sprawdzany w usłudze przez https, a potem chroniony przez system; w plikach aplikacji zostają tylko nazwa konta i id czatu."),
+    ("d_acc_github_token", "Token GitHub"),
+    ("d_acc_telegram_token", "Token bota Telegram"),
+    ("d_acc_chat_id", "Id czatu Telegram (opcjonalnie)"),
+    ("d_acc_connect", "Połącz"),
+    ("d_acc_disconnect", "Odłącz"),
+    ("d_acc_allow", "Zezwól i połącz"),
+    ("d_acc_cancel", "Anuluj"),
+    ("d_acc_consent", "Połączenie wysyła ten token raz do %1$s przez https, aby usługa go potwierdziła. Nic więcej nie jest wysyłane. Zezwolić?"),
+    ("d_acc_connected_as", "Połączono jako %1$s"),
+    ("d_acc_cancelled", "Anulowano. Nic nie wysłano."),
+    ("d_acc_disconnected", "Odłączono."),
+];
+
+const ACC_PT: Table = &[
+    ("d_acc_title", "Contas ligadas"),
+    ("d_acc_note", "Ligue o GitHub ou o Telegram para a ARA poder agir por si. O token é verificado uma vez com o serviço por https e depois fica protegido pelo sistema; nos ficheiros da aplicação só ficam o nome da conta e o id da conversa."),
+    ("d_acc_github_token", "Token do GitHub"),
+    ("d_acc_telegram_token", "Token do bot do Telegram"),
+    ("d_acc_chat_id", "Id da conversa do Telegram (opcional)"),
+    ("d_acc_connect", "Ligar"),
+    ("d_acc_disconnect", "Desligar"),
+    ("d_acc_allow", "Permitir e ligar"),
+    ("d_acc_cancel", "Cancelar"),
+    ("d_acc_consent", "Ligar envia este token uma vez a %1$s por https para o serviço o confirmar. Não é enviado mais nada. Permitir?"),
+    ("d_acc_connected_as", "Ligado como %1$s"),
+    ("d_acc_cancelled", "Cancelado. Nada foi enviado."),
+    ("d_acc_disconnected", "Desligado."),
+];
+
+const ACC_RU: Table = &[
+    ("d_acc_title", "Подключённые аккаунты"),
+    ("d_acc_note", "Подключите GitHub или Telegram, чтобы ARA мог действовать за вас. Токен один раз проверяется у сервиса по https, затем хранится под защитой системы; в файлах приложения остаются только имя аккаунта и id чата."),
+    ("d_acc_github_token", "Токен GitHub"),
+    ("d_acc_telegram_token", "Токен бота Telegram"),
+    ("d_acc_chat_id", "Id чата Telegram (необязательно)"),
+    ("d_acc_connect", "Подключить"),
+    ("d_acc_disconnect", "Отключить"),
+    ("d_acc_allow", "Разрешить и подключить"),
+    ("d_acc_cancel", "Отмена"),
+    ("d_acc_consent", "При подключении этот токен один раз отправляется на %1$s по https, чтобы сервис его подтвердил. Больше ничего не отправляется. Разрешить?"),
+    ("d_acc_connected_as", "Подключено как %1$s"),
+    ("d_acc_cancelled", "Отменено. Ничего не отправлено."),
+    ("d_acc_disconnected", "Отключено."),
+];
+
+const ACC_SW: Table = &[
+    ("d_acc_title", "Akaunti zilizounganishwa"),
+    ("d_acc_note", "Unganisha GitHub au Telegram ili ARA ifanye kazi huko kwa niaba yako. Tokeni hukaguliwa mara moja na huduma kwa https, kisha hulindwa na mfumo; kwenye faili za programu hubaki jina la akaunti na kitambulisho cha gumzo pekee."),
+    ("d_acc_github_token", "Tokeni ya GitHub"),
+    ("d_acc_telegram_token", "Tokeni ya boti ya Telegram"),
+    ("d_acc_chat_id", "Kitambulisho cha gumzo cha Telegram (si lazima)"),
+    ("d_acc_connect", "Unganisha"),
+    ("d_acc_disconnect", "Tenganisha"),
+    ("d_acc_allow", "Ruhusu na unganisha"),
+    ("d_acc_cancel", "Ghairi"),
+    ("d_acc_consent", "Kuunganisha hutuma tokeni hii mara moja kwa %1$s kwa https ili huduma iithibitishe. Hakuna kingine kinachotumwa. Ruhusu?"),
+    ("d_acc_connected_as", "Imeunganishwa kama %1$s"),
+    ("d_acc_cancelled", "Imeghairiwa. Hakuna kilichotumwa."),
+    ("d_acc_disconnected", "Imetenganishwa."),
+];
+
+const ACC_TR: Table = &[
+    ("d_acc_title", "Bağlı hesaplar"),
+    ("d_acc_note", "GitHub veya Telegram'ı bağla, ARA senin adına orada işlem yapabilsin. Belirteç bir kez https üzerinden hizmete sorulur, sonra sistem tarafından korunur; uygulama dosyalarında yalnızca hesap adı ve sohbet kimliği kalır."),
+    ("d_acc_github_token", "GitHub belirteci"),
+    ("d_acc_telegram_token", "Telegram bot belirteci"),
+    ("d_acc_chat_id", "Telegram sohbet kimliği (isteğe bağlı)"),
+    ("d_acc_connect", "Bağla"),
+    ("d_acc_disconnect", "Bağlantıyı kes"),
+    ("d_acc_allow", "İzin ver ve bağla"),
+    ("d_acc_cancel", "Vazgeç"),
+    ("d_acc_consent", "Bağlanmak bu belirteci bir kez https üzerinden %1$s adresine gönderir, hizmet doğrulasın diye. Başka bir şey gönderilmez. İzin verilsin mi?"),
+    ("d_acc_connected_as", "%1$s olarak bağlı"),
+    ("d_acc_cancelled", "Vazgeçildi. Hiçbir şey gönderilmedi."),
+    ("d_acc_disconnected", "Bağlantı kesildi."),
+];
+
+const ACC_UK: Table = &[
+    ("d_acc_title", "Підключені акаунти"),
+    ("d_acc_note", "Підключіть GitHub або Telegram, щоб ARA міг діяти за вас. Токен один раз перевіряється в сервісі через https, далі його захищає система; у файлах застосунку лишаються тільки ім'я акаунта й id чату."),
+    ("d_acc_github_token", "Токен GitHub"),
+    ("d_acc_telegram_token", "Токен бота Telegram"),
+    ("d_acc_chat_id", "Id чату Telegram (необов'язково)"),
+    ("d_acc_connect", "Підключити"),
+    ("d_acc_disconnect", "Відключити"),
+    ("d_acc_allow", "Дозволити й підключити"),
+    ("d_acc_cancel", "Скасувати"),
+    ("d_acc_consent", "Підключення надсилає цей токен один раз на %1$s через https, щоб сервіс його підтвердив. Більше нічого не надсилається. Дозволити?"),
+    ("d_acc_connected_as", "Підключено як %1$s"),
+    ("d_acc_cancelled", "Скасовано. Нічого не надіслано."),
+    ("d_acc_disconnected", "Відключено."),
+];
+
+const ACC_UR: Table = &[
+    ("d_acc_title", "منسلک اکاؤنٹس"),
+    ("d_acc_note", "GitHub یا Telegram منسلک کریں تا آرا آپ کی طرف سے وہاں کام کر سکے۔ ٹوکن ایک بار https کے ذریعے سروس سے جانچا جاتا ہے، پھر سسٹم اسے محفوظ رکھتا ہے؛ ایپ کی فائلوں میں صرف اکاؤنٹ کا نام اور چیٹ آئی ڈی رہتی ہے۔"),
+    ("d_acc_github_token", "GitHub ٹوکن"),
+    ("d_acc_telegram_token", "Telegram بوٹ ٹوکن"),
+    ("d_acc_chat_id", "Telegram چیٹ آئی ڈی (اختیاری)"),
+    ("d_acc_connect", "منسلک کریں"),
+    ("d_acc_disconnect", "منقطع کریں"),
+    ("d_acc_allow", "اجازت دیں اور منسلک کریں"),
+    ("d_acc_cancel", "منسوخ"),
+    ("d_acc_consent", "منسلک کرنے پر یہ ٹوکن ایک بار https کے ذریعے %1$s کو بھیجا جاتا ہے تاکہ سروس تصدیق کرے۔ اس کے علاوہ کچھ نہیں بھیجا جاتا۔ اجازت دیں؟"),
+    ("d_acc_connected_as", "%1$s کے طور پر منسلک"),
+    ("d_acc_cancelled", "منسوخ۔ کچھ نہیں بھیجا گیا۔"),
+    ("d_acc_disconnected", "منقطع ہو گیا۔"),
+];
+
+const ACC_VI: Table = &[
+    ("d_acc_title", "Tài khoản đã kết nối"),
+    ("d_acc_note", "Kết nối GitHub hoặc Telegram để ARA hành động thay bạn ở đó. Mã thông báo được kiểm tra một lần với dịch vụ qua https, sau đó được hệ thống bảo vệ; trong tệp của ứng dụng chỉ lưu tên tài khoản và id trò chuyện."),
+    ("d_acc_github_token", "Mã GitHub"),
+    ("d_acc_telegram_token", "Mã bot Telegram"),
+    ("d_acc_chat_id", "Id trò chuyện Telegram (tùy chọn)"),
+    ("d_acc_connect", "Kết nối"),
+    ("d_acc_disconnect", "Ngắt kết nối"),
+    ("d_acc_allow", "Cho phép và kết nối"),
+    ("d_acc_cancel", "Hủy"),
+    ("d_acc_consent", "Kết nối sẽ gửi mã này một lần tới %1$s qua https để dịch vụ xác nhận. Không gửi gì khác. Cho phép?"),
+    ("d_acc_connected_as", "Đã kết nối với tên %1$s"),
+    ("d_acc_cancelled", "Đã hủy. Không gửi gì cả."),
+    ("d_acc_disconnected", "Đã ngắt kết nối."),
+];
+
+const ACC_ZH: Table = &[
+    ("d_acc_title", "已连接账户"),
+    ("d_acc_note", "连接 GitHub 或 Telegram，ARA 就能在那里替你操作。令牌会通过 https 向服务核对一次，之后由系统保护；应用文件里只保留账户名和聊天 ID。"),
+    ("d_acc_github_token", "GitHub 令牌"),
+    ("d_acc_telegram_token", "Telegram 机器人令牌"),
+    ("d_acc_chat_id", "Telegram 聊天 ID（可选）"),
+    ("d_acc_connect", "连接"),
+    ("d_acc_disconnect", "断开"),
+    ("d_acc_allow", "允许并连接"),
+    ("d_acc_cancel", "取消"),
+    ("d_acc_consent", "连接会通过 https 把此令牌发送给 %1$s 一次，让服务确认。不会发送其他内容。允许吗？"),
+    ("d_acc_connected_as", "已连接为 %1$s"),
+    ("d_acc_cancelled", "已取消。未发送任何内容。"),
+    ("d_acc_disconnected", "已断开。"),
+];
+
+const ACC_TABLES: &[(&str, Table)] = &[
+    ("ar", ACC_AR),
+    ("bn", ACC_BN),
+    ("de", ACC_DE),
+    ("el", ACC_EL),
+    ("en", ACC_EN),
+    ("es", ACC_ES),
+    ("fa", ACC_FA),
+    ("fr", ACC_FR),
+    ("hi", ACC_HI),
+    ("id", ACC_ID),
+    ("it", ACC_IT),
+    ("ja", ACC_JA),
+    ("ko", ACC_KO),
+    ("ms", ACC_MS),
+    ("nl", ACC_NL),
+    ("pl", ACC_PL),
+    ("pt", ACC_PT),
+    ("ru", ACC_RU),
+    ("sw", ACC_SW),
+    ("tr", ACC_TR),
+    ("uk", ACC_UK),
+    ("ur", ACC_UR),
+    ("vi", ACC_VI),
+    ("zh", ACC_ZH),
+];
+
 const STORE_TABLES: &[(&str, Table)] = &[
     ("bn", STORE_BN),
     ("el", STORE_EL),
@@ -1946,11 +2357,27 @@ pub fn get(lang: &str, key: &str) -> Option<&'static str> {
             .find(|(l, _)| *l == lang)
             .and_then(|(_, t)| t.iter().find(|(k, _)| *k == key).map(|(_, v)| *v))
     };
-    look(TABLES).or_else(|| look(HUB_TABLES)).or_else(|| look(STORE_TABLES))
+    look(TABLES)
+        .or_else(|| look(HUB_TABLES))
+        .or_else(|| look(STORE_TABLES))
+        .or_else(|| look(ACC_TABLES))
 }
 
 /// Every key this module is expected to cover.
 pub const KEYS: &[&str] = &[
+    "d_acc_title",
+    "d_acc_note",
+    "d_acc_github_token",
+    "d_acc_telegram_token",
+    "d_acc_chat_id",
+    "d_acc_connect",
+    "d_acc_disconnect",
+    "d_acc_allow",
+    "d_acc_cancel",
+    "d_acc_consent",
+    "d_acc_connected_as",
+    "d_acc_cancelled",
+    "d_acc_disconnected",
     "d_store_soon",
     "d_store_title",
     "d_store_note",

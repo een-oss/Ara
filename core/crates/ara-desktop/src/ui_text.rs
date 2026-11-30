@@ -77,6 +77,15 @@ pub fn apply_language(app: &App, pref: &str, local_server: bool) {
     t.set_hub_add(tr("d_hub_add").into());
     t.set_hub_allow(tr("d_hub_allow").into());
     t.set_hub_remove(tr("d_hub_remove").into());
+    t.set_acc_title(tr("d_acc_title").into());
+    t.set_acc_note(tr("d_acc_note").into());
+    t.set_acc_github_token(tr("d_acc_github_token").into());
+    t.set_acc_telegram_token(tr("d_acc_telegram_token").into());
+    t.set_acc_chat_id(tr("d_acc_chat_id").into());
+    t.set_acc_connect(tr("d_acc_connect").into());
+    t.set_acc_disconnect(tr("d_acc_disconnect").into());
+    t.set_acc_allow(tr("d_acc_allow").into());
+    t.set_acc_cancel(tr("d_acc_cancel").into());
     t.set_privacy_title(tr("privacy_log_title").into());
     t.set_privacy_note(tr("d_privacy_note").into());
     t.set_restore_confirm(tr("d_restore_confirm").into());
