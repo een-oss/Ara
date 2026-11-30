@@ -128,6 +128,8 @@ export component App inherits Window {
     callback backup(bool, string, string);
     callback wipe();
     in property <[TaskItem]> tasks;
+    in property <[string]> personas;
+    in-out property <int> persona-index: 0;
     in property <bool> task-final: false;
     in property <bool> task-archived: false;
     in property <bool> task-retryable: false;
@@ -142,7 +144,7 @@ export component App inherits Window {
     private property <string> task-delay: "0";
     private property <string> tool-b-value;
     private property <string> tool-c-value;
-    callback create-task(string, string, string, string, bool);
+    callback create-task(string, string, string, string, bool, int);
     callback task-action(int);
     callback show-archived-changed(bool);
     callback select-task(int);
@@ -276,7 +278,8 @@ export component App inherits Window {
                     VerticalLayout { Text { text: Tr.delay-minutes; color: C.muted; } LineEdit { text <=> task-delay; } }
                 }
                 daily := CheckBox { visible: page == 3; text: Tr.daily-repeat; }
-                if page == 3 : Btn { label: Tr.create-task; enabled: !busy; primary: true; clicked => { create-task(goal.text, task-steps, task-minutes, task-delay, daily.checked); } }
+                if page == 3 : ComboBox { model: personas; current-index <=> persona-index; }
+                if page == 3 : Btn { label: Tr.create-task; enabled: !busy; primary: true; clicked => { create-task(goal.text, task-steps, task-minutes, task-delay, daily.checked, persona-index); } }
                 if page == 3 : Text { text: tasks-status; color: C.error; wrap: word-wrap; }
                 if page == 3 && schedules.length > 0 : Text { text: scheduled-title; color: C.text; }
                 if page == 3 : VerticalLayout {

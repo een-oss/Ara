@@ -38,6 +38,19 @@ impl Tasks {
         delay: u32,
         repeat: bool,
     ) -> AraResult<()> {
+        self.create_in(goal, "general", steps, minutes, delay, repeat)
+    }
+    /// Create a mission that runs in a specialist persona.
+    #[allow(clippy::too_many_arguments)]
+    pub fn create_in(
+        &self,
+        goal: &str,
+        persona: &str,
+        steps: u32,
+        minutes: u32,
+        delay: u32,
+        repeat: bool,
+    ) -> AraResult<()> {
         let _lock = self
             .lock
             .lock()
@@ -45,11 +58,11 @@ impl Tasks {
         let budget = Budget::new(steps, minutes as u64 * 60_000)?;
         let now = now();
         if delay == 0 {
-            self.missions.create(goal, "general", budget, now)?;
+            self.missions.create(goal, persona, budget, now)?;
         } else {
             self.scheduler.create(
                 goal,
-                "general",
+                persona,
                 steps,
                 budget.max_duration_ms,
                 now + delay as u64 * 60_000,
@@ -178,7 +191,7 @@ impl Tasks {
                 let planning = m.steps_done == 1 && m.plan.is_empty();
                 let prompt = if planning { format!("Goal: {}\nBreak this into 3 to 6 short ordered steps. Reply PLAN: then one step per line.", m.goal) }
                     else { format!("Goal: {}\nStep {} of {}\nRecent progress:\n{}\nDo the next useful step using only your local knowledge and available pure tools. No internet or external actions. Start DONE: only when the goal is achieved, with the full result. Otherwise summarize progress.", m.goal, m.steps_done, m.budget.max_steps, m.recent.iter().map(|r| r.note.as_str()).collect::<Vec<_>>().join("\n")) };
-                match engine.agent_turn_with(model, &prompt, cancel) {
+                match engine.agent_turn_persona(model, &prompt, cancel, &m.persona) {
                     Ok(text) if planning => StepOutcome::Plan { steps: text.trim_start_matches("PLAN:").lines().filter(|l| !l.trim().is_empty()).take(10).map(str::to_string).collect() },
                     Ok(text) => match text.strip_prefix("DONE:") { Some(r) => StepOutcome::Done { result: r.trim().into() }, None => StepOutcome::Progress { note: text } },
                     Err(AraError::Cancelled) => {
@@ -385,6 +398,18 @@ mod tests {
         assert_eq!(tasks.list().unwrap().len(), before);
         assert!(!d.path().join("missions").join("a.json").exists());
         assert!(!d.path().parent().unwrap().join("escape.json").exists());
+    }
+
+    #[test]
+    fn a_mission_keeps_the_persona_it_was_created_with() {
+        let d = tempfile::tempdir().unwrap();
+        let tasks = Tasks::open(d.path()).unwrap();
+        tasks
+            .create_in("review this function", "security", 20, 30, 0, false)
+            .unwrap();
+        assert_eq!(tasks.list().unwrap()[0].persona, "security");
+        tasks.create("plain goal", 20, 30, 0, false).unwrap();
+        assert!(tasks.list().unwrap().iter().any(|m| m.persona == "general"));
     }
 
     #[test]

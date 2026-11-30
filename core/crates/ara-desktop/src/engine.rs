@@ -164,6 +164,18 @@ impl Engine {
         prompt: &str,
         cancel: &CancellationToken,
     ) -> AraResult<String> {
+        self.agent_turn_persona(id, prompt, cancel, "general")
+    }
+
+    /// A turn in a specialist mode: the persona's instructions, skills and
+    /// temperature apply to the generation.
+    pub fn agent_turn_persona(
+        &self,
+        id: &str,
+        prompt: &str,
+        cancel: &CancellationToken,
+        persona_id: &str,
+    ) -> AraResult<String> {
         if id == CLOUD_ID {
             return Err(AraError::Unsupported(
                 "Tasks currently require an installed local model".into(),
@@ -180,7 +192,8 @@ impl Engine {
         if self.store.state(spec) != InstallState::Installed {
             return Err(AraError::NotFound("local model not installed".into()));
         }
-        agent_local(&self.store.model_path(id), prompt, cancel)
+        let persona = ara_tools::personas::find(persona_id)?;
+        agent_local(&self.store.model_path(id), prompt, cancel, Some(&persona))
     }
 
     fn chat_cloud(&self, chat: &[ChatMessage], on_text: &mut dyn FnMut(&str)) -> AraResult<()> {
@@ -240,20 +253,26 @@ fn generate_local(_: &Path, _: &[ChatMessage], _: &mut dyn FnMut(&str)) -> AraRe
 }
 
 #[cfg(feature = "llama")]
-fn agent_local(path: &Path, prompt: &str, cancel: &CancellationToken) -> AraResult<String> {
+fn agent_local(
+    path: &Path,
+    prompt: &str,
+    cancel: &CancellationToken,
+    persona: Option<&ara_tools::personas::Persona>,
+) -> AraResult<String> {
     use ara_inference::{llama::LlamaEngine, InferenceEngine, LoadParams};
     let mut model = LlamaEngine.load(path, &LoadParams::default())?;
-    run_agent(&mut *model, prompt, cancel)
+    run_agent(&mut *model, prompt, cancel, persona)
 }
 fn run_agent(
     model: &mut dyn ara_inference::LoadedModel,
     prompt: &str,
     cancel: &CancellationToken,
+    persona: Option<&ara_tools::personas::Persona>,
 ) -> AraResult<String> {
     let tools = pure_tools()?;
     let skills = local_skills();
     let grants = ara_tools::policy::PermissionStore::default();
-    let c = ara_coordinator::Coordinator { tools: &tools, skills: &skills, grants: &grants, services: None, extra_system: "Only local pure tools are available. Do not claim to have used the internet or taken external actions.", persona: None };
+    let c = ara_coordinator::Coordinator { tools: &tools, skills: &skills, grants: &grants, services: None, extra_system: "Only local pure tools are available. Do not claim to have used the internet or taken external actions.", persona };
     let result = c.run_turn(
         model,
         &[],
@@ -271,7 +290,12 @@ fn run_agent(
     Ok(result.text)
 }
 #[cfg(not(feature = "llama"))]
-fn agent_local(_: &Path, _: &str, _: &CancellationToken) -> AraResult<String> {
+fn agent_local(
+    _: &Path,
+    _: &str,
+    _: &CancellationToken,
+    _: Option<&ara_tools::personas::Persona>,
+) -> AraResult<String> {
     Err(AraError::Unsupported(
         "this build has no inference engine".into(),
     ))
@@ -425,7 +449,7 @@ mod tests {
             }
         }
         assert!(
-            run_agent(&mut Fake, "Write a short answer", &CancellationToken::new())
+            run_agent(&mut Fake, "Write a short answer", &CancellationToken::new(), None)
                 .unwrap()
                 .contains("Local test result")
         );

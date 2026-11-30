@@ -486,9 +486,15 @@ fn run() -> AraResult<()> {
         })
         .collect::<Vec<_>>()
         .join("\n");
+    app.set_personas(ModelRc::new(VecModel::from(
+        ara_tools::personas::builtin_personas()
+            .iter()
+            .map(|p| slint::SharedString::from(format!("{} / {}", p.name_en, p.name_ar)))
+            .collect::<Vec<_>>(),
+    )));
     app.set_skills_text(format!("Local pure tools only. Android host actions, imported skills, licenses and service tools are not yet available on Windows.\n\n{}\n\n{}", tools.manifests().map(|m| format!("{}: {}", m.id, m.description)).collect::<Vec<_>>().join("\n"), skill_text).into());
     let w = app.as_weak();
-    app.on_create_task(move |goal, steps, minutes, delay, repeat| {
+    app.on_create_task(move |goal, steps, minutes, delay, repeat, persona_index| {
         let Some(app) = w.upgrade() else { return };
         let result = (|| -> AraResult<()> {
             let steps = steps
@@ -506,8 +512,14 @@ fn run() -> AraResult<()> {
                 ));
             }
             let available = selected_model(&app).is_some_and(|m| m.installed && !m.cloud);
+            let personas = ara_tools::personas::builtin_personas();
+            let persona = personas
+                .get(persona_index.max(0) as usize)
+                .map(|p| p.id.clone())
+                .unwrap_or_else(|| "general".into());
             with(|st| {
-                st.tasks.create(&goal, steps, minutes, delay, repeat)?;
+                st.tasks
+                    .create_in(&goal, &persona, steps, minutes, delay, repeat)?;
                 if delay == 0 && !available {
                     if let Some(m) = st.tasks.list()?.first() {
                         st.tasks.set_status(&m.id, ara_missions::Status::Paused)?;
