@@ -2217,6 +2217,14 @@ mod tests {
         let dir = std::path::Path::new(&home).join("addons");
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join("study-assistant.json"), STUDY_PACK).unwrap();
+        // A paid pack counts only with an active license: not yet licensed, so hidden.
+        assert!(!core.personas().unwrap().contains("study_assistant"));
+        lock(&core.licenses).push(ara_licenses::License {
+            device_id: "d".into(),
+            addon_id: "study-assistant".into(),
+            issued_unix: 1,
+            expires_unix: None,
+        });
         assert!(core.personas().unwrap().contains("study_assistant"));
         let id = core.create_conversation("s".into(), "study_assistant".into()).unwrap();
         assert!(core.conversation(id).unwrap().contains("study_assistant"));
