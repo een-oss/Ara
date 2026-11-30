@@ -643,18 +643,19 @@ export component App inherits Window {
                         border-color: C.line;
                         input := TextInput {
                             x: 16px;
-                            width: parent.width - 116px;
+                            width: parent.width - 76px;
                             height: parent.height;
                             font-size: 15px;
                             color: C.text;
                             horizontal-alignment: Tr.align;
                             vertical-alignment: center;
                             single-line: true;
+                            text <=> input-text;
                             accepted => { if (!busy && model-installed) { send(input-text); input-text = ""; } }
                         }
                         if input-text == "" : Text {
                             x: 16px;
-                            width: parent.width - 116px;
+                            width: parent.width - 76px;
                             text: Tr.hint;
                             color: C.muted;
                             font-size: 15px;
