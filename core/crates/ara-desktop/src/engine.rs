@@ -42,6 +42,11 @@ impl Engine {
         })
     }
 
+    /// True when ARA Cloud points at a server on this PC (http://127.0.0.1).
+    pub fn cloud_is_local(&self) -> bool {
+        self.cloud_url.starts_with("http://")
+    }
+
     pub fn models(&self) -> Vec<ModelInfo> {
         let mut v: Vec<ModelInfo> = self
             .registry

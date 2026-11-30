@@ -331,7 +331,11 @@ fn run() -> AraResult<()> {
             .position(|m| m.installed)
             .unwrap_or(0)
     });
-    apply_language(&app, &read_lang_pref());
+    apply_language(
+        &app,
+        &read_lang_pref(),
+        with(|st| st.engine.cloud_is_local()),
+    );
     refresh(&app, Some(first));
 
     let w = app.as_weak();
@@ -343,7 +347,7 @@ fn run() -> AraResult<()> {
         };
         write_lang_pref(&pref);
         if let Some(app) = w.upgrade() {
-            apply_language(&app, &pref);
+            apply_language(&app, &pref, with(|st| st.engine.cloud_is_local()));
             refresh(&app, None);
         }
     });

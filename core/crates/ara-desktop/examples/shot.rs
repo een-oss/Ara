@@ -55,7 +55,7 @@ fn main() {
     let win = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
     slint::platform::set_platform(Box::new(P(win.clone()))).unwrap();
     let app = App::new().unwrap();
-    ui_text::apply_language(&app, "ar");
+    ui_text::apply_language(&app, "ar", false);
     app.show().unwrap();
     win.set_size(slint::PhysicalSize::new(W, H));
     app.set_chats(ModelRc::new(VecModel::from(vec![
@@ -133,7 +133,9 @@ fn main() {
     app.set_model_cloud(true);
     app.set_show_consent(true);
     for tag in ["en", "fr", "ru", "hi", "ja", "fa", "es"] {
-        ui_text::apply_language(&app, tag);
+        ui_text::apply_language(&app, tag, false);
         snap(&win, &format!("{out}/lang-{tag}.png"));
     }
+    ui_text::apply_language(&app, "en", true);
+    snap(&win, &format!("{out}/lang-en-local.png"));
 }
