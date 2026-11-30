@@ -275,6 +275,7 @@
     <string name="store_buy_steps">1. Transfer %1$s to the owner\u2019s wallet (Vodafone/Etisalat Cash) or Binance Pay - the bot gives you the numbers. 2. Send your device id and the transfer receipt to the Telegram bot. 3. You get the activation code; paste it here.</string>
     <string name="store_your_device_id">Your device id (send it with the order):</string>
     <string name="store_code_label">Activation code</string>
+    <string name="store_code_expired">This code has already expired. Ask for a new one.</string>
     <string name="store_activate">Activate</string>
     <string name="egp">EGP</string>
     <string name="store_hidden">%1$d add-ons that need a stronger device or more storage are hidden</string>

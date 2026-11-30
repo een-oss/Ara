@@ -686,7 +686,10 @@ fun StoreScreen(bridge: CoreBridge) {
                                 status = ctx.getString(R.string.store_activated_next)
                                 reload++
                             } catch (e: Exception) {
-                                buyError = e.rethrowIfCancellation().message
+                                val m = e.rethrowIfCancellation().message
+                                // The core refuses a code whose end date has passed.
+                                buyError = if (m?.contains("licence code expired") == true)
+                                    ctx.getString(R.string.store_code_expired) else m
                             }
                             busy = false
                         }
