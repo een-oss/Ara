@@ -448,11 +448,14 @@ mod tests {
                 })
             }
         }
-        assert!(
-            run_agent(&mut Fake, "Write a short answer", &CancellationToken::new(), None)
-                .unwrap()
-                .contains("Local test result")
-        );
+        assert!(run_agent(
+            &mut Fake,
+            "Write a short answer",
+            &CancellationToken::new(),
+            None
+        )
+        .unwrap()
+        .contains("Local test result"));
     }
 
     #[test]

@@ -240,6 +240,13 @@ fn desktop(lang: &str, key: &str) -> Option<&'static str> {
                 "in %1$d min"
             }
         }
+        "d_retry_nothing" => {
+            if ar {
+                "لا يوجد سؤال سابق لإعادة إرساله."
+            } else {
+                "There is no earlier question to send again."
+            }
+        }
         "d_stopping" => {
             if ar {
                 "جارٍ الإيقاف..."

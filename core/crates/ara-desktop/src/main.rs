@@ -1013,6 +1013,38 @@ fn run() -> AraResult<()> {
         }
     });
     let w = app.as_weak();
+    app.on_retry(move || {
+        let Some(app) = w.upgrade() else { return };
+        if with(|st| st.busy) {
+            return;
+        }
+        // The last thing the user asked, with its answer dropped so the new one
+        // replaces it instead of piling up.
+        let last_user = with(|st| {
+            st.cur
+                .and_then(|i| st.chats.get(i))
+                .and_then(|c| c.msgs.iter().rev().find(|m| m.role == "user"))
+                .map(|m| m.content.clone())
+        });
+        if std::env::var_os("ARA_DEBUG_RETRY").is_some() {
+            eprintln!("retry: last_user={:?}", last_user);
+        }
+        let Some(text) = last_user else {
+            app.set_status(i18n::tr("d_retry_nothing").into());
+            return;
+        };
+        with(|st| {
+            if let Some(c) = st.cur.and_then(|i| st.chats.get_mut(i)) {
+                while c.msgs.last().is_some_and(|m| m.role != "user") {
+                    c.msgs.pop();
+                }
+                c.msgs.pop();
+                save(st);
+            }
+        });
+        start_send(&app, text);
+    });
+    let w = app.as_weak();
     app.on_new_chat(move || {
         if with(|st| st.busy) {
             return;

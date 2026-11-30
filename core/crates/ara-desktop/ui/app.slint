@@ -158,6 +158,7 @@ export component App inherits Window {
     callback run-tool(int, string, string, string);
 
     callback send(string);
+    callback retry();
     callback new-chat();
     callback select-chat(int);
     callback delete-chat();
@@ -232,6 +233,12 @@ export component App inherits Window {
                         enabled: !busy && model-installed;
                         width: 90px;
                         clicked => { send(input.text); input.text = ""; }
+                    }
+                    Btn {
+                        label: "Retry / إعادة";
+                        enabled: !busy && model-installed;
+                        width: 110px;
+                        clicked => { retry(); }
                     }
                     Rectangle {
                         background: C.variant;
