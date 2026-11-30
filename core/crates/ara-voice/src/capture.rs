@@ -7,6 +7,7 @@
 
 use ara_core_api::{AraError, AraResult};
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 /// 16 kHz mono, the rate whisper.cpp wants.
@@ -18,6 +19,9 @@ pub struct Recording {
     samples: Arc<Mutex<Vec<f32>>>,
     /// The device's own rate, kept so finish() can resample to 16 kHz.
     source_rate: u32,
+    /// Set when the five-minute cap stopped the recording early, so the app can
+    /// say so instead of quietly dropping the end of what was said.
+    capped: Arc<AtomicBool>,
 }
 
 impl Recording {
@@ -33,12 +37,21 @@ impl Recording {
         let channels = config.channels() as usize;
         let source_rate = config.sample_rate().0;
         let samples: Arc<Mutex<Vec<f32>>> = Arc::new(Mutex::new(Vec::new()));
+        let capped = Arc::new(AtomicBool::new(false));
         let sink = Arc::clone(&samples);
+        let hit_cap = Arc::clone(&capped);
+        let limit = crate::input::max_samples(source_rate);
         let stream = device
             .build_input_stream(
                 &config.config(),
                 move |data: &[f32], _| {
                     if let Ok(mut sink) = sink.lock() {
+                        if sink.len() >= limit {
+                            // Five minutes is the cap: keep what was said first
+                            // and let the app say the recording stopped there.
+                            hit_cap.store(true, Ordering::Relaxed);
+                            return;
+                        }
                         // Mix to mono; the engine only takes one channel.
                         for frame in data.chunks(channels) {
                             let sum: f32 = frame.iter().copied().sum();
@@ -53,14 +66,21 @@ impl Recording {
         stream
             .play()
             .map_err(|e| AraError::Internal(format!("microphone could not start: {e}")))?;
-        Ok(Self { stream, samples, source_rate })
+        Ok(Self { stream, samples, source_rate, capped })
     }
 
     /// Stop recording and take the samples, resampled to 16 kHz mono.
     pub fn finish(self) -> Vec<f32> {
         drop(self.stream);
         let raw = self.samples.lock().map(|s| s.clone()).unwrap_or_default();
-        resample_linear(&raw, self.source_rate, SAMPLE_RATE)
+        let mut out = resample_linear(&raw, self.source_rate, SAMPLE_RATE);
+        out.truncate(crate::input::max_samples(SAMPLE_RATE));
+        out
+    }
+
+    /// Whether the five-minute cap ended the recording before the user did.
+    pub fn was_capped(&self) -> bool {
+        self.capped.load(Ordering::Relaxed)
     }
 }
 

@@ -3155,6 +3155,7 @@ const VOICE_AR: Table = &[
     ("d_voice_recording", "جارٍ التسجيل"),
     ("d_voice_input_missing", "الإدخال الصوتي غير مبني في هذا الإصدار بعد."),
     ("d_voice_pack_missing", "ثبّت حزمة صوت من الإعدادات ← الصوت أولًا."),
+    ("d_voice_capped", "توقّف التسجيل عند خمس دقائق."),
 ];
 
 const VOICE_BN: Table = &[
@@ -3174,6 +3175,7 @@ const VOICE_BN: Table = &[
     ("d_voice_recording", "রেকর্ড হচ্ছে"),
     ("d_voice_input_missing", "এই বিল্ডে ভয়েস ইনপুট এখনো নেই।"),
     ("d_voice_pack_missing", "আগে সেটিংস > ভয়েস থেকে একটি ভয়েস প্যাক ইনস্টল করুন।"),
+    ("d_voice_capped", "রেকর্ডিং পাঁচ মিনিটে থেমে গেছে।"),
 ];
 
 const VOICE_DE: Table = &[
@@ -3193,6 +3195,7 @@ const VOICE_DE: Table = &[
     ("d_voice_recording", "Aufnahme läuft"),
     ("d_voice_input_missing", "Spracheingabe ist in diesem Build noch nicht enthalten."),
     ("d_voice_pack_missing", "Installiere zuerst ein Sprachpaket unter Einstellungen > Sprache."),
+    ("d_voice_capped", "Die Aufnahme endete nach fünf Minuten."),
 ];
 
 const VOICE_EL: Table = &[
@@ -3212,6 +3215,7 @@ const VOICE_EL: Table = &[
     ("d_voice_recording", "Γίνεται εγγραφή"),
     ("d_voice_input_missing", "Η φωνητική εισαγωγή δεν υπάρχει ακόμη σε αυτή τη έκδοση."),
     ("d_voice_pack_missing", "Εγκατέστησε πρώτα ένα πακέτο φωνής από Ρυθμίσεις > Φωνή."),
+    ("d_voice_capped", "Η εγγραφή σταμάτησε στα πέντε λεπτά."),
 ];
 
 const VOICE_EN: Table = &[
@@ -3231,6 +3235,7 @@ const VOICE_EN: Table = &[
     ("d_voice_recording", "Recording"),
     ("d_voice_input_missing", "Speech input isn't built into this build yet."),
     ("d_voice_pack_missing", "Install a voice pack in Settings > Voice first."),
+    ("d_voice_capped", "Recording stopped at five minutes."),
 ];
 
 const VOICE_ES: Table = &[
@@ -3250,6 +3255,7 @@ const VOICE_ES: Table = &[
     ("d_voice_recording", "Grabando"),
     ("d_voice_input_missing", "La entrada de voz aún no está en esta versión."),
     ("d_voice_pack_missing", "Instala primero un paquete de voz en Ajustes > Voz."),
+    ("d_voice_capped", "La grabación se detuvo a los cinco minutos."),
 ];
 
 const VOICE_FA: Table = &[
@@ -3269,6 +3275,7 @@ const VOICE_FA: Table = &[
     ("d_voice_recording", "در حال ضبط"),
     ("d_voice_input_missing", "ورودی گفتار هنوز در این نسخه نیست."),
     ("d_voice_pack_missing", "ابتدا یک بستهٔ صدا را از تنظیمات ← صدا نصب کنید."),
+    ("d_voice_capped", "ضبط در پنج دقیقه متوقف شد."),
 ];
 
 const VOICE_FR: Table = &[
@@ -3288,6 +3295,7 @@ const VOICE_FR: Table = &[
     ("d_voice_recording", "Enregistrement"),
     ("d_voice_input_missing", "La saisie vocale n'est pas encore dans cette version."),
     ("d_voice_pack_missing", "Installe d'abord un paquet vocal dans Réglages > Voix."),
+    ("d_voice_capped", "L'enregistrement s'est arrêté à cinq minutes."),
 ];
 
 const VOICE_HI: Table = &[
@@ -3307,6 +3315,7 @@ const VOICE_HI: Table = &[
     ("d_voice_recording", "रिकॉर्ड हो रहा है"),
     ("d_voice_input_missing", "इस बिल्ड में वॉइस इनपुट अभी नहीं है।"),
     ("d_voice_pack_missing", "पहले सेटिंग्स > आवाज़ में जाकर वॉइस पैक इंस्टॉल करें।"),
+    ("d_voice_capped", "रिकॉर्डिंग पाँच मिनट पर रुक गई।"),
 ];
 
 const VOICE_ID: Table = &[
@@ -3326,6 +3335,7 @@ const VOICE_ID: Table = &[
     ("d_voice_recording", "Merekam"),
     ("d_voice_input_missing", "Input suara belum ada di versi ini."),
     ("d_voice_pack_missing", "Pasang paket suara di Pengaturan > Suara dulu."),
+    ("d_voice_capped", "Rekaman berhenti di menit kelima."),
 ];
 
 const VOICE_IT: Table = &[
@@ -3345,6 +3355,7 @@ const VOICE_IT: Table = &[
     ("d_voice_recording", "Registrazione"),
     ("d_voice_input_missing", "L'input vocale non è ancora in questa versione."),
     ("d_voice_pack_missing", "Installa prima un pacchetto voce in Impostazioni > Voce."),
+    ("d_voice_capped", "La registrazione si è fermata a cinque minuti."),
 ];
 
 const VOICE_JA: Table = &[
@@ -3364,6 +3375,7 @@ const VOICE_JA: Table = &[
     ("d_voice_recording", "録音中"),
     ("d_voice_input_missing", "このビルドには音声入力がまだ含まれていません。"),
     ("d_voice_pack_missing", "先に設定 > 音声で音声パックをインストールしてください。"),
+    ("d_voice_capped", "録音は5分で停止しました。"),
 ];
 
 const VOICE_KO: Table = &[
@@ -3383,6 +3395,7 @@ const VOICE_KO: Table = &[
     ("d_voice_recording", "녹음 중"),
     ("d_voice_input_missing", "이 빌드에는 음성 입력이 아직 없습니다."),
     ("d_voice_pack_missing", "먼저 설정 > 음성에서 음성 팩을 설치하세요."),
+    ("d_voice_capped", "녹음이 5분에서 멈췄습니다."),
 ];
 
 const VOICE_MS: Table = &[
@@ -3402,6 +3415,7 @@ const VOICE_MS: Table = &[
     ("d_voice_recording", "Merakam"),
     ("d_voice_input_missing", "Input suara belum ada dalam binaan ini."),
     ("d_voice_pack_missing", "Pasang pek suara di Tetapan > Suara dahulu."),
+    ("d_voice_capped", "Rakaman berhenti pada lima minit."),
 ];
 
 const VOICE_NL: Table = &[
@@ -3421,6 +3435,7 @@ const VOICE_NL: Table = &[
     ("d_voice_recording", "Opnemen"),
     ("d_voice_input_missing", "Spraakinvoer zit nog niet in deze build."),
     ("d_voice_pack_missing", "Installeer eerst een spraakpakket in Instellingen > Spraak."),
+    ("d_voice_capped", "De opname stopte na vijf minuten."),
 ];
 
 const VOICE_PL: Table = &[
@@ -3440,6 +3455,7 @@ const VOICE_PL: Table = &[
     ("d_voice_recording", "Nagrywanie"),
     ("d_voice_input_missing", "Wprowadzanie mowy nie jest jeszcze w tej wersji."),
     ("d_voice_pack_missing", "Najpierw zainstaluj pakiet mowy w Ustawienia > Mowa."),
+    ("d_voice_capped", "Nagrywanie zatrzymało się po pięciu minutach."),
 ];
 
 const VOICE_PT: Table = &[
@@ -3459,6 +3475,7 @@ const VOICE_PT: Table = &[
     ("d_voice_recording", "A gravar"),
     ("d_voice_input_missing", "A entrada de voz ainda não está nesta versão."),
     ("d_voice_pack_missing", "Instala primeiro um pacote de voz em Configurações > Voz."),
+    ("d_voice_capped", "A gravação parou aos cinco minutos."),
 ];
 
 const VOICE_RU: Table = &[
@@ -3478,6 +3495,7 @@ const VOICE_RU: Table = &[
     ("d_voice_recording", "Идёт запись"),
     ("d_voice_input_missing", "Голосовой ввод ещё не в этой сборке."),
     ("d_voice_pack_missing", "Сначала установи голосовой пакет в Настройки > Голос."),
+    ("d_voice_capped", "Запись остановилась на пяти минутах."),
 ];
 
 const VOICE_SW: Table = &[
@@ -3497,6 +3515,7 @@ const VOICE_SW: Table = &[
     ("d_voice_recording", "Inarekodi"),
     ("d_voice_input_missing", "Uingizaji wa sauti haupo kwenye toleo hili bado."),
     ("d_voice_pack_missing", "Sakinisha kifurushi cha sauti kwenye Mipangilio > Sauti kwanza."),
+    ("d_voice_capped", "Urekodi umesimama dakika tano."),
 ];
 
 const VOICE_TR: Table = &[
@@ -3516,6 +3535,7 @@ const VOICE_TR: Table = &[
     ("d_voice_recording", "Kaydediliyor"),
     ("d_voice_input_missing", "Sesli giriş henüz bu sürümde yok."),
     ("d_voice_pack_missing", "Önce Ayarlar > Ses bölümünden bir ses paketi kur."),
+    ("d_voice_capped", "Kayıt beş dakikada durdu."),
 ];
 
 const VOICE_UK: Table = &[
@@ -3535,6 +3555,7 @@ const VOICE_UK: Table = &[
     ("d_voice_recording", "Триває запис"),
     ("d_voice_input_missing", "Голосового введення ще немає в цій збірці."),
     ("d_voice_pack_missing", "Спершу встанови голосовий пакет у Налаштування > Голос."),
+    ("d_voice_capped", "Запис зупинився на п'яти хвилинах."),
 ];
 
 const VOICE_UR: Table = &[
@@ -3554,6 +3575,7 @@ const VOICE_UR: Table = &[
     ("d_voice_recording", "ریکارڈ ہو رہا ہے"),
     ("d_voice_input_missing", "اس بلڈ میں صوتی ان پٹ ابھی نہیں ہے۔"),
     ("d_voice_pack_missing", "پہلے ترتیبات > آواز میں جا کر وائس پیک انسٹال کریں۔"),
+    ("d_voice_capped", "ریکارڈنگ پانچ منٹ پر رک گئی۔"),
 ];
 
 const VOICE_VI: Table = &[
@@ -3573,6 +3595,7 @@ const VOICE_VI: Table = &[
     ("d_voice_recording", "Đang ghi âm"),
     ("d_voice_input_missing", "Bản dựng này chưa có nhập giọng nói."),
     ("d_voice_pack_missing", "Hãy cài gói giọng nói trong Cài đặt > Giọng nói trước."),
+    ("d_voice_capped", "Bản ghi đã dừng ở phút thứ năm."),
 ];
 
 const VOICE_ZH: Table = &[
@@ -3592,6 +3615,7 @@ const VOICE_ZH: Table = &[
     ("d_voice_recording", "正在录音"),
     ("d_voice_input_missing", "此版本还没有语音输入。"),
     ("d_voice_pack_missing", "请先在设置 > 语音中安装语音包。"),
+    ("d_voice_capped", "录音在五分钟时停止。"),
 ];
 const VOICE_TABLES: &[(&str, Table)] = &[
     ("ar", VOICE_AR),
@@ -3964,6 +3988,7 @@ pub fn get(lang: &str, key: &str) -> Option<&'static str> {
 /// Every key this module is expected to cover.
 pub const KEYS: &[&str] = &[
     "d_voice_speak",
+    "d_voice_capped",
     "d_voice_pack_missing",
     "d_voice_recording",
     "d_voice_input_missing",

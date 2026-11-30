@@ -503,6 +503,7 @@ fn start_recording(app: &App) {
 fn stop_and_transcribe(app: &App) {
     let recording = RECORDING.lock().ok().and_then(|mut slot| slot.take());
     let Some(recording) = recording else { return };
+    let capped = recording.was_capped();
     let samples = recording.finish();
     let pack_path = voice_store().model_path(ara_voice::packs::recommended().id);
     let weak = app.as_weak();
@@ -521,6 +522,9 @@ fn stop_and_transcribe(app: &App) {
                 app.set_input_text(SharedString::from(text));
                 app.set_voice_is_recording(false);
                 app.set_failed_status(false);
+                if capped {
+                    app.set_status(i18n::tr("d_voice_capped").into());
+                }
             }
         });
     });

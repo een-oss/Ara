@@ -202,6 +202,21 @@ mod wav_tests {
     }
 }
 
+/// Longest recording kept: five minutes. At 16 kHz mono that is about 19 MB of
+/// samples, which is a recording nobody wants to review anyway and small enough
+/// that a forgotten recording cannot grow without limit.
+pub const MAX_RECORDING_SECONDS: u32 = 300;
+
+/// How many samples a recording at `rate` may hold before it stops growing.
+pub fn max_samples(rate: u32) -> usize {
+    MAX_RECORDING_SECONDS as usize * rate as usize
+}
+
+/// Whether a recording at `rate` has reached the cap and must stop growing.
+pub fn is_full(len: usize, rate: u32) -> bool {
+    len >= max_samples(rate)
+}
+
 /// Wrap mono samples at 16 kHz in a 16-bit PCM WAV, the format the engine reads.
 ///
 /// Samples are clamped to [-1, 1] before conversion, so a loud recording clips
@@ -245,6 +260,22 @@ mod wav_round_trip_tests {
         for (a, b) in samples.iter().zip(back.iter()) {
             assert!((a - b).abs() < 1e-3, "{a} vs {b}");
         }
+    }
+
+    #[test]
+    fn a_recording_stops_growing_at_five_minutes() {
+        assert_eq!(max_samples(16_000), 4_800_000);
+        assert!(!is_full(4_799_999, 16_000));
+        assert!(is_full(4_800_000, 16_000));
+        assert!(is_full(4_800_001, 16_000));
+    }
+
+    #[test]
+    fn the_cap_follows_the_device_rate() {
+        // A 48 kHz device fills up three times as fast in the same wall time.
+        assert_eq!(max_samples(48_000), 14_400_000);
+        assert!(is_full(14_400_000, 48_000));
+        assert!(!is_full(14_400_000, 96_000));
     }
 
     #[test]
