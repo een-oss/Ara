@@ -3788,6 +3788,390 @@ const VOICE_TABLES: &[(&str, Table)] = &[
     ("zh", VOICE_ZH),
 ];
 
+const TOOLS_AR: Table = &[
+    ("d_tools_title", "أدوات محلية"),
+    ("d_tool_calc", "آلة حاسبة"),
+    ("d_tool_units", "تحويل وحدات"),
+    ("d_tool_date", "حساب التاريخ"),
+    ("d_tool_text", "إحصائيات النص"),
+    ("d_tool_expr", "التعبير الحسابي"),
+    ("d_tool_value", "القيمة"),
+    ("d_tool_date_field", "التاريخ بصيغة YYYY-MM-DD"),
+    ("d_tool_text_field", "النص"),
+    ("d_tool_from_unit", "من وحدة (مثل كم)"),
+    ("d_tool_to_unit", "إلى وحدة (مثل م)"),
+    ("d_tool_date_hint", "يعرض يوم الأسبوع. استخدم YYYY-MM-DD."),
+    ("d_tool_run", "تشغيل الأداة"),
+];
+
+const TOOLS_BN: Table = &[
+    ("d_tools_title", "স্থানীয় সরঞ্জাম"),
+    ("d_tool_calc", "ক্যালকুলেটর"),
+    ("d_tool_units", "একক রূপান্তর"),
+    ("d_tool_date", "তারিখ গণনা"),
+    ("d_tool_text", "পাঠ্য পরিসংখ্যান"),
+    ("d_tool_expr", "গাণিতিক অভিব্যক্তি"),
+    ("d_tool_value", "মান"),
+    ("d_tool_date_field", "তারিখ YYYY-MM-DD"),
+    ("d_tool_text_field", "পাঠ্য"),
+    ("d_tool_from_unit", "থেকে একক (যেমন কিমি)"),
+    ("d_tool_to_unit", "প্রতি একক (যেমন মি)"),
+    ("d_tool_date_hint", "সপ্তাহের দিন দেখায়। YYYY-MM-DD ব্যবহার করুন।"),
+    ("d_tool_run", "স্থানীয় সরঞ্জাম চালান"),
+];
+
+const TOOLS_DE: Table = &[
+    ("d_tools_title", "Lokale Werkzeuge"),
+    ("d_tool_calc", "Rechner"),
+    ("d_tool_units", "Einheiten umrechnen"),
+    ("d_tool_date", "Datumsrechnung"),
+    ("d_tool_text", "Textstatistik"),
+    ("d_tool_expr", "Rechenausdruck"),
+    ("d_tool_value", "Wert"),
+    ("d_tool_date_field", "Datum YYYY-MM-DD"),
+    ("d_tool_text_field", "Text"),
+    ("d_tool_from_unit", "Von Einheit (z. B. km)"),
+    ("d_tool_to_unit", "Nach Einheit (z. B. m)"),
+    ("d_tool_date_hint", "Zeigt den Wochentag. Format YYYY-MM-DD."),
+    ("d_tool_run", "Lokales Werkzeug ausführen"),
+];
+
+const TOOLS_EL: Table = &[
+    ("d_tools_title", "Τοπικά εργαλεία"),
+    ("d_tool_calc", "Αριθμομηχανή"),
+    ("d_tool_units", "Μετατροπή μονάδων"),
+    ("d_tool_date", "Υπολογισμός ημερομηνίας"),
+    ("d_tool_text", "Στατιστικά κειμένου"),
+    ("d_tool_expr", "Μαθηματική παράσταση"),
+    ("d_tool_value", "Τιμή"),
+    ("d_tool_date_field", "Ημερομηνία YYYY-MM-DD"),
+    ("d_tool_text_field", "Κείμενο"),
+    ("d_tool_from_unit", "Από μονάδα (π.χ. km)"),
+    ("d_tool_to_unit", "Σε μονάδα (π.χ. m)"),
+    ("d_tool_date_hint", "Δείχνει την ημέρα της εβδομάδας. Χρήση YYYY-MM-DD."),
+    ("d_tool_run", "Εκτέλεση τοπικού εργαλείου"),
+];
+
+const TOOLS_EN: Table = &[
+    ("d_tools_title", "Local tools"),
+    ("d_tool_calc", "Calculator"),
+    ("d_tool_units", "Unit conversion"),
+    ("d_tool_date", "Date calculation"),
+    ("d_tool_text", "Text statistics"),
+    ("d_tool_expr", "Expression"),
+    ("d_tool_value", "Value"),
+    ("d_tool_date_field", "Date YYYY-MM-DD"),
+    ("d_tool_text_field", "Text"),
+    ("d_tool_from_unit", "From unit (e.g. km)"),
+    ("d_tool_to_unit", "To unit (e.g. m)"),
+    ("d_tool_date_hint", "Shows weekday. Use YYYY-MM-DD."),
+    ("d_tool_run", "Run local tool"),
+];
+
+const TOOLS_ES: Table = &[
+    ("d_tools_title", "Herramientas locales"),
+    ("d_tool_calc", "Calculadora"),
+    ("d_tool_units", "Conversión de unidades"),
+    ("d_tool_date", "Cálculo de fechas"),
+    ("d_tool_text", "Estadísticas de texto"),
+    ("d_tool_expr", "Expresión"),
+    ("d_tool_value", "Valor"),
+    ("d_tool_date_field", "Fecha YYYY-MM-DD"),
+    ("d_tool_text_field", "Texto"),
+    ("d_tool_from_unit", "De unidad (p. ej. km)"),
+    ("d_tool_to_unit", "A unidad (p. ej. m)"),
+    ("d_tool_date_hint", "Muestra el día de la semana. Usa YYYY-MM-DD."),
+    ("d_tool_run", "Ejecutar herramienta local"),
+];
+
+const TOOLS_FA: Table = &[
+    ("d_tools_title", "ابزارهای محلی"),
+    ("d_tool_calc", "ماشین حساب"),
+    ("d_tool_units", "تبدیل واحد"),
+    ("d_tool_date", "محاسبه تاریخ"),
+    ("d_tool_text", "آمار متن"),
+    ("d_tool_expr", "عبارت محاسباتی"),
+    ("d_tool_value", "مقدار"),
+    ("d_tool_date_field", "تاریخ YYYY-MM-DD"),
+    ("d_tool_text_field", "متن"),
+    ("d_tool_from_unit", "از واحد (مثلاً کیلومتر)"),
+    ("d_tool_to_unit", "به واحد (مثلاً متر)"),
+    ("d_tool_date_hint", "روز هفته را نشان می‌دهد. از YYYY-MM-DD استفاده کنید."),
+    ("d_tool_run", "اجرای ابزار محلی"),
+];
+
+const TOOLS_FR: Table = &[
+    ("d_tools_title", "Outils locaux"),
+    ("d_tool_calc", "Calculatrice"),
+    ("d_tool_units", "Conversion d’unités"),
+    ("d_tool_date", "Calcul de date"),
+    ("d_tool_text", "Statistiques de texte"),
+    ("d_tool_expr", "Expression"),
+    ("d_tool_value", "Valeur"),
+    ("d_tool_date_field", "Date YYYY-MM-DD"),
+    ("d_tool_text_field", "Texte"),
+    ("d_tool_from_unit", "Unité de départ (ex. km)"),
+    ("d_tool_to_unit", "Unité d’arrivée (ex. m)"),
+    ("d_tool_date_hint", "Affiche le jour de la semaine. Format YYYY-MM-DD."),
+    ("d_tool_run", "Exécuter l’outil local"),
+];
+
+const TOOLS_HI: Table = &[
+    ("d_tools_title", "स्थानीय टूल"),
+    ("d_tool_calc", "कैलकुलेटर"),
+    ("d_tool_units", "इकाई रूपांतरण"),
+    ("d_tool_date", "तिथि गणना"),
+    ("d_tool_text", "पाठ आँकड़े"),
+    ("d_tool_expr", "गणितीय व्यंजक"),
+    ("d_tool_value", "मान"),
+    ("d_tool_date_field", "तिथि YYYY-MM-DD"),
+    ("d_tool_text_field", "पाठ"),
+    ("d_tool_from_unit", "से इकाई (जैसे किमी)"),
+    ("d_tool_to_unit", "में इकाई (जैसे मी)"),
+    ("d_tool_date_hint", "सप्ताह का दिन दिखाता है। YYYY-MM-DD लिखें।"),
+    ("d_tool_run", "स्थानीय टूल चलाएँ"),
+];
+
+const TOOLS_ID: Table = &[
+    ("d_tools_title", "Alat lokal"),
+    ("d_tool_calc", "Kalkulator"),
+    ("d_tool_units", "Konversi satuan"),
+    ("d_tool_date", "Hitung tanggal"),
+    ("d_tool_text", "Statistik teks"),
+    ("d_tool_expr", "Ekspresi"),
+    ("d_tool_value", "Nilai"),
+    ("d_tool_date_field", "Tanggal YYYY-MM-DD"),
+    ("d_tool_text_field", "Teks"),
+    ("d_tool_from_unit", "Dari satuan (mis. km)"),
+    ("d_tool_to_unit", "Ke satuan (mis. m)"),
+    ("d_tool_date_hint", "Menampilkan hari dalam pekan. Pakai YYYY-MM-DD."),
+    ("d_tool_run", "Jalankan alat lokal"),
+];
+
+const TOOLS_IT: Table = &[
+    ("d_tools_title", "Strumenti locali"),
+    ("d_tool_calc", "Calcolatrice"),
+    ("d_tool_units", "Conversione di unità"),
+    ("d_tool_date", "Calcolo della data"),
+    ("d_tool_text", "Statistiche del testo"),
+    ("d_tool_expr", "Espressione"),
+    ("d_tool_value", "Valore"),
+    ("d_tool_date_field", "Data YYYY-MM-DD"),
+    ("d_tool_text_field", "Testo"),
+    ("d_tool_from_unit", "Da unità (es. km)"),
+    ("d_tool_to_unit", "A unità (es. m)"),
+    ("d_tool_date_hint", "Mostra il giorno della settimana. Usa YYYY-MM-DD."),
+    ("d_tool_run", "Esegui strumento locale"),
+];
+
+const TOOLS_JA: Table = &[
+    ("d_tools_title", "ローカルツール"),
+    ("d_tool_calc", "電卓"),
+    ("d_tool_units", "単位変換"),
+    ("d_tool_date", "日付計算"),
+    ("d_tool_text", "テキスト統計"),
+    ("d_tool_expr", "計算式"),
+    ("d_tool_value", "値"),
+    ("d_tool_date_field", "日付 YYYY-MM-DD"),
+    ("d_tool_text_field", "テキスト"),
+    ("d_tool_from_unit", "変換前の単位（例: km）"),
+    ("d_tool_to_unit", "変換後の単位（例: m）"),
+    ("d_tool_date_hint", "曜日を表示します。YYYY-MM-DD で入力。"),
+    ("d_tool_run", "ローカルツールを実行"),
+];
+
+const TOOLS_KO: Table = &[
+    ("d_tools_title", "로컬 도구"),
+    ("d_tool_calc", "계산기"),
+    ("d_tool_units", "단위 변환"),
+    ("d_tool_date", "날짜 계산"),
+    ("d_tool_text", "텍스트 통계"),
+    ("d_tool_expr", "계산식"),
+    ("d_tool_value", "값"),
+    ("d_tool_date_field", "날짜 YYYY-MM-DD"),
+    ("d_tool_text_field", "텍스트"),
+    ("d_tool_from_unit", "변환 전 단위 (예: km)"),
+    ("d_tool_to_unit", "변환 후 단위 (예: m)"),
+    ("d_tool_date_hint", "요일을 표시합니다. YYYY-MM-DD 형식."),
+    ("d_tool_run", "로컬 도구 실행"),
+];
+
+const TOOLS_MS: Table = &[
+    ("d_tools_title", "Alat setempat"),
+    ("d_tool_calc", "Kalkulator"),
+    ("d_tool_units", "Penukaran unit"),
+    ("d_tool_date", "Pengiraan tarikh"),
+    ("d_tool_text", "Statistik teks"),
+    ("d_tool_expr", "Ungkapan"),
+    ("d_tool_value", "Nilai"),
+    ("d_tool_date_field", "Tarikh YYYY-MM-DD"),
+    ("d_tool_text_field", "Teks"),
+    ("d_tool_from_unit", "Daripada unit (cth. km)"),
+    ("d_tool_to_unit", "Kepada unit (cth. m)"),
+    ("d_tool_date_hint", "Menunjukkan hari dalam minggu. Guna YYYY-MM-DD."),
+    ("d_tool_run", "Jalankan alat setempat"),
+];
+
+const TOOLS_NL: Table = &[
+    ("d_tools_title", "Lokale hulpmiddelen"),
+    ("d_tool_calc", "Rekenmachine"),
+    ("d_tool_units", "Eenheden omrekenen"),
+    ("d_tool_date", "Datumberekening"),
+    ("d_tool_text", "Tekststatistiek"),
+    ("d_tool_expr", "Rekenuitdrukking"),
+    ("d_tool_value", "Waarde"),
+    ("d_tool_date_field", "Datum YYYY-MM-DD"),
+    ("d_tool_text_field", "Tekst"),
+    ("d_tool_from_unit", "Van eenheid (bijv. km)"),
+    ("d_tool_to_unit", "Naar eenheid (bijv. m)"),
+    ("d_tool_date_hint", "Toont de weekdag. Gebruik YYYY-MM-DD."),
+    ("d_tool_run", "Lokaal hulpmiddel uitvoeren"),
+];
+
+const TOOLS_PL: Table = &[
+    ("d_tools_title", "Narzędzia lokalne"),
+    ("d_tool_calc", "Kalkulator"),
+    ("d_tool_units", "Przeliczanie jednostek"),
+    ("d_tool_date", "Obliczanie daty"),
+    ("d_tool_text", "Statystyki tekstu"),
+    ("d_tool_expr", "Wyrażenie"),
+    ("d_tool_value", "Wartość"),
+    ("d_tool_date_field", "Data YYYY-MM-DD"),
+    ("d_tool_text_field", "Tekst"),
+    ("d_tool_from_unit", "Z jednostki (np. km)"),
+    ("d_tool_to_unit", "Na jednostkę (np. m)"),
+    ("d_tool_date_hint", "Pokazuje dzień tygodnia. Użyj YYYY-MM-DD."),
+    ("d_tool_run", "Uruchom narzędzie lokalne"),
+];
+
+const TOOLS_PT: Table = &[
+    ("d_tools_title", "Ferramentas locais"),
+    ("d_tool_calc", "Calculadora"),
+    ("d_tool_units", "Conversão de unidades"),
+    ("d_tool_date", "Cálculo de data"),
+    ("d_tool_text", "Estatísticas de texto"),
+    ("d_tool_expr", "Expressão"),
+    ("d_tool_value", "Valor"),
+    ("d_tool_date_field", "Data YYYY-MM-DD"),
+    ("d_tool_text_field", "Texto"),
+    ("d_tool_from_unit", "De unidade (ex. km)"),
+    ("d_tool_to_unit", "Para unidade (ex. m)"),
+    ("d_tool_date_hint", "Mostra o dia da semana. Use YYYY-MM-DD."),
+    ("d_tool_run", "Executar ferramenta local"),
+];
+
+const TOOLS_RU: Table = &[
+    ("d_tools_title", "Локальные инструменты"),
+    ("d_tool_calc", "Калькулятор"),
+    ("d_tool_units", "Перевод единиц"),
+    ("d_tool_date", "Расчёт даты"),
+    ("d_tool_text", "Статистика текста"),
+    ("d_tool_expr", "Выражение"),
+    ("d_tool_value", "Значение"),
+    ("d_tool_date_field", "Дата YYYY-MM-DD"),
+    ("d_tool_text_field", "Текст"),
+    ("d_tool_from_unit", "Из единицы (например, км)"),
+    ("d_tool_to_unit", "В единицу (например, м)"),
+    ("d_tool_date_hint", "Показывает день недели. Формат YYYY-MM-DD."),
+    ("d_tool_run", "Запустить инструмент"),
+];
+
+const TOOLS_SW: Table = &[
+    ("d_tools_title", "Zana za ndani"),
+    ("d_tool_calc", "Kikokotoo"),
+    ("d_tool_units", "Ubadilishaji vipimo"),
+    ("d_tool_date", "Hesabu ya tarehe"),
+    ("d_tool_text", "Takwimu za maandishi"),
+    ("d_tool_expr", "Usemi"),
+    ("d_tool_value", "Thamani"),
+    ("d_tool_date_field", "Tarehe YYYY-MM-DD"),
+    ("d_tool_text_field", "Maandishi"),
+    ("d_tool_from_unit", "Kutoka kipimo (mf. km)"),
+    ("d_tool_to_unit", "Hadi kipimo (mf. m)"),
+    ("d_tool_date_hint", "Huonyesha siku ya wiki. Tumia YYYY-MM-DD."),
+    ("d_tool_run", "Endesha zana ya ndani"),
+];
+
+const TOOLS_TR: Table = &[
+    ("d_tools_title", "Yerel araçlar"),
+    ("d_tool_calc", "Hesap makinesi"),
+    ("d_tool_units", "Birim dönüştürme"),
+    ("d_tool_date", "Tarih hesaplama"),
+    ("d_tool_text", "Metin istatistikleri"),
+    ("d_tool_expr", "İfade"),
+    ("d_tool_value", "Değer"),
+    ("d_tool_date_field", "Tarih YYYY-MM-DD"),
+    ("d_tool_text_field", "Metin"),
+    ("d_tool_from_unit", "Kaynak birim (örn. km)"),
+    ("d_tool_to_unit", "Hedef birim (örn. m)"),
+    ("d_tool_date_hint", "Haftanın gününü gösterir. YYYY-MM-DD kullanın."),
+    ("d_tool_run", "Yerel aracı çalıştır"),
+];
+
+const TOOLS_UK: Table = &[
+    ("d_tools_title", "Локальні інструменти"),
+    ("d_tool_calc", "Калькулятор"),
+    ("d_tool_units", "Перетворення одиниць"),
+    ("d_tool_date", "Обчислення дати"),
+    ("d_tool_text", "Статистика тексту"),
+    ("d_tool_expr", "Вираз"),
+    ("d_tool_value", "Значення"),
+    ("d_tool_date_field", "Дата YYYY-MM-DD"),
+    ("d_tool_text_field", "Текст"),
+    ("d_tool_from_unit", "З одиниці (напр. км)"),
+    ("d_tool_to_unit", "В одиницю (напр. м)"),
+    ("d_tool_date_hint", "Показує день тижня. Формат YYYY-MM-DD."),
+    ("d_tool_run", "Запустити інструмент"),
+];
+
+const TOOLS_UR: Table = &[
+    ("d_tools_title", "مقامی اوزار"),
+    ("d_tool_calc", "کیلکولیٹر"),
+    ("d_tool_units", "اکائی کی تبدیلی"),
+    ("d_tool_date", "تاریخ کا حساب"),
+    ("d_tool_text", "متن کے اعداد و شمار"),
+    ("d_tool_expr", "حساب کی عبارت"),
+    ("d_tool_value", "قدر"),
+    ("d_tool_date_field", "تاریخ YYYY-MM-DD"),
+    ("d_tool_text_field", "متن"),
+    ("d_tool_from_unit", "سے اکائی (مثلاً کلومیٹر)"),
+    ("d_tool_to_unit", "میں اکائی (مثلاً میٹر)"),
+    ("d_tool_date_hint", "ہفتے کا دن دکھاتا ہے۔ YYYY-MM-DD لکھیں۔"),
+    ("d_tool_run", "مقامی اوزار چلائیں"),
+];
+
+const TOOLS_VI: Table = &[
+    ("d_tools_title", "Công cụ cục bộ"),
+    ("d_tool_calc", "Máy tính"),
+    ("d_tool_units", "Đổi đơn vị"),
+    ("d_tool_date", "Tính ngày"),
+    ("d_tool_text", "Thống kê văn bản"),
+    ("d_tool_expr", "Biểu thức"),
+    ("d_tool_value", "Giá trị"),
+    ("d_tool_date_field", "Ngày YYYY-MM-DD"),
+    ("d_tool_text_field", "Văn bản"),
+    ("d_tool_from_unit", "Từ đơn vị (ví dụ km)"),
+    ("d_tool_to_unit", "Sang đơn vị (ví dụ m)"),
+    ("d_tool_date_hint", "Hiện thứ trong tuần. Dùng YYYY-MM-DD."),
+    ("d_tool_run", "Chạy công cụ cục bộ"),
+];
+
+const TOOLS_ZH: Table = &[
+    ("d_tools_title", "本地工具"),
+    ("d_tool_calc", "计算器"),
+    ("d_tool_units", "单位换算"),
+    ("d_tool_date", "日期计算"),
+    ("d_tool_text", "文本统计"),
+    ("d_tool_expr", "表达式"),
+    ("d_tool_value", "数值"),
+    ("d_tool_date_field", "日期 YYYY-MM-DD"),
+    ("d_tool_text_field", "文本"),
+    ("d_tool_from_unit", "原单位（如 km）"),
+    ("d_tool_to_unit", "目标单位（如 m）"),
+    ("d_tool_date_hint", "显示星期几。请用 YYYY-MM-DD。"),
+    ("d_tool_run", "运行本地工具"),
+];
+
 const TERM_AR: Table = &[
     ("d_term_title", "الطرفية"),
     ("d_term_note", "طرفية للقراءة فقط: عشرة أوامر تقرأ الملفات داخل مجلد آرا الخاص. لا يشغّل أي شيء هنا برنامجًا ولا يتصل بالشبكة."),
@@ -4004,6 +4388,33 @@ const TERM_ZH: Table = &[
     ("d_term_no_undo", "写入命令会更改此文件夹中的文件，且无法撤销。"),
 ];
 
+const TOOLS_TABLES: &[(&str, Table)] = &[
+    ("ar", TOOLS_AR),
+    ("bn", TOOLS_BN),
+    ("de", TOOLS_DE),
+    ("el", TOOLS_EL),
+    ("en", TOOLS_EN),
+    ("es", TOOLS_ES),
+    ("fa", TOOLS_FA),
+    ("fr", TOOLS_FR),
+    ("hi", TOOLS_HI),
+    ("id", TOOLS_ID),
+    ("it", TOOLS_IT),
+    ("ja", TOOLS_JA),
+    ("ko", TOOLS_KO),
+    ("ms", TOOLS_MS),
+    ("nl", TOOLS_NL),
+    ("pl", TOOLS_PL),
+    ("pt", TOOLS_PT),
+    ("ru", TOOLS_RU),
+    ("sw", TOOLS_SW),
+    ("tr", TOOLS_TR),
+    ("uk", TOOLS_UK),
+    ("ur", TOOLS_UR),
+    ("vi", TOOLS_VI),
+    ("zh", TOOLS_ZH),
+];
+
 const TERM_TABLES: &[(&str, Table)] = &[
     ("ar", TERM_AR),
     ("bn", TERM_BN),
@@ -4127,10 +4538,24 @@ pub fn get(lang: &str, key: &str) -> Option<&'static str> {
         .or_else(|| look(EV_TABLES))
         .or_else(|| look(VOICE_TABLES))
         .or_else(|| look(TERM_TABLES))
+        .or_else(|| look(TOOLS_TABLES))
 }
 
 /// Every key this module is expected to cover.
 pub const KEYS: &[&str] = &[
+    "d_tools_title",
+    "d_tool_calc",
+    "d_tool_units",
+    "d_tool_date",
+    "d_tool_text",
+    "d_tool_expr",
+    "d_tool_value",
+    "d_tool_date_field",
+    "d_tool_text_field",
+    "d_tool_from_unit",
+    "d_tool_to_unit",
+    "d_tool_date_hint",
+    "d_tool_run",
     "d_msg_archive",
     "d_msg_unarchive",
     "d_show_archived",

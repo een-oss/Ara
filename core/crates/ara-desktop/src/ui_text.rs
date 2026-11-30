@@ -28,6 +28,20 @@ pub fn apply_language(app: &App, pref: &str, local_server: bool) {
     t.set_msg_archive(tr("d_msg_archive").into());
     t.set_msg_unarchive(tr("d_msg_unarchive").into());
     t.set_show_archived(tr("d_show_archived").into());
+    t.set_tools_title(tr("d_tools_title").into());
+    t.set_tool_calc(tr("d_tool_calc").into());
+    t.set_tool_units(tr("d_tool_units").into());
+    t.set_tool_date(tr("d_tool_date").into());
+    t.set_tool_text(tr("d_tool_text").into());
+    t.set_tool_expr(tr("d_tool_expr").into());
+    t.set_tool_value(tr("d_tool_value").into());
+    t.set_tool_date_field(tr("d_tool_date_field").into());
+    t.set_tool_text_field(tr("d_tool_text_field").into());
+    t.set_tool_from_unit(tr("d_tool_from_unit").into());
+    t.set_tool_to_unit(tr("d_tool_to_unit").into());
+    t.set_tool_date_hint(tr("d_tool_date_hint").into());
+    t.set_tool_run(tr("d_tool_run").into());
+
     t.set_msg_delete(tr("delete").into());
     t.set_msg_copy(tr("copy").into());
     t.set_term_title(tr("d_term_title").into());

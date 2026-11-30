@@ -34,6 +34,20 @@ export global Tr {
     in property <string> msg-archive;
     in property <string> msg-unarchive;
     in property <string> show-archived;
+    in property <string> tools-title;
+    in property <string> tool-calc;
+    in property <string> tool-units;
+    in property <string> tool-date;
+    in property <string> tool-text;
+    in property <string> tool-expr;
+    in property <string> tool-value;
+    in property <string> tool-date-field;
+    in property <string> tool-text-field;
+    in property <string> tool-from-unit;
+    in property <string> tool-to-unit;
+    in property <string> tool-date-hint;
+    in property <string> tool-run;
+
     in property <string> msg-delete;
     in property <string> msg-copy;
     in property <string> voice-packs;
@@ -653,16 +667,16 @@ export component App inherits Window {
                 if page == 3 : CheckBox { text: Tr.show-archived; checked <=> show-archived; toggled => { show-archived-changed(self.checked); } }
                 if page == 3 : Text { text: task-detail; wrap: word-wrap; color: C.text; horizontal-alignment: Tr.align; }
                 if page == 4 : Text { text: Tr.tab-skills; font-size: 26px; color: C.text; horizontal-alignment: Tr.align; }
-                if page == 4 : Text { text: "Local tools / أدوات محلية"; color: C.muted; }
-                if page == 4 : ComboBox { model: ["Calculator / آلة حاسبة", "Unit conversion / تحويل وحدات", "Date calculation / حساب التاريخ", "Text statistics / إحصائيات النص"]; current-index <=> tool-index; }
-                if page == 4 : Text { text: tool-index == 0 ? "Expression / التعبير الحسابي" : tool-index == 1 ? "Value / القيمة" : tool-index == 2 ? "Date YYYY-MM-DD / التاريخ" : "Text / النص"; color: C.muted; }
+                if page == 4 : Text { text: Tr.tools-title; color: C.muted; }
+                if page == 4 : ComboBox { model: [Tr.tool-calc, Tr.tool-units, Tr.tool-date, Tr.tool-text]; current-index <=> tool-index; }
+                if page == 4 : Text { text: tool-index == 0 ? Tr.tool-expr : tool-index == 1 ? Tr.tool-value : tool-index == 2 ? Tr.tool-date-field : Tr.tool-text-field; color: C.muted; }
                 tool-a := LineEdit { visible: page == 4; text: "2+2"; }
-                if page == 4 && tool-index == 1 : Text { text: "From unit (e.g. km) / من وحدة"; color: C.muted; }
+                if page == 4 && tool-index == 1 : Text { text: Tr.tool-from-unit; color: C.muted; }
                 if page == 4 && tool-index == 1 : LineEdit { text <=> tool-b-value; placeholder-text: "km"; }
-                if page == 4 && tool-index == 1 : Text { text: "To unit (e.g. m) / إلى وحدة"; color: C.muted; }
+                if page == 4 && tool-index == 1 : Text { text: Tr.tool-to-unit; color: C.muted; }
                 if page == 4 && tool-index == 1 : LineEdit { text <=> tool-c-value; placeholder-text: "m"; }
-                if page == 4 && tool-index == 2 : Text { text: "Shows weekday. Use YYYY-MM-DD. / يعرض يوم الأسبوع"; color: C.muted; }
-                if page == 4 : Btn { label: "Run local tool / تشغيل الأداة"; clicked => { run-tool(tool-index, tool-a.text, tool-b-value, tool-c-value); } }
+                if page == 4 && tool-index == 2 : Text { text: Tr.tool-date-hint; color: C.muted; }
+                if page == 4 : Btn { label: Tr.tool-run; clicked => { run-tool(tool-index, tool-a.text, tool-b-value, tool-c-value); } }
                 if page == 4 : Text { text: tool-result; color: C.text; wrap: word-wrap; }
                 if page == 4 : Text { text: skills-text; color: C.text; wrap: word-wrap; horizontal-alignment: Tr.align; }
                 if page == 5 : Text { text: Tr.store-title; font-size: 26px; font-weight: 700; color: C.text; horizontal-alignment: Tr.align; }
