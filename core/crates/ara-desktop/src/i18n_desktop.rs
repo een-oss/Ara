@@ -1260,16 +1260,368 @@ const TABLES: &[(&str, Table)] = &[
     ("zh", ZH),
 ];
 
+const HUB_DE: Table = &[
+    ("d_hub_title", "Cloud-Modelle (API Hub)"),
+    ("d_hub_note", "Große Modelle mit deinem eigenen API-Schlüssel nutzen. Standardmäßig aus: Erst wenn du einen Anbieter erlaubst, wird etwas gesendet. Der Schlüssel wird vom Betriebssystem geschützt gespeichert."),
+    ("d_hub_name", "Name (optional)"),
+    ("d_hub_url", "Basis-URL (https://…)"),
+    ("d_hub_model", "Modell-ID"),
+    ("d_hub_key", "API-Schlüssel"),
+    ("d_hub_add", "Anbieter hinzufügen"),
+    ("d_hub_allow", "An diesen Anbieter senden erlauben"),
+    ("d_hub_remove", "Entfernen"),
+    ("d_hub_saved", "Gespeichert."),
+];
+
+const HUB_FR: Table = &[
+    ("d_hub_title", "Modèles cloud (API Hub)"),
+    ("d_hub_note", "Utilisez de grands modèles avec votre propre clé API. Désactivé par défaut : rien n'est envoyé tant que vous n'autorisez pas un fournisseur. La clé est protégée par le système."),
+    ("d_hub_name", "Nom (facultatif)"),
+    ("d_hub_url", "URL de base (https://…)"),
+    ("d_hub_model", "Identifiant du modèle"),
+    ("d_hub_key", "Clé API"),
+    ("d_hub_add", "Ajouter un fournisseur"),
+    ("d_hub_allow", "Autoriser l'envoi à ce fournisseur"),
+    ("d_hub_remove", "Supprimer"),
+    ("d_hub_saved", "Enregistré."),
+];
+
+const HUB_IT: Table = &[
+    ("d_hub_title", "Modelli cloud (API Hub)"),
+    ("d_hub_note", "Usa modelli grandi con la tua chiave API. Disattivato per impostazione predefinita: nulla viene inviato finché non autorizzi un fornitore. La chiave è protetta dal sistema."),
+    ("d_hub_name", "Nome (facoltativo)"),
+    ("d_hub_url", "URL di base (https://…)"),
+    ("d_hub_model", "ID del modello"),
+    ("d_hub_key", "Chiave API"),
+    ("d_hub_add", "Aggiungi fornitore"),
+    ("d_hub_allow", "Consenti invio a questo fornitore"),
+    ("d_hub_remove", "Rimuovi"),
+    ("d_hub_saved", "Salvato."),
+];
+
+const HUB_NL: Table = &[
+    ("d_hub_title", "Cloudmodellen (API Hub)"),
+    ("d_hub_note", "Gebruik grote modellen met je eigen API-sleutel. Standaard uit: er wordt niets verzonden tot je een aanbieder toestaat. De sleutel wordt door het systeem beschermd."),
+    ("d_hub_name", "Naam (optioneel)"),
+    ("d_hub_url", "Basis-URL (https://…)"),
+    ("d_hub_model", "Model-ID"),
+    ("d_hub_key", "API-sleutel"),
+    ("d_hub_add", "Aanbieder toevoegen"),
+    ("d_hub_allow", "Verzenden naar deze aanbieder toestaan"),
+    ("d_hub_remove", "Verwijderen"),
+    ("d_hub_saved", "Opgeslagen."),
+];
+
+const HUB_ES: Table = &[
+    ("d_hub_title", "Modelos en la nube (API Hub)"),
+    ("d_hub_note", "Usa modelos grandes con tu propia clave de API. Desactivado por defecto: no se envía nada hasta que autorices un proveedor. El sistema protege la clave."),
+    ("d_hub_name", "Nombre (opcional)"),
+    ("d_hub_url", "URL base (https://…)"),
+    ("d_hub_model", "ID del modelo"),
+    ("d_hub_key", "Clave de API"),
+    ("d_hub_add", "Añadir proveedor"),
+    ("d_hub_allow", "Permitir enviar a este proveedor"),
+    ("d_hub_remove", "Quitar"),
+    ("d_hub_saved", "Guardado."),
+];
+
+const HUB_TR: Table = &[
+    ("d_hub_title", "Bulut modelleri (API Hub)"),
+    ("d_hub_note", "Büyük modelleri kendi API anahtarınla kullan. Varsayılan olarak kapalı: bir sağlayıcıya izin verene kadar hiçbir şey gönderilmez. Anahtar sistem tarafından korunur."),
+    ("d_hub_name", "Ad (isteğe bağlı)"),
+    ("d_hub_url", "Temel URL (https://…)"),
+    ("d_hub_model", "Model kimliği"),
+    ("d_hub_key", "API anahtarı"),
+    ("d_hub_add", "Sağlayıcı ekle"),
+    ("d_hub_allow", "Bu sağlayıcıya gönderime izin ver"),
+    ("d_hub_remove", "Kaldır"),
+    ("d_hub_saved", "Kaydedildi."),
+];
+
+const HUB_RU: Table = &[
+    ("d_hub_title", "Облачные модели (API Hub)"),
+    ("d_hub_note", "Используйте большие модели со своим ключом API. По умолчанию выключено: ничего не отправляется, пока вы не разрешите провайдера. Ключ защищён системой."),
+    ("d_hub_name", "Название (необязательно)"),
+    ("d_hub_url", "Базовый URL (https://…)"),
+    ("d_hub_model", "Идентификатор модели"),
+    ("d_hub_key", "Ключ API"),
+    ("d_hub_add", "Добавить провайдера"),
+    ("d_hub_allow", "Разрешить отправку этому провайдеру"),
+    ("d_hub_remove", "Удалить"),
+    ("d_hub_saved", "Сохранено."),
+];
+
+const HUB_PT: Table = &[
+    ("d_hub_title", "Modelos na nuvem (API Hub)"),
+    ("d_hub_note", "Use modelos grandes com a sua própria chave de API. Desativado por predefinição: nada é enviado até autorizar um fornecedor. A chave é protegida pelo sistema."),
+    ("d_hub_name", "Nome (opcional)"),
+    ("d_hub_url", "URL base (https://…)"),
+    ("d_hub_model", "ID do modelo"),
+    ("d_hub_key", "Chave de API"),
+    ("d_hub_add", "Adicionar fornecedor"),
+    ("d_hub_allow", "Permitir envio para este fornecedor"),
+    ("d_hub_remove", "Remover"),
+    ("d_hub_saved", "Guardado."),
+];
+
+const HUB_PL: Table = &[
+    ("d_hub_title", "Modele w chmurze (API Hub)"),
+    ("d_hub_note", "Używaj dużych modeli z własnym kluczem API. Domyślnie wyłączone: nic nie jest wysyłane, dopóki nie zezwolisz dostawcy. Klucz jest chroniony przez system."),
+    ("d_hub_name", "Nazwa (opcjonalnie)"),
+    ("d_hub_url", "Bazowy URL (https://…)"),
+    ("d_hub_model", "Identyfikator modelu"),
+    ("d_hub_key", "Klucz API"),
+    ("d_hub_add", "Dodaj dostawcę"),
+    ("d_hub_allow", "Zezwól na wysyłanie do tego dostawcy"),
+    ("d_hub_remove", "Usuń"),
+    ("d_hub_saved", "Zapisano."),
+];
+
+const HUB_UK: Table = &[
+    ("d_hub_title", "Хмарні моделі (API Hub)"),
+    ("d_hub_note", "Використовуйте великі моделі зі своїм ключем API. Типово вимкнено: нічого не надсилається, доки ви не дозволите постачальника. Ключ захищений системою."),
+    ("d_hub_name", "Назва (необов'язково)"),
+    ("d_hub_url", "Базовий URL (https://…)"),
+    ("d_hub_model", "Ідентифікатор моделі"),
+    ("d_hub_key", "Ключ API"),
+    ("d_hub_add", "Додати постачальника"),
+    ("d_hub_allow", "Дозволити надсилання цьому постачальнику"),
+    ("d_hub_remove", "Видалити"),
+    ("d_hub_saved", "Збережено."),
+];
+
+const HUB_FA: Table = &[
+    ("d_hub_title", "مدل‌های ابری (API Hub)"),
+    ("d_hub_note", "از مدل‌های بزرگ با کلید API خودتان استفاده کنید. به‌صورت پیش‌فرض خاموش است: تا اجازه ندهید چیزی فرستاده نمی‌شود. کلید توسط سیستم محافظت می‌شود."),
+    ("d_hub_name", "نام (اختیاری)"),
+    ("d_hub_url", "نشانی پایه (https://…)"),
+    ("d_hub_model", "شناسه مدل"),
+    ("d_hub_key", "کلید API"),
+    ("d_hub_add", "افزودن ارائه‌دهنده"),
+    ("d_hub_allow", "اجازه ارسال به این ارائه‌دهنده"),
+    ("d_hub_remove", "حذف"),
+    ("d_hub_saved", "ذخیره شد."),
+];
+
+const HUB_UR: Table = &[
+    ("d_hub_title", "کلاؤڈ ماڈلز (API Hub)"),
+    ("d_hub_note", "بڑے ماڈلز اپنی API کلید کے ساتھ استعمال کریں۔ بطور طے شدہ بند: جب تک آپ کسی فراہم کنندہ کی اجازت نہ دیں کچھ نہیں بھیجا جاتا۔ کلید سسٹم محفوظ رکھتا ہے۔"),
+    ("d_hub_name", "نام (اختیاری)"),
+    ("d_hub_url", "بنیادی URL (https://…)"),
+    ("d_hub_model", "ماڈل شناخت"),
+    ("d_hub_key", "API کلید"),
+    ("d_hub_add", "فراہم کنندہ شامل کریں"),
+    ("d_hub_allow", "اس فراہم کنندہ کو بھیجنے کی اجازت دیں"),
+    ("d_hub_remove", "ہٹائیں"),
+    ("d_hub_saved", "محفوظ ہو گیا۔"),
+];
+
+const HUB_ID: Table = &[
+    ("d_hub_title", "Model cloud (API Hub)"),
+    ("d_hub_note", "Pakai model besar dengan kunci API Anda sendiri. Nonaktif secara bawaan: tidak ada yang dikirim sampai Anda mengizinkan penyedia. Kunci dilindungi sistem."),
+    ("d_hub_name", "Nama (opsional)"),
+    ("d_hub_url", "URL dasar (https://…)"),
+    ("d_hub_model", "ID model"),
+    ("d_hub_key", "Kunci API"),
+    ("d_hub_add", "Tambah penyedia"),
+    ("d_hub_allow", "Izinkan kirim ke penyedia ini"),
+    ("d_hub_remove", "Hapus"),
+    ("d_hub_saved", "Tersimpan."),
+];
+
+const HUB_MS: Table = &[
+    ("d_hub_title", "Model awan (API Hub)"),
+    ("d_hub_note", "Guna model besar dengan kunci API anda sendiri. Dimatikan secara lalai: tiada apa dihantar sehingga anda membenarkan pembekal. Kunci dilindungi sistem."),
+    ("d_hub_name", "Nama (pilihan)"),
+    ("d_hub_url", "URL asas (https://…)"),
+    ("d_hub_model", "ID model"),
+    ("d_hub_key", "Kunci API"),
+    ("d_hub_add", "Tambah pembekal"),
+    ("d_hub_allow", "Benarkan hantar kepada pembekal ini"),
+    ("d_hub_remove", "Buang"),
+    ("d_hub_saved", "Disimpan."),
+];
+
+const HUB_VI: Table = &[
+    ("d_hub_title", "Mô hình đám mây (API Hub)"),
+    ("d_hub_note", "Dùng mô hình lớn với khóa API của riêng bạn. Mặc định tắt: không gửi gì cho đến khi bạn cho phép một nhà cung cấp. Khóa được hệ thống bảo vệ."),
+    ("d_hub_name", "Tên (không bắt buộc)"),
+    ("d_hub_url", "URL cơ sở (https://…)"),
+    ("d_hub_model", "ID mô hình"),
+    ("d_hub_key", "Khóa API"),
+    ("d_hub_add", "Thêm nhà cung cấp"),
+    ("d_hub_allow", "Cho phép gửi tới nhà cung cấp này"),
+    ("d_hub_remove", "Xóa"),
+    ("d_hub_saved", "Đã lưu."),
+];
+
+const HUB_HI: Table = &[
+    ("d_hub_title", "क्लाउड मॉडल (API Hub)"),
+    ("d_hub_note", "अपनी API कुंजी से बड़े मॉडल चलाएँ। डिफ़ॉल्ट रूप से बंद: जब तक आप किसी प्रदाता को अनुमति नहीं देते, कुछ नहीं भेजा जाता। कुंजी सिस्टम द्वारा सुरक्षित रहती है।"),
+    ("d_hub_name", "नाम (वैकल्पिक)"),
+    ("d_hub_url", "बेस URL (https://…)"),
+    ("d_hub_model", "मॉडल आईडी"),
+    ("d_hub_key", "API कुंजी"),
+    ("d_hub_add", "प्रदाता जोड़ें"),
+    ("d_hub_allow", "इस प्रदाता को भेजने की अनुमति दें"),
+    ("d_hub_remove", "हटाएँ"),
+    ("d_hub_saved", "सहेजा गया।"),
+];
+
+const HUB_BN: Table = &[
+    ("d_hub_title", "ক্লাউড মডেল (API Hub)"),
+    ("d_hub_note", "নিজের API কী দিয়ে বড় মডেল ব্যবহার করুন। ডিফল্টে বন্ধ: আপনি কোনো প্রোভাইডার অনুমোদন না করলে কিছু পাঠানো হয় না। কী সিস্টেম দ্বারা সুরক্ষিত থাকে।"),
+    ("d_hub_name", "নাম (ঐচ্ছিক)"),
+    ("d_hub_url", "বেস URL (https://…)"),
+    ("d_hub_model", "মডেল আইডি"),
+    ("d_hub_key", "API কী"),
+    ("d_hub_add", "প্রোভাইডার যোগ করুন"),
+    ("d_hub_allow", "এই প্রোভাইডারে পাঠানোর অনুমতি দিন"),
+    ("d_hub_remove", "সরান"),
+    ("d_hub_saved", "সংরক্ষিত।"),
+];
+
+const HUB_ZH: Table = &[
+    ("d_hub_title", "云端模型（API Hub）"),
+    ("d_hub_note", "用自己的 API 密钥使用大型模型。默认关闭：在你允许某个提供商之前不会发送任何内容。密钥由系统保护。"),
+    ("d_hub_name", "名称（可选）"),
+    ("d_hub_url", "基础 URL（https://…）"),
+    ("d_hub_model", "模型 ID"),
+    ("d_hub_key", "API 密钥"),
+    ("d_hub_add", "添加提供商"),
+    ("d_hub_allow", "允许向此提供商发送"),
+    ("d_hub_remove", "移除"),
+    ("d_hub_saved", "已保存。"),
+];
+
+const HUB_JA: Table = &[
+    ("d_hub_title", "クラウドモデル（API Hub）"),
+    ("d_hub_note", "自分の API キーで大規模モデルを使います。既定ではオフ：プロバイダーを許可するまで何も送信されません。キーはシステムが保護します。"),
+    ("d_hub_name", "名前（任意）"),
+    ("d_hub_url", "ベース URL（https://…）"),
+    ("d_hub_model", "モデル ID"),
+    ("d_hub_key", "API キー"),
+    ("d_hub_add", "プロバイダーを追加"),
+    ("d_hub_allow", "このプロバイダーへの送信を許可"),
+    ("d_hub_remove", "削除"),
+    ("d_hub_saved", "保存しました。"),
+];
+
+const HUB_KO: Table = &[
+    ("d_hub_title", "클라우드 모델(API Hub)"),
+    ("d_hub_note", "자신의 API 키로 큰 모델을 사용합니다. 기본은 꺼짐: 제공자를 허용하기 전에는 아무것도 전송되지 않습니다. 키는 시스템이 보호합니다."),
+    ("d_hub_name", "이름(선택)"),
+    ("d_hub_url", "기본 URL(https://…)"),
+    ("d_hub_model", "모델 ID"),
+    ("d_hub_key", "API 키"),
+    ("d_hub_add", "제공자 추가"),
+    ("d_hub_allow", "이 제공자에게 전송 허용"),
+    ("d_hub_remove", "삭제"),
+    ("d_hub_saved", "저장되었습니다."),
+];
+
+const HUB_SW: Table = &[
+    ("d_hub_title", "Modeli za wingu (API Hub)"),
+    ("d_hub_note", "Tumia modeli kubwa kwa ufunguo wako wa API. Imezimwa kwa chaguo-msingi: hakuna kinachotumwa hadi uidhinishe mtoa huduma. Ufunguo hulindwa na mfumo."),
+    ("d_hub_name", "Jina (hiari)"),
+    ("d_hub_url", "URL ya msingi (https://…)"),
+    ("d_hub_model", "Kitambulisho cha modeli"),
+    ("d_hub_key", "Ufunguo wa API"),
+    ("d_hub_add", "Ongeza mtoa huduma"),
+    ("d_hub_allow", "Ruhusu kutuma kwa mtoa huduma huyu"),
+    ("d_hub_remove", "Ondoa"),
+    ("d_hub_saved", "Imehifadhiwa."),
+];
+
+const HUB_EL: Table = &[
+    ("d_hub_title", "Μοντέλα cloud (API Hub)"),
+    ("d_hub_note", "Χρησιμοποίησε μεγάλα μοντέλα με το δικό σου κλειδί API. Απενεργοποιημένο από προεπιλογή: τίποτα δεν αποστέλλεται μέχρι να επιτρέψεις έναν πάροχο. Το κλειδί προστατεύεται από το σύστημα."),
+    ("d_hub_name", "Όνομα (προαιρετικό)"),
+    ("d_hub_url", "Βασικό URL (https://…)"),
+    ("d_hub_model", "ID μοντέλου"),
+    ("d_hub_key", "Κλειδί API"),
+    ("d_hub_add", "Προσθήκη παρόχου"),
+    ("d_hub_allow", "Να επιτρέπεται αποστολή σε αυτόν τον πάροχο"),
+    ("d_hub_remove", "Αφαίρεση"),
+    ("d_hub_saved", "Αποθηκεύτηκε."),
+];
+
+const HUB_AR: Table = &[
+    ("d_hub_title", "نماذج السحابة (API Hub)"),
+    ("d_hub_note", "استخدم نماذج كبيرة بمفتاح API الخاص بك. مغلق افتراضيًا: لا يُرسل شيء حتى تسمح بمزوّد. يحمي النظام المفتاح."),
+    ("d_hub_name", "الاسم (اختياري)"),
+    ("d_hub_url", "العنوان الأساسي (https://…)"),
+    ("d_hub_model", "معرّف النموذج"),
+    ("d_hub_key", "مفتاح API"),
+    ("d_hub_add", "إضافة مزوّد"),
+    ("d_hub_allow", "السماح بالإرسال إلى هذا المزوّد"),
+    ("d_hub_remove", "إزالة"),
+    ("d_hub_saved", "تم الحفظ."),
+];
+
+const HUB_EN: Table = &[
+    ("d_hub_title", "Cloud models (API Hub)"),
+    ("d_hub_note", "Use large models with your own API key. Off by default: nothing is sent until you allow a provider. The key is protected by the system."),
+    ("d_hub_name", "Name (optional)"),
+    ("d_hub_url", "Base URL (https://…)"),
+    ("d_hub_model", "Model id"),
+    ("d_hub_key", "API key"),
+    ("d_hub_add", "Add provider"),
+    ("d_hub_allow", "Allow sending to this provider"),
+    ("d_hub_remove", "Remove"),
+    ("d_hub_saved", "Saved."),
+];
+
+const HUB_TABLES: &[(&str, Table)] = &[
+    ("en", HUB_EN),
+    ("ar", HUB_AR),
+    ("bn", HUB_BN),
+    ("de", HUB_DE),
+    ("el", HUB_EL),
+    ("es", HUB_ES),
+    ("fa", HUB_FA),
+    ("fr", HUB_FR),
+    ("hi", HUB_HI),
+    ("id", HUB_ID),
+    ("it", HUB_IT),
+    ("ja", HUB_JA),
+    ("ko", HUB_KO),
+    ("ms", HUB_MS),
+    ("nl", HUB_NL),
+    ("pl", HUB_PL),
+    ("pt", HUB_PT),
+    ("ru", HUB_RU),
+    ("sw", HUB_SW),
+    ("tr", HUB_TR),
+    ("uk", HUB_UK),
+    ("ur", HUB_UR),
+    ("vi", HUB_VI),
+    ("zh", HUB_ZH),
+];
+
 /// A translation written for this build, if there is one.
 pub fn get(lang: &str, key: &str) -> Option<&'static str> {
-    TABLES
-        .iter()
-        .find(|(l, _)| *l == lang)
-        .and_then(|(_, t)| t.iter().find(|(k, _)| *k == key).map(|(_, v)| *v))
+    let look = |tables: &[(&str, Table)]| {
+        tables
+            .iter()
+            .find(|(l, _)| *l == lang)
+            .and_then(|(_, t)| t.iter().find(|(k, _)| *k == key).map(|(_, v)| *v))
+    };
+    look(TABLES).or_else(|| look(HUB_TABLES))
 }
 
 /// Every key this module is expected to cover.
 pub const KEYS: &[&str] = &[
+    "d_hub_title",
+    "d_hub_note",
+    "d_hub_name",
+    "d_hub_url",
+    "d_hub_model",
+    "d_hub_key",
+    "d_hub_add",
+    "d_hub_allow",
+    "d_hub_remove",
+    "d_hub_saved",
     "backup_passphrase_title",
     "export_done",
     "mission_goal_hint",

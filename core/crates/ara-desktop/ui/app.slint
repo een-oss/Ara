@@ -52,6 +52,15 @@ export global Tr {
     in property <string> wipe-body;
     in property <string> wipe-cancel;
     in property <string> wipe-accept;
+    in property <string> hub-title;
+    in property <string> hub-note;
+    in property <string> hub-name;
+    in property <string> hub-url;
+    in property <string> hub-model;
+    in property <string> hub-key;
+    in property <string> hub-add;
+    in property <string> hub-allow;
+    in property <string> hub-remove;
     in property <string> privacy-title;
     in property <string> privacy-note;
     in property <string> restore-confirm;
@@ -73,6 +82,7 @@ export global Tr {
 export struct ChatItem { title: string, selected: bool }
 export struct TaskItem { id: string, title: string }
 export struct MsgItem { text: string, mine: bool, failed: bool, mono: bool }
+export struct HubItem { id: string, label: string, allowed: bool }
 
 component Btn inherits Rectangle {
     in property <string> label;
@@ -122,6 +132,11 @@ export component App inherits Window {
     in property <string> security-report;
     in property <string> settings-status;
     in property <string> privacy-log;
+    in property <[HubItem]> hub-providers;
+    in property <string> hub-status;
+    callback hub-add(string, string, string, string);
+    callback hub-allow(string, bool);
+    callback hub-remove(string);
     in-out property <bool> show-wipe: false;
     callback strict-changed(bool);
     callback scan();
@@ -346,6 +361,35 @@ export component App inherits Window {
                     CheckBox { text: Tr.strict-title; checked: strict-offline; enabled: !busy; toggled => { strict-changed(self.checked); } }
                 }
                 if page == 2 : Text { text: Tr.strict-note; horizontal-alignment: Tr.align; wrap: word-wrap; color: C.muted; }
+                if page == 2 && !strict-offline : Text { text: Tr.hub-title; horizontal-alignment: Tr.align; font-size: 20px; color: C.primary; }
+                if page == 2 && !strict-offline : Text { text: Tr.hub-note; horizontal-alignment: Tr.align; wrap: word-wrap; color: C.muted; }
+                hub-name := LineEdit { visible: page == 2 && !strict-offline; placeholder-text: Tr.hub-name; horizontal-alignment: Tr.align; }
+                hub-url := LineEdit { visible: page == 2 && !strict-offline; placeholder-text: Tr.hub-url; horizontal-alignment: Tr.align; }
+                hub-model := LineEdit { visible: page == 2 && !strict-offline; placeholder-text: Tr.hub-model; horizontal-alignment: Tr.align; }
+                hub-key := LineEdit { visible: page == 2 && !strict-offline; placeholder-text: Tr.hub-key; horizontal-alignment: Tr.align; input-type: password; }
+                if page == 2 && !strict-offline : HorizontalLayout {
+                    spacing: 12px;
+                    alignment: Tr.rtl ? end : start;
+                    Btn {
+                        label: Tr.hub-add;
+                        enabled: !busy;
+                        clicked => {
+                            hub-add(hub-name.text, hub-url.text, hub-model.text, hub-key.text);
+                            hub-key.text = "";
+                        }
+                    }
+                }
+                if page == 2 && !strict-offline : VerticalLayout {
+                    spacing: 6px;
+                    for p in hub-providers : HorizontalLayout {
+                        spacing: 10px;
+                        alignment: Tr.rtl ? end : start;
+                        Text { text: p.label; color: C.text; vertical-alignment: center; }
+                        CheckBox { text: Tr.hub-allow; checked: p.allowed; toggled => { hub-allow(p.id, self.checked); } }
+                        Btn { label: Tr.hub-remove; enabled: !busy; clicked => { hub-remove(p.id); } }
+                    }
+                }
+                if page == 2 && !strict-offline : Text { text: hub-status; horizontal-alignment: Tr.align; wrap: word-wrap; color: C.text; }
                 if page == 2 : Text { text: Tr.backup-title; horizontal-alignment: Tr.align; font-size: 20px; color: C.primary; }
                 if page == 2 : Text { text: Tr.backup-note; horizontal-alignment: Tr.align; wrap: word-wrap; color: C.muted; }
                 archive := LineEdit { visible: page == 2; placeholder-text: Tr.backup-path; horizontal-alignment: Tr.align; }

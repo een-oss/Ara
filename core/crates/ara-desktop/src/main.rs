@@ -250,6 +250,29 @@ fn refresh(app: &App, model_index: Option<usize>) {
             app.set_model_cloud(m.cloud);
         }
     });
+    refresh_hub(app);
+}
+
+/// The API Hub list: providers the user added, with whether a key is stored.
+fn refresh_hub(app: &App) {
+    with(|st| {
+        let items: Vec<HubItem> = providers::load(&read_settings())
+            .into_iter()
+            .map(|p| {
+                let key = if st.engine.has_provider_key(&p.id) {
+                    " · key saved"
+                } else {
+                    ""
+                };
+                HubItem {
+                    id: p.id.as_str().into(),
+                    label: format!("{} · {}{key}", p.name, p.model).as_str().into(),
+                    allowed: p.allowed,
+                }
+            })
+            .collect();
+        app.set_hub_providers(ModelRc::new(VecModel::from(items)));
+    });
 }
 
 fn refresh_tasks(app: &App) {
@@ -960,8 +983,72 @@ fn run() -> AraResult<()> {
         });
     });
     let w = app.as_weak();
-    app.on_wipe(move || {
+    let w_allow = w.clone();
+    let w_remove = w.clone();
+    let w_wipe = w.clone();
+    app.on_hub_add(move |name, url, model, key| {
         let Some(app) = w.upgrade() else { return };
+        let mut settings = read_settings();
+        match providers::add(&mut settings, &name, &url, &model) {
+            Ok(p) => {
+                if let Err(e) = write_setting("providers", settings["providers"].clone()) {
+                    app.set_hub_status(format!("{e}").into());
+                    return;
+                }
+                if !key.trim().is_empty() {
+                    if let Err(e) = with(|st| st.engine.set_provider_key(&p.id, &key)) {
+                        app.set_hub_status(format!("{e}").into());
+                        return;
+                    }
+                }
+                audit("hub_provider_added");
+                app.set_hub_status(i18n::tr("d_hub_saved").into());
+            }
+            Err(e) => app.set_hub_status(format!("{e}").into()),
+        }
+        refresh(&app, None);
+    });
+
+    app.on_hub_allow(move |id, allowed| {
+        let Some(app) = w_allow.upgrade() else { return };
+        let mut settings = read_settings();
+        if let Err(e) = providers::set_allowed(&mut settings, &id, allowed) {
+            app.set_hub_status(format!("{e}").into());
+            return;
+        }
+        if let Err(e) = write_setting("providers", settings["providers"].clone()) {
+            app.set_hub_status(format!("{e}").into());
+            return;
+        }
+        audit(if allowed {
+            "hub_provider_allowed"
+        } else {
+            "hub_provider_disallowed"
+        });
+        app.set_hub_status(i18n::tr("d_hub_saved").into());
+        refresh(&app, None);
+    });
+
+    app.on_hub_remove(move |id| {
+        let Some(app) = w_remove.upgrade() else { return };
+        let mut settings = read_settings();
+        if !providers::remove(&mut settings, id.as_str()) {
+            return;
+        }
+        if let Err(e) = write_setting("providers", settings["providers"].clone()) {
+            app.set_hub_status(format!("{e}").into());
+            return;
+        }
+        // The sealed key goes with the provider.
+        let key = data_dir().join("providers").join(format!("{id}.key"));
+        let _ = std::fs::remove_file(key);
+        audit("hub_provider_removed");
+        app.set_hub_status(i18n::tr("d_hub_saved").into());
+        refresh(&app, None);
+    });
+
+    app.on_wipe(move || {
+        let Some(app) = w_wipe.upgrade() else { return };
         if with(|st| st.busy) {
             return;
         }
