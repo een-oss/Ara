@@ -21,6 +21,7 @@ mod md;
 mod providers;
 mod store;
 mod security;
+mod smarthome;
 mod tasks;
 mod ui_text;
 use ui_text::apply_language;
@@ -60,6 +61,12 @@ struct State {
     /// A connect request for a third-party account, held until the user
     /// accepts the consent panel that names the host.
     account_gate: accounts::ConsentGate,
+    /// The open Home Assistant session (memory only: the token is dropped
+    /// with it) and the devices it last reported.
+    smarthome: Option<smarthome::Smarthome>,
+    sh_devices: Vec<ara_smarthome::EntityState>,
+    /// One device change waiting for the user's confirmation.
+    sh_pending: Option<(String, bool)>,
     busy: bool,
     /// Chat indices currently shown in the sidebar.
     visible: Vec<usize>,
@@ -257,6 +264,7 @@ fn refresh(app: &App, model_index: Option<usize>) {
     });
     refresh_hub(app);
     refresh_accounts(app);
+    refresh_smarthome(app, false);
     refresh_store(app);
 }
 
@@ -364,6 +372,61 @@ fn refresh_accounts(app: &App) {
     app.set_account_telegram_connected(telegram);
     app.set_account_github_label(label("github").as_str().into());
     app.set_account_telegram_label(label("telegram").as_str().into());
+}
+
+/// The smart-home section: connected state, the hub URL and one row per
+/// device. `reload` re-reads the hub (only after connecting or a change);
+/// otherwise the last list is reused so a refresh never opens a socket.
+fn refresh_smarthome(app: &App, reload: bool) {
+    if reload {
+        let result = with(|st| st.smarthome.as_ref().map(|s| s.devices()));
+        match result {
+            Some(Ok(list)) => with(|st| st.sh_devices = list),
+            Some(Err(e)) => app.set_sh_status(account_error(&e).into()),
+            None => {}
+        }
+    }
+    let connected = with(|st| st.smarthome.is_some());
+    let url = with(|st| st.smarthome.as_ref().map(|s| s.base_url().to_string()))
+        .or_else(|| smarthome::saved_url(&read_settings()))
+        .unwrap_or_default();
+    app.set_sh_connected(connected);
+    if connected {
+        let text = i18n::tr("d_sh_connected_to").replace("%1$s", &url);
+        app.set_sh_url_label(text.as_str().into());
+    } else {
+        app.set_sh_url_label("".into());
+    }
+    let rows: Vec<ShDevice> = with(|st| {
+        st.sh_devices
+            .iter()
+            .map(|d| {
+                let controllable = smarthome::Smarthome::service_for(&d.entity_id, true).is_ok();
+                let on = d.state == "on" || d.state == "locked";
+                let name = d.friendly_name.clone().unwrap_or_else(|| d.entity_id.clone());
+                // A door is locked or unlocked, not turned on or off.
+                let action = if d.entity_id.starts_with("lock.") {
+                    if on {
+                        i18n::tr("d_sh_unlock")
+                    } else {
+                        i18n::tr("d_sh_lock")
+                    }
+                } else if on {
+                    i18n::tr("d_sh_turn_off")
+                } else {
+                    i18n::tr("d_sh_turn_on")
+                };
+                ShDevice {
+                    id: d.entity_id.as_str().into(),
+                    label: format!("{} · {}", name, d.state).as_str().into(),
+                    controllable,
+                    on,
+                    action: action.as_str().into(),
+                }
+            })
+            .collect()
+    });
+    app.set_sh_devices(ModelRc::new(VecModel::from(rows)));
 }
 
 fn refresh_tasks(app: &App) {
@@ -592,6 +655,9 @@ fn run() -> AraResult<()> {
             cur,
             gate: ConsentGate::default(),
             account_gate: accounts::ConsentGate::default(),
+            smarthome: None,
+            sh_devices: Vec::new(),
+            sh_pending: None,
             busy: false,
             visible: Vec::new(),
             status: String::new(),
@@ -1241,6 +1307,102 @@ fn run() -> AraResult<()> {
         refresh_accounts(&app);
     });
 
+    let w_sh = app.as_weak();
+    app.on_sh_connect(move |url, token| {
+        let Some(app) = w_sh.upgrade() else { return };
+        let mut settings = read_settings();
+        match smarthome::connect(&data_dir(), &mut settings, &url, &token) {
+            Ok(devices) => {
+                if let Err(e) = write_setting("smarthome_url", settings["smarthome_url"].clone()) {
+                    app.set_sh_status(account_error(&e).into());
+                    return;
+                }
+                match smarthome::Smarthome::open(&url, &token) {
+                    Ok(session) => with(|st| {
+                        st.smarthome = Some(session);
+                        st.sh_devices = devices.clone();
+                    }),
+                    Err(e) => {
+                        app.set_sh_status(account_error(&e).into());
+                        return;
+                    }
+                }
+                audit("smarthome_connected");
+                let text = i18n::tr("d_sh_connected_count")
+                    .replace("%1$d", &devices.len().to_string());
+                app.set_sh_status(text.as_str().into());
+            }
+            Err(e) => app.set_sh_status(account_error(&e).into()),
+        }
+        refresh_smarthome(&app, false);
+    });
+
+    let w_sh_toggle = app.as_weak();
+    app.on_sh_toggle(move |id, on| {
+        let Some(app) = w_sh_toggle.upgrade() else { return };
+        // A device change is a real-world effect: hold it and ask, naming the
+        // device and the change. Nothing is sent until the user says yes.
+        let name = with(|st| {
+            st.sh_devices
+                .iter()
+                .find(|d| d.entity_id == id.as_str())
+                .and_then(|d| d.friendly_name.clone())
+                .unwrap_or_else(|| id.to_string())
+        });
+        let key = if on { "d_sh_confirm_on" } else { "d_sh_confirm_off" };
+        app.set_sh_confirm(i18n::tr(key).replace("%1$s", &name).as_str().into());
+        with(|st| st.sh_pending = Some((id.to_string(), on)));
+    });
+
+    let w_sh_ans = app.as_weak();
+    app.on_sh_confirm_answer(move |go| {
+        let Some(app) = w_sh_ans.upgrade() else { return };
+        app.set_sh_confirm("".into());
+        let pending = with(|st| st.sh_pending.take());
+        let Some((id, on)) = pending else { return };
+        if !go {
+            app.set_sh_status(i18n::tr("d_sh_cancelled").into());
+            return;
+        }
+        let result = with(|st| {
+            st.smarthome
+                .as_ref()
+                .ok_or_else(|| ara_core_api::AraError::InvalidInput("not connected".into()))
+                .and_then(|s| s.control(&id, on))
+        });
+        match result {
+            Ok(()) => {
+                audit("smarthome_controlled");
+                app.set_sh_status(i18n::tr("d_sh_done").into());
+                refresh_smarthome(&app, true);
+            }
+            Err(e) => app.set_sh_status(account_error(&e).into()),
+        }
+    });
+
+    let w_sh_refresh = app.as_weak();
+    app.on_sh_refresh(move || {
+        let Some(app) = w_sh_refresh.upgrade() else { return };
+        refresh_smarthome(&app, true);
+    });
+
+    let w_sh_off = app.as_weak();
+    app.on_sh_disconnect(move || {
+        let Some(app) = w_sh_off.upgrade() else { return };
+        let mut settings = read_settings();
+        let _ = smarthome::disconnect(&data_dir(), &mut settings);
+        let _ = write_setting("smarthome_url", settings["smarthome_url"].clone());
+        with(|st| {
+            st.smarthome = None;
+            st.sh_devices.clear();
+            st.sh_pending = None;
+        });
+        audit("smarthome_disconnected");
+        app.set_sh_confirm("".into());
+        app.set_sh_status("".into());
+        refresh_smarthome(&app, false);
+    });
+
     app.on_wipe(move || {
         let Some(app) = w_wipe.upgrade() else { return };
         if with(|st| st.busy) {
@@ -1256,6 +1418,7 @@ fn run() -> AraResult<()> {
                 "privacy.log",
                 "integrity-baseline.json",
                 "accounts.json",
+                "smarthome.key",
             ] {
                 let path = data_dir().join(name);
                 if path.exists() {
@@ -1279,6 +1442,9 @@ fn run() -> AraResult<()> {
                 st.cur = None;
                 st.gate = ConsentGate::default();
                 st.account_gate = accounts::ConsentGate::default();
+                st.smarthome = None;
+                st.sh_devices.clear();
+                st.sh_pending = None;
                 st.engine.set_strict_offline(true);
             });
             write_setting("strict_offline", json!(true))?;

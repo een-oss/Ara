@@ -86,6 +86,18 @@ pub fn apply_language(app: &App, pref: &str, local_server: bool) {
     t.set_acc_disconnect(tr("d_acc_disconnect").into());
     t.set_acc_allow(tr("d_acc_allow").into());
     t.set_acc_cancel(tr("d_acc_cancel").into());
+    t.set_sh_title(tr("d_sh_title").into());
+    t.set_sh_note(tr("d_sh_note").into());
+    t.set_sh_url(tr("d_sh_url").into());
+    t.set_sh_token(tr("d_sh_token").into());
+    t.set_sh_http(tr("d_sh_http").into());
+    t.set_sh_connect(tr("d_sh_connect").into());
+    t.set_sh_disconnect(tr("d_sh_disconnect").into());
+    t.set_sh_refresh(tr("d_sh_refresh").into());
+    t.set_sh_turn_on(tr("d_sh_turn_on").into());
+    t.set_sh_turn_off(tr("d_sh_turn_off").into());
+    t.set_sh_confirm_yes(tr("d_sh_confirm").into());
+    t.set_sh_cancel(tr("cancel").into());
     t.set_privacy_title(tr("privacy_log_title").into());
     t.set_privacy_note(tr("d_privacy_note").into());
     t.set_restore_confirm(tr("d_restore_confirm").into());

@@ -242,6 +242,7 @@ dependencies = [
  "ara-model-registry",
  "ara-scheduler",
  "ara-sentinel",
+ "ara-smarthome",
  "ara-tools",
  "png 0.17.16",
  "serde",

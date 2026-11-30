@@ -78,6 +78,18 @@ export global Tr {
     in property <string> acc-disconnect;
     in property <string> acc-allow;
     in property <string> acc-cancel;
+    in property <string> sh-title;
+    in property <string> sh-note;
+    in property <string> sh-url;
+    in property <string> sh-token;
+    in property <string> sh-http;
+    in property <string> sh-connect;
+    in property <string> sh-disconnect;
+    in property <string> sh-refresh;
+    in property <string> sh-turn-on;
+    in property <string> sh-turn-off;
+    in property <string> sh-confirm-yes;
+    in property <string> sh-cancel;
     in property <string> privacy-title;
     in property <string> privacy-note;
     in property <string> restore-confirm;
@@ -101,6 +113,7 @@ export struct TaskItem { id: string, title: string }
 export struct MsgItem { text: string, mine: bool, failed: bool, mono: bool }
 export struct HubItem { id: string, label: string, allowed: bool }
 export struct StoreItem { id: string, label: string, owned: bool }
+export struct ShDevice { id: string, label: string, controllable: bool, on: bool, action: string }
 
 component Btn inherits Rectangle {
     in property <string> label;
@@ -170,6 +183,16 @@ export component App inherits Window {
     callback account-connect(string, string, string);
     callback account-consent-answer(bool);
     callback account-disconnect(string);
+    in property <bool> sh-connected: false;
+    in property <string> sh-url-label;
+    in property <[ShDevice]> sh-devices;
+    in property <string> sh-status;
+    in property <string> sh-confirm;
+    callback sh-connect(string, string);
+    callback sh-toggle(string, bool);
+    callback sh-confirm-answer(bool);
+    callback sh-refresh();
+    callback sh-disconnect();
     in-out property <bool> show-wipe: false;
     callback strict-changed(bool);
     callback scan();
@@ -501,6 +524,53 @@ export component App inherits Window {
                     Btn { label: Tr.acc-allow; primary: true; width: 200px; clicked => { account-consent-answer(true); } }
                 }
                 if page == 2 && !strict-offline : Text { text: account-status; horizontal-alignment: Tr.align; wrap: word-wrap; color: C.text; }
+                if page == 2 : Text { text: Tr.sh-title; horizontal-alignment: Tr.align; font-size: 20px; color: C.primary; }
+                if page == 2 : Text { text: Tr.sh-note; horizontal-alignment: Tr.align; wrap: word-wrap; color: C.muted; }
+                if page == 2 && !sh-connected : Text { text: Tr.sh-http; horizontal-alignment: Tr.align; wrap: word-wrap; color: C.muted; }
+                sh-url := LineEdit { visible: page == 2 && !sh-connected; placeholder-text: Tr.sh-url; horizontal-alignment: Tr.align; }
+                sh-token := LineEdit { visible: page == 2 && !sh-connected; placeholder-text: Tr.sh-token; horizontal-alignment: Tr.align; input-type: password; }
+                if page == 2 && !sh-connected : HorizontalLayout {
+                    spacing: 12px;
+                    alignment: Tr.rtl ? end : start;
+                    Btn {
+                        label: Tr.sh-connect;
+                        enabled: !busy;
+                        clicked => { sh-connect(sh-url.text, sh-token.text); sh-token.text = ""; }
+                    }
+                }
+                if page == 2 && sh-connected : Text { text: sh-url-label; horizontal-alignment: Tr.align; wrap: word-wrap; color: C.text; }
+                if page == 2 && sh-confirm != "" : Text {
+                    text: sh-confirm;
+                    horizontal-alignment: Tr.align;
+                    wrap: word-wrap;
+                    color: C.text;
+                }
+                if page == 2 && sh-confirm != "" : HorizontalLayout {
+                    spacing: 12px;
+                    alignment: Tr.rtl ? end : start;
+                    Btn { label: Tr.sh-cancel; width: 130px; clicked => { sh-confirm-answer(false); } }
+                    Btn { label: Tr.sh-confirm-yes; primary: true; width: 200px; clicked => { sh-confirm-answer(true); } }
+                }
+                if page == 2 && sh-connected : VerticalLayout {
+                    spacing: 6px;
+                    for d in sh-devices : HorizontalLayout {
+                        spacing: 10px;
+                        alignment: Tr.rtl ? end : start;
+                        Text { text: d.label; color: C.text; vertical-alignment: center; }
+                        if d.controllable : Btn {
+                            label: d.action;
+                            enabled: !busy;
+                            clicked => { sh-toggle(d.id, !d.on); }
+                        }
+                    }
+                }
+                if page == 2 && sh-connected : HorizontalLayout {
+                    spacing: 12px;
+                    alignment: Tr.rtl ? end : start;
+                    Btn { label: Tr.sh-refresh; enabled: !busy; clicked => { sh-refresh(); } }
+                    Btn { label: Tr.sh-disconnect; enabled: !busy; clicked => { sh-disconnect(); } }
+                }
+                if page == 2 : Text { text: sh-status; horizontal-alignment: Tr.align; wrap: word-wrap; color: C.text; }
                 if page == 2 : Text { text: Tr.backup-title; horizontal-alignment: Tr.align; font-size: 20px; color: C.primary; }
                 if page == 2 : Text { text: Tr.backup-note; horizontal-alignment: Tr.align; wrap: word-wrap; color: C.muted; }
                 archive := LineEdit { visible: page == 2; placeholder-text: Tr.backup-path; horizontal-alignment: Tr.align; }
