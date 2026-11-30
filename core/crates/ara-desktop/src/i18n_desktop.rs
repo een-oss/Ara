@@ -3159,6 +3159,9 @@ const VOICE_AR: Table = &[
     ("d_msg_edit", "تعديل وإعادة إرسال"),
     ("d_msg_regenerate", "إعادة التوليد"),
     ("d_msg_copied", "تم النسخ."),
+    ("d_msg_archive", "أرشفة"),
+    ("d_msg_unarchive", "إلغاء الأرشفة"),
+    ("d_show_archived", "إظهار المؤرشف"),
 ];
 
 const VOICE_BN: Table = &[
@@ -3182,6 +3185,9 @@ const VOICE_BN: Table = &[
     ("d_msg_edit", "সম্পাদনা করে আবার পাঠান"),
     ("d_msg_regenerate", "আবার তৈরি করুন"),
     ("d_msg_copied", "কপি হয়েছে।"),
+    ("d_msg_archive", "সংরক্ষণাগারভুক্ত করুন"),
+    ("d_msg_unarchive", "সংরক্ষণাগার থেকে ফেরান"),
+    ("d_show_archived", "সংরক্ষণাগারভুক্ত দেখান"),
 ];
 
 const VOICE_DE: Table = &[
@@ -3205,6 +3211,9 @@ const VOICE_DE: Table = &[
     ("d_msg_edit", "Bearbeiten und erneut senden"),
     ("d_msg_regenerate", "Neu erzeugen"),
     ("d_msg_copied", "Kopiert."),
+    ("d_msg_archive", "Archivieren"),
+    ("d_msg_unarchive", "Aus dem Archiv holen"),
+    ("d_show_archived", "Archivierte anzeigen"),
 ];
 
 const VOICE_EL: Table = &[
@@ -3228,6 +3237,9 @@ const VOICE_EL: Table = &[
     ("d_msg_edit", "Επεξεργασία και νέα αποστολή"),
     ("d_msg_regenerate", "Νέα παραγωγή"),
     ("d_msg_copied", "Αντιγράφηκε."),
+    ("d_msg_archive", "Αρχειοθέτηση"),
+    ("d_msg_unarchive", "Κατάργηση αρχειοθέτησης"),
+    ("d_show_archived", "Εμφάνιση αρχειοθετημένων"),
 ];
 
 const VOICE_EN: Table = &[
@@ -3251,6 +3263,9 @@ const VOICE_EN: Table = &[
     ("d_msg_edit", "Edit and resend"),
     ("d_msg_regenerate", "Regenerate"),
     ("d_msg_copied", "Copied."),
+    ("d_msg_archive", "Archive"),
+    ("d_msg_unarchive", "Unarchive"),
+    ("d_show_archived", "Show archived"),
 ];
 
 const VOICE_ES: Table = &[
@@ -3274,6 +3289,9 @@ const VOICE_ES: Table = &[
     ("d_msg_edit", "Editar y reenviar"),
     ("d_msg_regenerate", "Regenerar"),
     ("d_msg_copied", "Copiado."),
+    ("d_msg_archive", "Archivar"),
+    ("d_msg_unarchive", "Desarchivar"),
+    ("d_show_archived", "Mostrar archivados"),
 ];
 
 const VOICE_FA: Table = &[
@@ -3297,6 +3315,9 @@ const VOICE_FA: Table = &[
     ("d_msg_edit", "ویرایش و ارسال دوباره"),
     ("d_msg_regenerate", "تولید دوباره"),
     ("d_msg_copied", "کپی شد."),
+    ("d_msg_archive", "بایگانی"),
+    ("d_msg_unarchive", "خارج کردن از بایگانی"),
+    ("d_show_archived", "نمایش بایگانی‌شده‌ها"),
 ];
 
 const VOICE_FR: Table = &[
@@ -3320,6 +3341,9 @@ const VOICE_FR: Table = &[
     ("d_msg_edit", "Modifier et renvoyer"),
     ("d_msg_regenerate", "Régénérer"),
     ("d_msg_copied", "Copié."),
+    ("d_msg_archive", "Archiver"),
+    ("d_msg_unarchive", "Désarchiver"),
+    ("d_show_archived", "Afficher les archivés"),
 ];
 
 const VOICE_HI: Table = &[
@@ -3343,6 +3367,9 @@ const VOICE_HI: Table = &[
     ("d_msg_edit", "संपादित करें और फिर भेजें"),
     ("d_msg_regenerate", "फिर से बनाएँ"),
     ("d_msg_copied", "कॉपी हो गया।"),
+    ("d_msg_archive", "संग्रह करें"),
+    ("d_msg_unarchive", "संग्रह से निकालें"),
+    ("d_show_archived", "संग्रहीत दिखाएँ"),
 ];
 
 const VOICE_ID: Table = &[
@@ -3366,6 +3393,9 @@ const VOICE_ID: Table = &[
     ("d_msg_edit", "Edit lalu kirim ulang"),
     ("d_msg_regenerate", "Buat ulang"),
     ("d_msg_copied", "Disalin."),
+    ("d_msg_archive", "Arsipkan"),
+    ("d_msg_unarchive", "Batal arsip"),
+    ("d_show_archived", "Tampilkan yang diarsipkan"),
 ];
 
 const VOICE_IT: Table = &[
@@ -3389,6 +3419,9 @@ const VOICE_IT: Table = &[
     ("d_msg_edit", "Modifica e invia di nuovo"),
     ("d_msg_regenerate", "Rigenera"),
     ("d_msg_copied", "Copiato."),
+    ("d_msg_archive", "Archivia"),
+    ("d_msg_unarchive", "Ripristina"),
+    ("d_show_archived", "Mostra archiviati"),
 ];
 
 const VOICE_JA: Table = &[
@@ -3412,6 +3445,9 @@ const VOICE_JA: Table = &[
     ("d_msg_edit", "編集して再送信"),
     ("d_msg_regenerate", "再生成"),
     ("d_msg_copied", "コピーしました。"),
+    ("d_msg_archive", "アーカイブ"),
+    ("d_msg_unarchive", "アーカイブ解除"),
+    ("d_show_archived", "アーカイブを表示"),
 ];
 
 const VOICE_KO: Table = &[
@@ -3435,6 +3471,9 @@ const VOICE_KO: Table = &[
     ("d_msg_edit", "편집 후 다시 보내기"),
     ("d_msg_regenerate", "다시 생성"),
     ("d_msg_copied", "복사했습니다."),
+    ("d_msg_archive", "보관"),
+    ("d_msg_unarchive", "보관 해제"),
+    ("d_show_archived", "보관된 항목 표시"),
 ];
 
 const VOICE_MS: Table = &[
@@ -3458,6 +3497,9 @@ const VOICE_MS: Table = &[
     ("d_msg_edit", "Sunting dan hantar semula"),
     ("d_msg_regenerate", "Jana semula"),
     ("d_msg_copied", "Disalin."),
+    ("d_msg_archive", "Arkib"),
+    ("d_msg_unarchive", "Nyaharkib"),
+    ("d_show_archived", "Tunjuk yang diarkibkan"),
 ];
 
 const VOICE_NL: Table = &[
@@ -3481,6 +3523,9 @@ const VOICE_NL: Table = &[
     ("d_msg_edit", "Bewerken en opnieuw versturen"),
     ("d_msg_regenerate", "Opnieuw genereren"),
     ("d_msg_copied", "Gekopieerd."),
+    ("d_msg_archive", "Archiveren"),
+    ("d_msg_unarchive", "Uit archief halen"),
+    ("d_show_archived", "Gearchiveerde tonen"),
 ];
 
 const VOICE_PL: Table = &[
@@ -3504,6 +3549,9 @@ const VOICE_PL: Table = &[
     ("d_msg_edit", "Edytuj i wyślij ponownie"),
     ("d_msg_regenerate", "Wygeneruj ponownie"),
     ("d_msg_copied", "Skopiowano."),
+    ("d_msg_archive", "Archiwizuj"),
+    ("d_msg_unarchive", "Przywróć z archiwum"),
+    ("d_show_archived", "Pokaż zarchiwizowane"),
 ];
 
 const VOICE_PT: Table = &[
@@ -3527,6 +3575,9 @@ const VOICE_PT: Table = &[
     ("d_msg_edit", "Editar e reenviar"),
     ("d_msg_regenerate", "Regenerar"),
     ("d_msg_copied", "Copiado."),
+    ("d_msg_archive", "Arquivar"),
+    ("d_msg_unarchive", "Desarquivar"),
+    ("d_show_archived", "Mostrar arquivados"),
 ];
 
 const VOICE_RU: Table = &[
@@ -3550,6 +3601,9 @@ const VOICE_RU: Table = &[
     ("d_msg_edit", "Изменить и отправить снова"),
     ("d_msg_regenerate", "Сгенерировать заново"),
     ("d_msg_copied", "Скопировано."),
+    ("d_msg_archive", "В архив"),
+    ("d_msg_unarchive", "Вернуть из архива"),
+    ("d_show_archived", "Показать архив"),
 ];
 
 const VOICE_SW: Table = &[
@@ -3573,6 +3627,9 @@ const VOICE_SW: Table = &[
     ("d_msg_edit", "Hariri na tuma tena"),
     ("d_msg_regenerate", "Tengeneza upya"),
     ("d_msg_copied", "Imenakiliwa."),
+    ("d_msg_archive", "Hifadhi kwenye kumbukumbu"),
+    ("d_msg_unarchive", "Ondoa kwenye kumbukumbu"),
+    ("d_show_archived", "Onyesha zilizohifadhiwa"),
 ];
 
 const VOICE_TR: Table = &[
@@ -3596,6 +3653,9 @@ const VOICE_TR: Table = &[
     ("d_msg_edit", "Düzenle ve yeniden gönder"),
     ("d_msg_regenerate", "Yeniden oluştur"),
     ("d_msg_copied", "Kopyalandı."),
+    ("d_msg_archive", "Arşivle"),
+    ("d_msg_unarchive", "Arşivden çıkar"),
+    ("d_show_archived", "Arşivlenenleri göster"),
 ];
 
 const VOICE_UK: Table = &[
@@ -3619,6 +3679,9 @@ const VOICE_UK: Table = &[
     ("d_msg_edit", "Змінити й надіслати знову"),
     ("d_msg_regenerate", "Згенерувати знову"),
     ("d_msg_copied", "Скопійовано."),
+    ("d_msg_archive", "В архів"),
+    ("d_msg_unarchive", "Повернути з архіву"),
+    ("d_show_archived", "Показати архів"),
 ];
 
 const VOICE_UR: Table = &[
@@ -3642,6 +3705,9 @@ const VOICE_UR: Table = &[
     ("d_msg_edit", "ترمیم کر کے دوبارہ بھیجیں"),
     ("d_msg_regenerate", "دوبارہ بنائیں"),
     ("d_msg_copied", "نقل ہو گیا۔"),
+    ("d_msg_archive", "محفوظ کریں"),
+    ("d_msg_unarchive", "محفوظات سے واپس"),
+    ("d_show_archived", "محفوظ شدہ دکھائیں"),
 ];
 
 const VOICE_VI: Table = &[
@@ -3665,6 +3731,9 @@ const VOICE_VI: Table = &[
     ("d_msg_edit", "Sửa và gửi lại"),
     ("d_msg_regenerate", "Tạo lại"),
     ("d_msg_copied", "Đã sao chép."),
+    ("d_msg_archive", "Lưu trữ"),
+    ("d_msg_unarchive", "Bỏ lưu trữ"),
+    ("d_show_archived", "Hiện mục đã lưu trữ"),
 ];
 
 const VOICE_ZH: Table = &[
@@ -3688,6 +3757,9 @@ const VOICE_ZH: Table = &[
     ("d_msg_edit", "编辑并重新发送"),
     ("d_msg_regenerate", "重新生成"),
     ("d_msg_copied", "已复制。"),
+    ("d_msg_archive", "归档"),
+    ("d_msg_unarchive", "取消归档"),
+    ("d_show_archived", "显示已归档"),
 ];
 const VOICE_TABLES: &[(&str, Table)] = &[
     ("ar", VOICE_AR),
@@ -4059,6 +4131,9 @@ pub fn get(lang: &str, key: &str) -> Option<&'static str> {
 
 /// Every key this module is expected to cover.
 pub const KEYS: &[&str] = &[
+    "d_msg_archive",
+    "d_msg_unarchive",
+    "d_show_archived",
     "d_voice_speak",
     "d_msg_copied",
     "d_msg_edit",

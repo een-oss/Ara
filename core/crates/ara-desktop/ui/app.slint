@@ -31,6 +31,9 @@ export global Tr {
     in property <string> msg-edit;
     in property <string> msg-regenerate;
     in property <string> msg-retry;
+    in property <string> msg-archive;
+    in property <string> msg-unarchive;
+    in property <string> show-archived;
     in property <string> msg-delete;
     in property <string> msg-copy;
     in property <string> voice-packs;
@@ -645,9 +648,9 @@ export component App inherits Window {
                 if page == 3 : HorizontalLayout {
                     spacing: 8px;
                     Btn { label: Tr.msg-retry; enabled: !busy && selected-task >= 0 && task-retryable; clicked => { task-action(4); } }
-                    Btn { label: task-archived ? "Unarchive / إلغاء الأرشفة" : "Archive / أرشفة"; enabled: selected-task >= 0; clicked => { task-action(3); } }
+                    Btn { label: task-archived ? Tr.msg-unarchive : Tr.msg-archive; enabled: selected-task >= 0; clicked => { task-action(3); } }
                 }
-                if page == 3 : CheckBox { text: "Show archived / إظهار المؤرشفة"; checked <=> show-archived; toggled => { show-archived-changed(self.checked); } }
+                if page == 3 : CheckBox { text: Tr.show-archived; checked <=> show-archived; toggled => { show-archived-changed(self.checked); } }
                 if page == 3 : Text { text: task-detail; wrap: word-wrap; color: C.text; horizontal-alignment: Tr.align; }
                 if page == 4 : Text { text: Tr.tab-skills; font-size: 26px; color: C.text; horizontal-alignment: Tr.align; }
                 if page == 4 : Text { text: "Local tools / أدوات محلية"; color: C.muted; }
@@ -1066,10 +1069,10 @@ export component App inherits Window {
                 HorizontalLayout {
                     spacing: 8px;
                     // Unarchive stays reachable right after archiving, when the row is gone from the list.
-                    Btn { label: chat-archived ? "Unarchive / إلغاء الأرشفة" : "Archive / أرشفة"; quiet: true; enabled: !busy && (chats.length > 0 || chat-archived); clicked => { archive-chat(); } }
+                    Btn { label: chat-archived ? Tr.msg-unarchive : Tr.msg-archive; quiet: true; enabled: !busy && (chats.length > 0 || chat-archived); clicked => { archive-chat(); } }
                     Btn { label: Tr.delete-chat; quiet: true; enabled: !busy; clicked => { delete-chat(); } }
                 }
-                CheckBox { text: "Show archived / إظهار المؤرشفة"; checked <=> show-archived-chats; toggled => { show-archived-chats-changed(self.checked); } }
+                CheckBox { text: Tr.show-archived; checked <=> show-archived-chats; toggled => { show-archived-chats-changed(self.checked); } }
                 Text {
                     text: Tr.encrypted;
                     color: C.muted;
