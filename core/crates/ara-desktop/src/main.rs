@@ -452,6 +452,29 @@ fn refresh_smarthome(app: &App, reload: bool) {
     app.set_sh_devices(ModelRc::new(VecModel::from(rows)));
 }
 
+/// The terminal's own folder: the only place its commands may read or write.
+fn terminal_root() -> PathBuf {
+    data_dir().join("workspace")
+}
+
+/// Run one terminal line. This is the confined, read-only terminal from
+/// ara-tools: ten commands implemented in Rust, no process started, so there is
+/// nothing here for a user to approve.
+fn run_terminal_line(line: &str) -> String {
+    let root = terminal_root();
+    if std::fs::create_dir_all(&root).is_err() {
+        return i18n::tr("d_voice_failed").to_string();
+    }
+    let terminal = match ara_tools::sandbox_shell::Terminal::new(&root, Default::default()) {
+        Ok(t) => t,
+        Err(_) => return i18n::tr("d_voice_failed").to_string(),
+    };
+    match terminal.run(line) {
+        Ok(out) => out,
+        Err(e) => format!("{e}"),
+    }
+}
+
 /// Where downloaded speech packs live: separate from chat models so the two
 /// never overwrite each other.
 fn voice_store() -> ara_model_manager::ModelStore {
@@ -1768,6 +1791,17 @@ fn run() -> AraResult<()> {
                 }
             });
         });
+    });
+    let w = app.as_weak();
+    app.on_terminal_run(move || {
+        let Some(app) = w.upgrade() else { return };
+        let line = app.get_terminal_line().to_string();
+        if line.trim().is_empty() {
+            return;
+        }
+        let out = run_terminal_line(&line);
+        app.set_terminal_output(SharedString::from(out));
+        app.set_terminal_line(SharedString::from(""));
     });
     let w = app.as_weak();
     app.on_new_chat(move || {

@@ -107,6 +107,10 @@ export global Tr {
     in property <string> restore-confirm;
     in property <string> tab-tasks;
     in property <string> tab-skills;
+    in property <string> term-title;
+    in property <string> term-note;
+    in property <string> term-run;
+    in property <string> term-hint;
     in property <string> tasks-note;
     in property <string> goal-hint;
     in property <string> create-task;
@@ -169,6 +173,8 @@ export component App inherits Window {
     in property <string> status;
     // The chat input text, owned here so a transcript can be placed in it for review.
     in-out property <string> input-text;
+    in-out property <string> terminal-line;
+    in property <string> terminal-output;
     in property <bool> busy;
     in property <bool> show-consent: false;
     in property <bool> failed-status: false;
@@ -262,6 +268,7 @@ export component App inherits Window {
     callback retry();
     callback read-aloud();
     callback voice-install(string);
+    callback terminal-run();
     callback stop-reading();
     callback new-chat();
     callback select-chat(int);
@@ -483,6 +490,60 @@ export component App inherits Window {
                 if page == 1 : Text { text: Tr.privacy-note; wrap: word-wrap; color: C.muted; }
                 if page == 1 : Text { text: privacy-log; wrap: word-wrap; color: C.text; }
                 if page == 2 : Text { text: Tr.tab-settings; font-size: 26px; font-weight: 700; color: C.text; horizontal-alignment: Tr.align; }
+                if page == 6 : Text { text: Tr.term-title; font-size: 26px; font-weight: 700; color: C.text; horizontal-alignment: Tr.align; }
+                if page == 6 : Text { text: Tr.term-note; horizontal-alignment: Tr.align; wrap: word-wrap; color: C.muted; }
+                if page == 6 : HorizontalLayout {
+                    spacing: 8px;
+                    Rectangle {
+                        background: C.variant;
+                        border-radius: 12px;
+                        border-width: 1px;
+                        border-color: C.line;
+                        height: 44px;
+                        horizontal-stretch: 1;
+                        min-width: 240px;
+                        term := TextInput {
+                            text <=> root.terminal-line;
+                            x: 12px;
+                            width: parent.width - 24px;
+                            height: parent.height;
+                            font-size: 16px;
+                            color: C.text;
+                            horizontal-alignment: Tr.align;
+                            vertical-alignment: center;
+                            single-line: true;
+                            accepted => { terminal-run(); }
+                        }
+                        if terminal-line == "" : Text {
+                            x: 12px;
+                            width: parent.width - 24px;
+                            text: Tr.term-hint;
+                            color: C.muted;
+                            font-size: 16px;
+                            horizontal-alignment: Tr.align;
+                            vertical-alignment: center;
+                        }
+                    }
+                    Btn { label: Tr.term-run; primary: true; width: 90px; clicked => { terminal-run(); } }
+                }
+                if page == 6 : Rectangle {
+                    background: C.variant;
+                    border-radius: 12px;
+                    border-width: 1px;
+                    border-color: C.line;
+                    min-height: 240px;
+                    VerticalLayout {
+                        padding: 12px;
+                        Text {
+                            text: terminal-output == "" ? " " : terminal-output;
+                            color: C.text;
+                            font-size: 14px;
+                            font-family: "DejaVu Sans Mono";
+                            wrap: word-wrap;
+                            horizontal-alignment: Tr.align;
+                        }
+                    }
+                }
                 if page == 2 : Text { text: Tr.language-title; color: C.text; horizontal-alignment: Tr.align; }
                 if page == 2 : ComboBox { model: lang-names; current-index <=> lang-index; selected => { lang-changed(lang-index); } }
                 if page == 2 : Text { text: Tr.voice-title; font-size: 20px; color: C.primary; horizontal-alignment: Tr.align; }
@@ -714,6 +775,7 @@ export component App inherits Window {
                     Btn { label: Tr.tab-tasks; clicked => { page = 3; } }
                     Btn { label: Tr.tab-skills; clicked => { page = 4; } }
                     Btn { label: Tr.store-title; clicked => { page = 5; } }
+                    Btn { label: Tr.term-title; clicked => { page = 6; } }
                 }
                 Btn { label: "+ " + Tr.new-chat; primary: true; enabled: !busy; clicked => { new-chat(); } }
                 ComboBox {
