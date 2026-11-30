@@ -26,6 +26,11 @@ export global Tr {
     in property <string> voice-title;
     in property <string> voice-note;
     in property <string> voice-read;
+    in property <string> voice-packs;
+    in property <string> voice-packs-note;
+    in property <string> voice-install;
+    in property <string> voice-installed;
+    in property <string> voice-failed;
     in property <string> voice-stop;
     in property <string> delete-chat;
     in property <string> download-model;
@@ -120,6 +125,8 @@ export struct TaskItem { id: string, title: string }
 export struct MsgItem { text: string, mine: bool, failed: bool, mono: bool }
 export struct HubItem { id: string, label: string, allowed: bool }
 export struct StoreItem { id: string, label: string, owned: bool }
+export struct VoicePackItem { id: string, label: string, size: string, installed: bool }
+
 export struct ShDevice { id: string, label: string, controllable: bool, on: bool, action: string }
 export struct EvRow { id: string, label: string, enabled: bool }
 
@@ -194,6 +201,8 @@ export component App inherits Window {
     in property <bool> sh-connected: false;
     in property <string> sh-url-label;
     in property <[ShDevice]> sh-devices;
+    in property <[VoicePackItem]> voice-packs-items;
+    in property <string> voice-pack-status;
     in property <string> sh-status;
     in property <string> sh-confirm;
     callback sh-connect(string, string);
@@ -250,6 +259,7 @@ export component App inherits Window {
     callback send(string);
     callback retry();
     callback read-aloud();
+    callback voice-install(string);
     callback stop-reading();
     callback new-chat();
     callback select-chat(int);
@@ -474,6 +484,18 @@ export component App inherits Window {
                 if page == 2 : ComboBox { model: lang-names; current-index <=> lang-index; selected => { lang-changed(lang-index); } }
                 if page == 2 : Text { text: Tr.voice-title; font-size: 20px; color: C.primary; horizontal-alignment: Tr.align; }
                 if page == 2 : Text { text: Tr.voice-note; horizontal-alignment: Tr.align; wrap: word-wrap; color: C.muted; }
+                if page == 2 : Text { text: Tr.voice-packs; color: C.text; horizontal-alignment: Tr.align; }
+                if page == 2 : Text { text: Tr.voice-packs-note; horizontal-alignment: Tr.align; wrap: word-wrap; color: C.muted; }
+                if page == 2 : VerticalLayout {
+                    spacing: 8px;
+                    for p in voice-packs-items : HorizontalLayout {
+                        spacing: 10px;
+                        Text { text: p.label; color: C.text; vertical-alignment: center; }
+                        Text { text: p.size; color: C.muted; vertical-alignment: center; }
+                        Btn { label: p.installed ? Tr.voice-installed : Tr.voice-install; enabled: !p.installed; clicked => { voice-install(p.id); } }
+                    }
+                }
+                if page == 2 : Text { text: voice-pack-status; horizontal-alignment: Tr.align; wrap: word-wrap; color: C.text; }
                 if page == 2 : HorizontalLayout {
                     alignment: Tr.rtl ? end : start;
                     CheckBox { text: Tr.strict-title; checked: strict-offline; enabled: !busy; toggled => { strict-changed(self.checked); } }

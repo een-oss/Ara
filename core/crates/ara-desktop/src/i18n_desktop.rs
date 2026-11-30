@@ -3146,6 +3146,11 @@ const VOICE_AR: Table = &[
     ("d_voice_nothing", "لا يوجد رد لقراءته بعد."),
     ("d_voice_title", "الصوت"),
     ("d_voice_note", "قراءة الردود بصوت عالٍ تستخدم الأصوات المثبتة في ويندوز. النطق بالعربية يحتاج صوتًا عربيًا مثبتًا هناك."),
+    ("d_voice_packs", "حزم الإدخال الصوتي"),
+    ("d_voice_packs_note", "تُنزَّل عند الضغط على تثبيت فقط. يُفحص كل ملف ببصمة SHA-256 ويعمل دون إنترنت."),
+    ("d_voice_install", "تثبيت"),
+    ("d_voice_installed", "مثبّتة"),
+    ("d_voice_failed", "لم يكتمل التنزيل."),
 ];
 
 const VOICE_BN: Table = &[
@@ -3156,6 +3161,11 @@ const VOICE_BN: Table = &[
     ("d_voice_nothing", "পড়ার মতো কোনো উত্তর এখনো নেই।"),
     ("d_voice_title", "কণ্ঠস্বর"),
     ("d_voice_note", "জোরে উত্তর পড়া উইন্ডোজে ইনস্টল করা কণ্ঠ ব্যবহার করে। আরবিতে পড়তে সেখানে আরবি কণ্ঠ ইনস্টল থাকা দরকার।"),
+    ("d_voice_packs", "স্পিচ ইনপুট প্যাক"),
+    ("d_voice_packs_note", "শুধু ইনস্টল চাপলে ডাউনলোড হয়। প্রতিটি ফাইল SHA-256 দিয়ে যাচাই হয় এবং ইন্টারনেট ছাড়াই কাজ করে।"),
+    ("d_voice_install", "ইনস্টল"),
+    ("d_voice_installed", "ইনস্টল হয়েছে"),
+    ("d_voice_failed", "ডাউনলোড শেষ হয়নি।"),
 ];
 
 const VOICE_DE: Table = &[
@@ -3166,6 +3176,11 @@ const VOICE_DE: Table = &[
     ("d_voice_nothing", "Es gibt noch keine Antwort zum Vorlesen."),
     ("d_voice_title", "Stimme"),
     ("d_voice_note", "Antworten werden mit den in Windows installierten Stimmen vorgelesen. Für Arabisch muss dort eine arabische Stimme installiert sein."),
+    ("d_voice_packs", "Spracheingabe-Pakete"),
+    ("d_voice_packs_note", "Wird nur beim Tippen auf Installieren geladen. Jede Datei wird per SHA-256 geprüft und funktioniert offline."),
+    ("d_voice_install", "Installieren"),
+    ("d_voice_installed", "Installiert"),
+    ("d_voice_failed", "Der Download wurde nicht fertig."),
 ];
 
 const VOICE_EL: Table = &[
@@ -3176,6 +3191,11 @@ const VOICE_EL: Table = &[
     ("d_voice_nothing", "Δεν υπάρχει ακόμη απάντηση για ανάγνωση."),
     ("d_voice_title", "Φωνή"),
     ("d_voice_note", "Η ανάγνωση απαντήσεων χρησιμοποιεί τις φωνές που είναι εγκατεστημένες στα Windows. Για αραβικά χρειάζεται αραβική φωνή εγκατεστημένη εκεί."),
+    ("d_voice_packs", "Πακέτα φωνητικής εισόδου"),
+    ("d_voice_packs_note", "Κατεβαίνουν μόνο όταν πατήσετε Εγκατάσταση. Κάθε αρχείο ελέγχεται με SHA-256 και δουλεύει χωρίς σύνδεση."),
+    ("d_voice_install", "Εγκατάσταση"),
+    ("d_voice_installed", "Εγκατεστημένο"),
+    ("d_voice_failed", "Η λήψη δεν ολοκληρώθηκε."),
 ];
 
 const VOICE_EN: Table = &[
@@ -3186,6 +3206,11 @@ const VOICE_EN: Table = &[
     ("d_voice_nothing", "There is no reply to read yet."),
     ("d_voice_title", "Voice"),
     ("d_voice_note", "Reading replies aloud uses the voices installed in Windows. Arabic speech needs an Arabic voice installed there."),
+    ("d_voice_packs", "Speech input packs"),
+    ("d_voice_packs_note", "Downloaded only when you tap install. Each file is checked against its SHA-256 and works offline."),
+    ("d_voice_install", "Install"),
+    ("d_voice_installed", "Installed"),
+    ("d_voice_failed", "The download didn't finish."),
 ];
 
 const VOICE_ES: Table = &[
@@ -3196,6 +3221,11 @@ const VOICE_ES: Table = &[
     ("d_voice_nothing", "Todavía no hay una respuesta que leer."),
     ("d_voice_title", "Voz"),
     ("d_voice_note", "Leer respuestas en voz alta usa las voces instaladas en Windows. Para el árabe hace falta una voz árabe instalada allí."),
+    ("d_voice_packs", "Paquetes de entrada de voz"),
+    ("d_voice_packs_note", "Se descargan solo al pulsar Instalar. Cada archivo se comprueba con SHA-256 y funciona sin conexión."),
+    ("d_voice_install", "Instalar"),
+    ("d_voice_installed", "Instalado"),
+    ("d_voice_failed", "La descarga no terminó."),
 ];
 
 const VOICE_FA: Table = &[
@@ -3206,6 +3236,11 @@ const VOICE_FA: Table = &[
     ("d_voice_nothing", "هنوز پاسخی برای خواندن نیست."),
     ("d_voice_title", "صدا"),
     ("d_voice_note", "خواندن پاسخ‌ها با صدا از صداهای نصب‌شده در ویندوز استفاده می‌کند. برای عربی باید صدای عربی در آنجا نصب باشد."),
+    ("d_voice_packs", "بسته‌های ورودی گفتار"),
+    ("d_voice_packs_note", "فقط با زدن نصب دانلود می‌شوند. هر فایل با SHA-256 بررسی می‌شود و بدون اینترنت کار می‌کند."),
+    ("d_voice_install", "نصب"),
+    ("d_voice_installed", "نصب شد"),
+    ("d_voice_failed", "دانلود کامل نشد."),
 ];
 
 const VOICE_FR: Table = &[
@@ -3216,6 +3251,11 @@ const VOICE_FR: Table = &[
     ("d_voice_nothing", "Il n'y a pas encore de réponse à lire."),
     ("d_voice_title", "Voix"),
     ("d_voice_note", "La lecture des réponses utilise les voix installées dans Windows. Pour l'arabe, une voix arabe doit y être installée."),
+    ("d_voice_packs", "Paquets de saisie vocale"),
+    ("d_voice_packs_note", "Téléchargés seulement quand vous appuyez sur Installer. Chaque fichier est vérifié par SHA-256 et fonctionne hors ligne."),
+    ("d_voice_install", "Installer"),
+    ("d_voice_installed", "Installé"),
+    ("d_voice_failed", "Le téléchargement ne s'est pas terminé."),
 ];
 
 const VOICE_HI: Table = &[
@@ -3226,6 +3266,11 @@ const VOICE_HI: Table = &[
     ("d_voice_nothing", "अभी पढ़ने के लिए कोई जवाब नहीं है।"),
     ("d_voice_title", "आवाज़"),
     ("d_voice_note", "ज़ोर से जवाब पढ़ना Windows में इंस्टॉल आवाज़ों का उपयोग करता है। अरबी के लिए वहाँ अरबी आवाज़ इंस्टॉल होनी चाहिए।"),
+    ("d_voice_packs", "स्पीच इनपुट पैक"),
+    ("d_voice_packs_note", "इंस्टॉल दबाने पर ही डाउनलोड होते हैं। हर फ़ाइल SHA-256 से जाँची जाती है और बिना इंटरनेट काम करती है।"),
+    ("d_voice_install", "इंस्टॉल"),
+    ("d_voice_installed", "इंस्टॉल है"),
+    ("d_voice_failed", "डाउनलोड पूरा नहीं हुआ।"),
 ];
 
 const VOICE_ID: Table = &[
@@ -3236,6 +3281,11 @@ const VOICE_ID: Table = &[
     ("d_voice_nothing", "Belum ada balasan untuk dibacakan."),
     ("d_voice_title", "Suara"),
     ("d_voice_note", "Membacakan balasan memakai suara yang terpasang di Windows. Untuk bahasa Arab perlu suara Arab terpasang di sana."),
+    ("d_voice_packs", "Pak input suara"),
+    ("d_voice_packs_note", "Diunduh hanya saat Anda menekan pasang. Setiap file diperiksa dengan SHA-256 dan bekerja tanpa internet."),
+    ("d_voice_install", "Pasang"),
+    ("d_voice_installed", "Terpasang"),
+    ("d_voice_failed", "Unduhan tidak selesai."),
 ];
 
 const VOICE_IT: Table = &[
@@ -3246,6 +3296,11 @@ const VOICE_IT: Table = &[
     ("d_voice_nothing", "Non c'è ancora una risposta da leggere."),
     ("d_voice_title", "Voce"),
     ("d_voice_note", "La lettura delle risposte usa le voci installate in Windows. Per l'arabo serve una voce araba installata lì."),
+    ("d_voice_packs", "Pacchetti di input vocale"),
+    ("d_voice_packs_note", "Scaricati solo quando tocchi Installa. Ogni file è verificato con SHA-256 e funziona offline."),
+    ("d_voice_install", "Installa"),
+    ("d_voice_installed", "Installato"),
+    ("d_voice_failed", "Il download non è terminato."),
 ];
 
 const VOICE_JA: Table = &[
@@ -3256,6 +3311,11 @@ const VOICE_JA: Table = &[
     ("d_voice_nothing", "まだ読み上げる返信がありません。"),
     ("d_voice_title", "音声"),
     ("d_voice_note", "返信の読み上げには Windows にインストールされた音声を使います。アラビア語を読むには、そこにアラビア語の音声が必要です。"),
+    ("d_voice_packs", "音声入力パック"),
+    ("d_voice_packs_note", "インストールを押したときだけダウンロードします。各ファイルは SHA-256 で検証され、オフラインで動作します。"),
+    ("d_voice_install", "インストール"),
+    ("d_voice_installed", "インストール済み"),
+    ("d_voice_failed", "ダウンロードが完了しませんでした。"),
 ];
 
 const VOICE_KO: Table = &[
@@ -3266,6 +3326,11 @@ const VOICE_KO: Table = &[
     ("d_voice_nothing", "아직 읽을 답변이 없습니다."),
     ("d_voice_title", "음성"),
     ("d_voice_note", "답변 읽기는 Windows에 설치된 음성을 사용합니다. 아랍어를 읽으려면 거기에 아랍어 음성이 설치되어 있어야 합니다."),
+    ("d_voice_packs", "음성 입력 팩"),
+    ("d_voice_packs_note", "설치를 누를 때만 내려받습니다. 각 파일은 SHA-256으로 확인되며 인터넷 없이 작동합니다."),
+    ("d_voice_install", "설치"),
+    ("d_voice_installed", "설치됨"),
+    ("d_voice_failed", "다운로드가 끝나지 않았습니다."),
 ];
 
 const VOICE_MS: Table = &[
@@ -3276,6 +3341,11 @@ const VOICE_MS: Table = &[
     ("d_voice_nothing", "Belum ada balasan untuk dibaca."),
     ("d_voice_title", "Suara"),
     ("d_voice_note", "Membaca balasan menggunakan suara yang dipasang dalam Windows. Untuk bahasa Arab, suara Arab perlu dipasang di sana."),
+    ("d_voice_packs", "Pek input suara"),
+    ("d_voice_packs_note", "Dimuat turun hanya apabila anda tekan pasang. Setiap fail disahkan dengan SHA-256 dan berfungsi tanpa internet."),
+    ("d_voice_install", "Pasang"),
+    ("d_voice_installed", "Dipasang"),
+    ("d_voice_failed", "Muat turun tidak selesai."),
 ];
 
 const VOICE_NL: Table = &[
@@ -3286,6 +3356,11 @@ const VOICE_NL: Table = &[
     ("d_voice_nothing", "Er is nog geen antwoord om voor te lezen."),
     ("d_voice_title", "Stem"),
     ("d_voice_note", "Antwoorden worden voorgelezen met de stemmen die in Windows zijn geïnstalleerd. Voor Arabisch moet daar een Arabische stem zijn geïnstalleerd."),
+    ("d_voice_packs", "Pakketten voor spraakinvoer"),
+    ("d_voice_packs_note", "Worden alleen gedownload als je op Installeren tikt. Elk bestand wordt met SHA-256 gecontroleerd en werkt offline."),
+    ("d_voice_install", "Installeren"),
+    ("d_voice_installed", "Geïnstalleerd"),
+    ("d_voice_failed", "De download is niet afgerond."),
 ];
 
 const VOICE_PL: Table = &[
@@ -3296,6 +3371,11 @@ const VOICE_PL: Table = &[
     ("d_voice_nothing", "Nie ma jeszcze odpowiedzi do przeczytania."),
     ("d_voice_title", "Głos"),
     ("d_voice_note", "Czytanie odpowiedzi używa głosów zainstalowanych w Windows. Do arabskiego potrzebny jest tam zainstalowany głos arabski."),
+    ("d_voice_packs", "Pakiety wprowadzania mowy"),
+    ("d_voice_packs_note", "Pobierane tylko po naciśnięciu Zainstaluj. Każdy plik jest sprawdzany przez SHA-256 i działa bez internetu."),
+    ("d_voice_install", "Zainstaluj"),
+    ("d_voice_installed", "Zainstalowano"),
+    ("d_voice_failed", "Pobieranie nie zakończyło się."),
 ];
 
 const VOICE_PT: Table = &[
@@ -3306,6 +3386,11 @@ const VOICE_PT: Table = &[
     ("d_voice_nothing", "Ainda não há resposta para ler."),
     ("d_voice_title", "Voz"),
     ("d_voice_note", "Ler respostas em voz alta usa as vozes instaladas no Windows. Para árabe é preciso uma voz árabe instalada lá."),
+    ("d_voice_packs", "Pacotes de entrada de voz"),
+    ("d_voice_packs_note", "Descarregados só quando toca em Instalar. Cada ficheiro é verificado por SHA-256 e funciona sem internet."),
+    ("d_voice_install", "Instalar"),
+    ("d_voice_installed", "Instalado"),
+    ("d_voice_failed", "O download não terminou."),
 ];
 
 const VOICE_RU: Table = &[
@@ -3316,6 +3401,11 @@ const VOICE_RU: Table = &[
     ("d_voice_nothing", "Ответа для чтения пока нет."),
     ("d_voice_title", "Голос"),
     ("d_voice_note", "Чтение ответов использует голоса, установленные в Windows. Для арабского там нужен установленный арабский голос."),
+    ("d_voice_packs", "Пакеты распознавания речи"),
+    ("d_voice_packs_note", "Скачиваются только при нажатии «Установить». Каждый файл проверяется по SHA-256 и работает без интернета."),
+    ("d_voice_install", "Установить"),
+    ("d_voice_installed", "Установлено"),
+    ("d_voice_failed", "Загрузка не завершилась."),
 ];
 
 const VOICE_SW: Table = &[
@@ -3326,6 +3416,11 @@ const VOICE_SW: Table = &[
     ("d_voice_nothing", "Hakuna jibu la kusoma bado."),
     ("d_voice_title", "Sauti"),
     ("d_voice_note", "Kusoma majibu kwa sauti hutumia sauti zilizosakinishwa kwenye Windows. Kwa Kiarabu, sauti ya Kiarabu inahitaji kusakinishwa hapo."),
+    ("d_voice_packs", "Pakiti za uingizaji wa sauti"),
+    ("d_voice_packs_note", "Hupakuliwa tu unapogusa sakinisha. Kila faili hukaguliwa kwa SHA-256 na hufanya kazi bila mtandao."),
+    ("d_voice_install", "Sakinisha"),
+    ("d_voice_installed", "Imesakinishwa"),
+    ("d_voice_failed", "Upakuaji haukukamilika."),
 ];
 
 const VOICE_TR: Table = &[
@@ -3336,6 +3431,11 @@ const VOICE_TR: Table = &[
     ("d_voice_nothing", "Henüz okunacak bir yanıt yok."),
     ("d_voice_title", "Ses"),
     ("d_voice_note", "Yanıtları sesli okuma, Windows'ta yüklü sesleri kullanır. Arapça için orada Arapça bir sesin yüklü olması gerekir."),
+    ("d_voice_packs", "Konuşma girişi paketleri"),
+    ("d_voice_packs_note", "Yalnızca Yükle'ye dokunduğunuzda indirilir. Her dosya SHA-256 ile doğrulanır ve çevrimdışı çalışır."),
+    ("d_voice_install", "Yükle"),
+    ("d_voice_installed", "Yüklü"),
+    ("d_voice_failed", "İndirme tamamlanmadı."),
 ];
 
 const VOICE_UK: Table = &[
@@ -3346,6 +3446,11 @@ const VOICE_UK: Table = &[
     ("d_voice_nothing", "Відповіді для читання ще немає."),
     ("d_voice_title", "Голос"),
     ("d_voice_note", "Читання відповідей використовує голоси, встановлені у Windows. Для арабської там потрібен встановлений арабський голос."),
+    ("d_voice_packs", "Пакети розпізнавання мовлення"),
+    ("d_voice_packs_note", "Завантажуються лише після натискання «Встановити». Кожен файл перевіряється за SHA-256 і працює без інтернету."),
+    ("d_voice_install", "Встановити"),
+    ("d_voice_installed", "Встановлено"),
+    ("d_voice_failed", "Завантаження не завершилося."),
 ];
 
 const VOICE_UR: Table = &[
@@ -3356,6 +3461,11 @@ const VOICE_UR: Table = &[
     ("d_voice_nothing", "ابھی پڑھنے کے لیے کوئی جواب نہیں۔"),
     ("d_voice_title", "آواز"),
     ("d_voice_note", "جوابات بلند آواز میں پڑھنا ونڈوز میں نصب آوازوں سے ہوتا ہے۔ عربی کے لیے وہاں عربی آواز نصب ہونی چاہیے۔"),
+    ("d_voice_packs", "تقریر ان پٹ پیک"),
+    ("d_voice_packs_note", "صرف انسٹال دبانے پر ڈاؤن لوڈ ہوتے ہیں۔ ہر فائل SHA-256 سے جانچی جاتی ہے اور انٹرنیٹ کے بغیر کام کرتی ہے۔"),
+    ("d_voice_install", "انسٹال"),
+    ("d_voice_installed", "انسٹال شدہ"),
+    ("d_voice_failed", "ڈاؤن لوڈ مکمل نہیں ہوا۔"),
 ];
 
 const VOICE_VI: Table = &[
@@ -3366,6 +3476,11 @@ const VOICE_VI: Table = &[
     ("d_voice_nothing", "Chưa có câu trả lời để đọc."),
     ("d_voice_title", "Giọng nói"),
     ("d_voice_note", "Đọc to câu trả lời dùng giọng đã cài trong Windows. Muốn đọc tiếng Ả Rập cần cài giọng Ả Rập ở đó."),
+    ("d_voice_packs", "Gói nhập giọng nói"),
+    ("d_voice_packs_note", "Chỉ tải khi bạn nhấn cài đặt. Mỗi tệp được kiểm tra bằng SHA-256 và hoạt động khi không có mạng."),
+    ("d_voice_install", "Cài đặt"),
+    ("d_voice_installed", "Đã cài"),
+    ("d_voice_failed", "Tải xuống chưa xong."),
 ];
 
 const VOICE_ZH: Table = &[
@@ -3376,6 +3491,11 @@ const VOICE_ZH: Table = &[
     ("d_voice_nothing", "还没有可朗读的回复。"),
     ("d_voice_title", "语音"),
     ("d_voice_note", "朗读回复使用 Windows 中已安装的语音。朗读阿拉伯语需要在其中安装阿拉伯语语音。"),
+    ("d_voice_packs", "语音输入包"),
+    ("d_voice_packs_note", "仅在你点击安装时下载。每个文件都会用 SHA-256 校验，并可在离线状态下使用。"),
+    ("d_voice_install", "安装"),
+    ("d_voice_installed", "已安装"),
+    ("d_voice_failed", "下载未完成。"),
 ];
 const VOICE_TABLES: &[(&str, Table)] = &[
     ("ar", VOICE_AR),
@@ -3504,6 +3624,11 @@ pub fn get(lang: &str, key: &str) -> Option<&'static str> {
 
 /// Every key this module is expected to cover.
 pub const KEYS: &[&str] = &[
+    "d_voice_packs",
+    "d_voice_packs_note",
+    "d_voice_install",
+    "d_voice_installed",
+    "d_voice_failed",
     "d_voice_title",
     "d_voice_note",
     "d_voice_read",

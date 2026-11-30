@@ -287,6 +287,7 @@ fn refresh(app: &App, model_index: Option<usize>) {
     refresh_accounts(app);
     refresh_smarthome(app, false);
     refresh_events(app);
+    refresh_voice_packs(app);
     refresh_store(app);
 }
 
@@ -449,6 +450,28 @@ fn refresh_smarthome(app: &App, reload: bool) {
             .collect()
     });
     app.set_sh_devices(ModelRc::new(VecModel::from(rows)));
+}
+
+/// Where downloaded speech packs live: separate from chat models so the two
+/// never overwrite each other.
+fn voice_store() -> ara_model_manager::ModelStore {
+    ara_model_manager::ModelStore::open(data_dir().join("voice"))
+        .expect("voice pack folder can be opened")
+}
+
+/// The speech-input pack list: name, size, and whether it is already installed.
+fn refresh_voice_packs(app: &App) {
+    let installed = voice_store().installed_ids().unwrap_or_default();
+    let rows: Vec<VoicePackItem> = ara_voice::packs::PACKS
+        .iter()
+        .map(|p| VoicePackItem {
+            id: p.id.into(),
+            label: p.display_name_en.into(),
+            size: p.size_label().as_str().into(),
+            installed: installed.iter().any(|i| i == p.id),
+        })
+        .collect();
+    app.set_voice_packs_items(ModelRc::new(VecModel::from(rows)));
 }
 
 /// The event rules list: one row per rule with its trigger, goal and state.
@@ -1703,6 +1726,22 @@ fn run() -> AraResult<()> {
         let _ = ara_voice::stop();
         app.set_status(SharedString::from(""));
         app.set_failed_status(false);
+    });
+    let w = app.as_weak();
+    app.on_voice_install(move |id| {
+        let Some(app) = w.upgrade() else { return };
+        let Some(pack) = ara_voice::packs::pack(&id) else { return };
+        // Nothing is downloaded before this point: the button is the only way
+        // here, and the size was shown next to it first.
+        let store = voice_store();
+        let policy = ara_model_manager::StoragePolicy::default();
+        let cancel = ara_core_api::CancellationToken::new();
+        let result = ara_voice::packs::install(pack, &store, &policy, &cancel, &mut |_, _| {});
+        match result {
+            Ok(_) => app.set_voice_pack_status(i18n::tr("d_voice_installed").into()),
+            Err(_) => app.set_voice_pack_status(i18n::tr("d_voice_failed").into()),
+        }
+        refresh_voice_packs(&app);
     });
     let w = app.as_weak();
     app.on_new_chat(move || {

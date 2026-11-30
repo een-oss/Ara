@@ -20,6 +20,11 @@ pub fn apply_language(app: &App, pref: &str, local_server: bool) {
     t.set_voice_title(tr("d_voice_title").into());
     t.set_voice_note(tr("d_voice_note").into());
     t.set_voice_read(tr("d_voice_read").into());
+    t.set_voice_packs(tr("d_voice_packs").into());
+    t.set_voice_packs_note(tr("d_voice_packs_note").into());
+    t.set_voice_install(tr("d_voice_install").into());
+    t.set_voice_installed(tr("d_voice_installed").into());
+    t.set_voice_failed(tr("d_voice_failed").into());
     t.set_voice_stop(tr("d_voice_stop").into());
     t.set_delete_chat(tr("delete").into());
     t.set_download_model(tr("download").into());
