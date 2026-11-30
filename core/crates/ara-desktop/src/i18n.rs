@@ -137,9 +137,9 @@ fn desktop(lang: &str, key: &str) -> Option<&'static str> {
         }
         "d_backup_note" => {
             if ar {
-                "نسخة محمولة مشفرة للمحادثات والمهام والجدولة والإعدادات. لا تشمل النماذج وسجل الخصوصية ومفتاح ويندوز. لا تشمل النماذج أو مفتاح ويندوز. اختر عبارة مرور من 12 حرفًا على الأقل؛ لا يمكن استعادتها. الاستعادة تستبدل المحادثات والإعدادات الحالية."
+                "نسخة محمولة مشفرة للمحادثات والمهام والجدولة والإعدادات. لا تشمل النماذج وسجل الخصوصية ومفتاح ويندوز. اختر عبارة مرور من 12 حرفًا على الأقل؛ لا يمكن استعادتها. الاستعادة تستبدل المحادثات والإعدادات الحالية."
             } else {
-                "Portable passphrase-encrypted backup of chats, tasks, schedules and settings. Models, the privacy log and the Windows key are excluded. Models and the Windows key are excluded. Use at least 12 characters; there is no passphrase recovery. Restore replaces current chats and settings."
+                "Portable passphrase-encrypted backup of chats, tasks, schedules and settings. Models, the privacy log and the Windows key are excluded. Use at least 12 characters; there is no passphrase recovery. Restore replaces current chats and settings."
             }
         }
         "d_backup_path" => {
