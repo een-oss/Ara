@@ -28,6 +28,12 @@ pub fn apply_language(app: &App, pref: &str, local_server: bool) {
     t.set_msg_archive(tr("d_msg_archive").into());
     t.set_msg_unarchive(tr("d_msg_unarchive").into());
     t.set_show_archived(tr("d_show_archived").into());
+    t.set_chat_search(tr("d_chat_search").into());
+    t.set_grp_pinned(tr("d_grp_pinned").into());
+    t.set_grp_today(tr("d_grp_today").into());
+    t.set_grp_yesterday(tr("d_grp_yesterday").into());
+    t.set_grp_week(tr("d_grp_week").into());
+    t.set_grp_earlier(tr("d_grp_earlier").into());
     t.set_tools_title(tr("d_tools_title").into());
     t.set_tool_calc(tr("d_tool_calc").into());
     t.set_tool_units(tr("d_tool_units").into());

@@ -73,14 +73,23 @@ fn main() {
         ChatItem {
             title: "ما هي عاصمة مصر؟".into(),
             selected: true,
+            group: 1,
+            first: true,
+            pinned: false,
         },
         ChatItem {
             title: "اقتراح اسم للمشروع".into(),
             selected: false,
+            group: 1,
+            first: false,
+            pinned: false,
         },
         ChatItem {
             title: "Explain Rust lifetimes".into(),
             selected: false,
+            group: 1,
+            first: false,
+            pinned: false,
         },
     ])));
     app.set_model_names(ModelRc::new(VecModel::from(vec![

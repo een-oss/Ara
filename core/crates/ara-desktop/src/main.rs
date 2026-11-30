@@ -76,6 +76,35 @@ struct Chat {
     title: String,
     msgs: Vec<Msg>,
     archived: bool,
+    pinned: bool,
+    /// Unix seconds of the last message the user sent; 0 for chats saved
+    /// before this was recorded.
+    updated: u64,
+}
+
+fn now_secs() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0)
+}
+
+/// Which sidebar group a chat sits in: 0 pinned, 1 last 24 hours, 2 the 24
+/// hours before that, 3 the rest of the last week, 4 earlier (or unknown).
+/// Rolling windows, not calendar days: the app has no time-zone data.
+fn chat_group(pinned: bool, updated: u64, now: u64) -> i32 {
+    if pinned {
+        return 0;
+    }
+    if updated == 0 || updated > now {
+        return if updated > now { 1 } else { 4 };
+    }
+    match now - updated {
+        0..=86_399 => 1,
+        86_400..=172_799 => 2,
+        172_800..=604_799 => 3,
+        _ => 4,
+    }
 }
 
 struct State {
@@ -137,6 +166,8 @@ fn load_chats(json: &str) -> Vec<Chat> {
                 .map(|c| Chat {
                     title: c["title"].as_str().unwrap_or("").to_string(),
                     archived: c["archived"].as_bool().unwrap_or(false),
+                    pinned: c["pinned"].as_bool().unwrap_or(false),
+                    updated: c["updated"].as_u64().unwrap_or(0),
                     msgs: c["messages"]
                         .as_array()
                         .map(|m| {
@@ -160,7 +191,7 @@ fn save(st: &State) {
         .chats
         .iter()
         .map(|c| {
-            json!({"title": c.title, "archived": c.archived, "messages": c.msgs.iter().filter(|m| !m.failed)
+            json!({"title": c.title, "archived": c.archived, "pinned": c.pinned, "updated": c.updated, "messages": c.msgs.iter().filter(|m| !m.failed)
                 .map(|m| json!({"role": m.role, "content": m.content})).collect::<Vec<_>>()})
         })
         .collect();
@@ -238,17 +269,34 @@ fn refresh(app: &App, model_index: Option<usize>) {
         // Archived chats stay out of the sidebar unless the user asks for them;
         // `visible` keeps the list index and the chat index in step.
         let include_archived = app.get_show_archived_chats();
-        let visible: Vec<usize> = st
+        let needle = app.get_chat_filter().to_lowercase();
+        let now = now_secs();
+        let mut visible: Vec<usize> = st
             .chats
             .iter()
             .enumerate()
             .filter(|(_, c)| include_archived || !c.archived)
+            .filter(|(_, c)| needle.is_empty() || c.title.to_lowercase().contains(&needle))
             .map(|(i, _)| i)
             .collect();
+        // Pinned first, then by group; inside a group the newest comes first
+        // (new chats are inserted at the front, so the index breaks ties).
+        visible.sort_by_key(|&i| {
+            let c = &st.chats[i];
+            (
+                chat_group(c.pinned, c.updated, now),
+                std::cmp::Reverse(c.updated),
+                i,
+            )
+        });
+        let mut last_group = -1;
         let chats: Vec<ChatItem> = visible
             .iter()
             .map(|&i| {
                 let c = &st.chats[i];
+                let group = chat_group(c.pinned, c.updated, now);
+                let first = group != last_group;
+                last_group = group;
                 ChatItem {
                     title: if c.title.is_empty() {
                         i18n::tr("d_chat_default").into()
@@ -256,6 +304,9 @@ fn refresh(app: &App, model_index: Option<usize>) {
                         c.title.as_str().into()
                     },
                     selected: st.cur == Some(i),
+                    group,
+                    first,
+                    pinned: c.pinned,
                 }
             })
             .collect();
@@ -783,12 +834,15 @@ fn start_send(app: &App, text: String) {
                     title: String::new(),
                     msgs: vec![],
                     archived: false,
+                    pinned: false,
+                    updated: 0,
                 },
             );
             st.cur = Some(0);
         }
         let i = st.cur.unwrap();
         let c = &mut st.chats[i];
+        c.updated = now_secs();
         if c.title.is_empty() {
             c.title = text.chars().take(40).collect();
         }
@@ -2088,6 +2142,27 @@ fn run() -> AraResult<()> {
         }
     });
     let w = app.as_weak();
+    app.on_pin_chat(move |i| {
+        if i < 0 {
+            return;
+        }
+        with(|st| {
+            if let Some(&ci) = st.visible.get(i as usize) {
+                st.chats[ci].pinned = !st.chats[ci].pinned;
+                save(st);
+            }
+        });
+        if let Some(app) = w.upgrade() {
+            refresh(&app, None);
+        }
+    });
+    let w = app.as_weak();
+    app.on_chat_filter_changed(move |_| {
+        if let Some(app) = w.upgrade() {
+            refresh(&app, None);
+        }
+    });
+    let w = app.as_weak();
     app.on_archive_chat(move || {
         let Some(app) = w.upgrade() else { return };
         if with(|st| st.busy) {
@@ -2195,6 +2270,25 @@ fn main() {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn chat_groups_by_age_and_pin() {
+        use super::chat_group;
+        let now = 1_000_000;
+        assert_eq!(chat_group(true, 0, now), 0);
+        assert_eq!(chat_group(false, now - 100, now), 1);
+        assert_eq!(chat_group(false, now - 86_400, now), 2);
+        assert_eq!(chat_group(false, now - 200_000, now), 3);
+        assert_eq!(chat_group(false, now - 700_000, now), 4);
+        assert_eq!(chat_group(false, 0, now), 4);
+    }
+
+    #[test]
+    fn old_chat_files_load_without_new_fields() {
+        let c = super::load_chats(r#"[{"title":"a","archived":false,"messages":[]}]"#);
+        assert!(!c[0].pinned);
+        assert_eq!(c[0].updated, 0);
+    }
+
     use super::*;
 
     fn msg(role: &str, content: &str, failed: bool) -> Msg {

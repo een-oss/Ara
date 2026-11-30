@@ -4646,6 +4646,249 @@ const HUB_TABLES: &[(&str, Table)] = &[
 ];
 
 /// A translation written for this build, if there is one.
+const CL_AR: Table = &[
+    ("d_chat_search", "بحث في المحادثات"),
+    ("d_grp_pinned", "المثبّتة"),
+    ("d_grp_today", "اليوم"),
+    ("d_grp_yesterday", "أمس"),
+    ("d_grp_week", "هذا الأسبوع"),
+    ("d_grp_earlier", "أقدم"),
+];
+
+const CL_BN: Table = &[
+    ("d_chat_search", "চ্যাট খুঁজুন"),
+    ("d_grp_pinned", "পিন করা"),
+    ("d_grp_today", "আজ"),
+    ("d_grp_yesterday", "গতকাল"),
+    ("d_grp_week", "এই সপ্তাহ"),
+    ("d_grp_earlier", "আরও আগের"),
+];
+
+const CL_DE: Table = &[
+    ("d_chat_search", "Chats durchsuchen"),
+    ("d_grp_pinned", "Angeheftet"),
+    ("d_grp_today", "Heute"),
+    ("d_grp_yesterday", "Gestern"),
+    ("d_grp_week", "Diese Woche"),
+    ("d_grp_earlier", "Früher"),
+];
+
+const CL_EL: Table = &[
+    ("d_chat_search", "Αναζήτηση συνομιλιών"),
+    ("d_grp_pinned", "Καρφιτσωμένες"),
+    ("d_grp_today", "Σήμερα"),
+    ("d_grp_yesterday", "Χθες"),
+    ("d_grp_week", "Αυτή την εβδομάδα"),
+    ("d_grp_earlier", "Παλαιότερες"),
+];
+
+const CL_EN: Table = &[
+    ("d_chat_search", "Search chats"),
+    ("d_grp_pinned", "Pinned"),
+    ("d_grp_today", "Today"),
+    ("d_grp_yesterday", "Yesterday"),
+    ("d_grp_week", "This week"),
+    ("d_grp_earlier", "Earlier"),
+];
+
+const CL_ES: Table = &[
+    ("d_chat_search", "Buscar chats"),
+    ("d_grp_pinned", "Fijados"),
+    ("d_grp_today", "Hoy"),
+    ("d_grp_yesterday", "Ayer"),
+    ("d_grp_week", "Esta semana"),
+    ("d_grp_earlier", "Anteriores"),
+];
+
+const CL_FA: Table = &[
+    ("d_chat_search", "جست‌وجوی گفتگوها"),
+    ("d_grp_pinned", "سنجاق‌شده"),
+    ("d_grp_today", "امروز"),
+    ("d_grp_yesterday", "دیروز"),
+    ("d_grp_week", "این هفته"),
+    ("d_grp_earlier", "قدیمی‌تر"),
+];
+
+const CL_FR: Table = &[
+    ("d_chat_search", "Rechercher des discussions"),
+    ("d_grp_pinned", "Épinglées"),
+    ("d_grp_today", "Aujourd'hui"),
+    ("d_grp_yesterday", "Hier"),
+    ("d_grp_week", "Cette semaine"),
+    ("d_grp_earlier", "Plus ancien"),
+];
+
+const CL_HI: Table = &[
+    ("d_chat_search", "चैट खोजें"),
+    ("d_grp_pinned", "पिन किए गए"),
+    ("d_grp_today", "आज"),
+    ("d_grp_yesterday", "कल"),
+    ("d_grp_week", "इस सप्ताह"),
+    ("d_grp_earlier", "पहले के"),
+];
+
+const CL_ID: Table = &[
+    ("d_chat_search", "Cari obrolan"),
+    ("d_grp_pinned", "Disematkan"),
+    ("d_grp_today", "Hari ini"),
+    ("d_grp_yesterday", "Kemarin"),
+    ("d_grp_week", "Minggu ini"),
+    ("d_grp_earlier", "Sebelumnya"),
+];
+
+const CL_IT: Table = &[
+    ("d_chat_search", "Cerca chat"),
+    ("d_grp_pinned", "Fissate"),
+    ("d_grp_today", "Oggi"),
+    ("d_grp_yesterday", "Ieri"),
+    ("d_grp_week", "Questa settimana"),
+    ("d_grp_earlier", "Precedenti"),
+];
+
+const CL_JA: Table = &[
+    ("d_chat_search", "チャットを検索"),
+    ("d_grp_pinned", "ピン留め"),
+    ("d_grp_today", "今日"),
+    ("d_grp_yesterday", "昨日"),
+    ("d_grp_week", "今週"),
+    ("d_grp_earlier", "それ以前"),
+];
+
+const CL_KO: Table = &[
+    ("d_chat_search", "대화 검색"),
+    ("d_grp_pinned", "고정됨"),
+    ("d_grp_today", "오늘"),
+    ("d_grp_yesterday", "어제"),
+    ("d_grp_week", "이번 주"),
+    ("d_grp_earlier", "이전"),
+];
+
+const CL_MS: Table = &[
+    ("d_chat_search", "Cari sembang"),
+    ("d_grp_pinned", "Disemat"),
+    ("d_grp_today", "Hari ini"),
+    ("d_grp_yesterday", "Semalam"),
+    ("d_grp_week", "Minggu ini"),
+    ("d_grp_earlier", "Lebih awal"),
+];
+
+const CL_NL: Table = &[
+    ("d_chat_search", "Chats zoeken"),
+    ("d_grp_pinned", "Vastgezet"),
+    ("d_grp_today", "Vandaag"),
+    ("d_grp_yesterday", "Gisteren"),
+    ("d_grp_week", "Deze week"),
+    ("d_grp_earlier", "Eerder"),
+];
+
+const CL_PL: Table = &[
+    ("d_chat_search", "Szukaj czatów"),
+    ("d_grp_pinned", "Przypięte"),
+    ("d_grp_today", "Dzisiaj"),
+    ("d_grp_yesterday", "Wczoraj"),
+    ("d_grp_week", "Ten tydzień"),
+    ("d_grp_earlier", "Wcześniej"),
+];
+
+const CL_PT: Table = &[
+    ("d_chat_search", "Pesquisar conversas"),
+    ("d_grp_pinned", "Fixadas"),
+    ("d_grp_today", "Hoje"),
+    ("d_grp_yesterday", "Ontem"),
+    ("d_grp_week", "Esta semana"),
+    ("d_grp_earlier", "Anteriores"),
+];
+
+const CL_RU: Table = &[
+    ("d_chat_search", "Поиск чатов"),
+    ("d_grp_pinned", "Закреплённые"),
+    ("d_grp_today", "Сегодня"),
+    ("d_grp_yesterday", "Вчера"),
+    ("d_grp_week", "На этой неделе"),
+    ("d_grp_earlier", "Раньше"),
+];
+
+const CL_SW: Table = &[
+    ("d_chat_search", "Tafuta mazungumzo"),
+    ("d_grp_pinned", "Yaliyobandikwa"),
+    ("d_grp_today", "Leo"),
+    ("d_grp_yesterday", "Jana"),
+    ("d_grp_week", "Wiki hii"),
+    ("d_grp_earlier", "Awali"),
+];
+
+const CL_TR: Table = &[
+    ("d_chat_search", "Sohbetlerde ara"),
+    ("d_grp_pinned", "Sabitlenenler"),
+    ("d_grp_today", "Bugün"),
+    ("d_grp_yesterday", "Dün"),
+    ("d_grp_week", "Bu hafta"),
+    ("d_grp_earlier", "Daha eski"),
+];
+
+const CL_UK: Table = &[
+    ("d_chat_search", "Пошук чатів"),
+    ("d_grp_pinned", "Закріплені"),
+    ("d_grp_today", "Сьогодні"),
+    ("d_grp_yesterday", "Вчора"),
+    ("d_grp_week", "Цього тижня"),
+    ("d_grp_earlier", "Раніше"),
+];
+
+const CL_UR: Table = &[
+    ("d_chat_search", "چیٹس تلاش کریں"),
+    ("d_grp_pinned", "پن کی گئیں"),
+    ("d_grp_today", "آج"),
+    ("d_grp_yesterday", "کل"),
+    ("d_grp_week", "اس ہفتے"),
+    ("d_grp_earlier", "پہلے کی"),
+];
+
+const CL_VI: Table = &[
+    ("d_chat_search", "Tìm cuộc trò chuyện"),
+    ("d_grp_pinned", "Đã ghim"),
+    ("d_grp_today", "Hôm nay"),
+    ("d_grp_yesterday", "Hôm qua"),
+    ("d_grp_week", "Tuần này"),
+    ("d_grp_earlier", "Trước đó"),
+];
+
+const CL_ZH: Table = &[
+    ("d_chat_search", "搜索聊天"),
+    ("d_grp_pinned", "已置顶"),
+    ("d_grp_today", "今天"),
+    ("d_grp_yesterday", "昨天"),
+    ("d_grp_week", "本周"),
+    ("d_grp_earlier", "更早"),
+];
+
+const CL_TABLES: &[(&str, Table)] = &[
+    ("ar", CL_AR),
+    ("bn", CL_BN),
+    ("de", CL_DE),
+    ("el", CL_EL),
+    ("en", CL_EN),
+    ("es", CL_ES),
+    ("fa", CL_FA),
+    ("fr", CL_FR),
+    ("hi", CL_HI),
+    ("id", CL_ID),
+    ("it", CL_IT),
+    ("ja", CL_JA),
+    ("ko", CL_KO),
+    ("ms", CL_MS),
+    ("nl", CL_NL),
+    ("pl", CL_PL),
+    ("pt", CL_PT),
+    ("ru", CL_RU),
+    ("sw", CL_SW),
+    ("tr", CL_TR),
+    ("uk", CL_UK),
+    ("ur", CL_UR),
+    ("vi", CL_VI),
+    ("zh", CL_ZH),
+];
+
 pub fn get(lang: &str, key: &str) -> Option<&'static str> {
     let look = |tables: &[(&str, Table)]| {
         tables
@@ -4663,6 +4906,7 @@ pub fn get(lang: &str, key: &str) -> Option<&'static str> {
         .or_else(|| look(TERM_TABLES))
         .or_else(|| look(TOOLS_TABLES))
         .or_else(|| look(SK_TABLES))
+        .or_else(|| look(CL_TABLES))
 }
 
 /// Every key this module is expected to cover.
@@ -4684,6 +4928,12 @@ pub const KEYS: &[&str] = &[
     "d_msg_archive",
     "d_msg_unarchive",
     "d_show_archived",
+    "d_chat_search",
+    "d_grp_pinned",
+    "d_grp_today",
+    "d_grp_yesterday",
+    "d_grp_week",
+    "d_grp_earlier",
     "d_voice_speak",
     "d_msg_copied",
     "d_msg_edit",

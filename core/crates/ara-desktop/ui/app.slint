@@ -34,6 +34,12 @@ export global Tr {
     in property <string> msg-archive;
     in property <string> msg-unarchive;
     in property <string> show-archived;
+    in property <string> chat-search;
+    in property <string> grp-pinned;
+    in property <string> grp-today;
+    in property <string> grp-yesterday;
+    in property <string> grp-week;
+    in property <string> grp-earlier;
     in property <string> tools-title;
     in property <string> tool-calc;
     in property <string> tool-units;
@@ -150,7 +156,7 @@ export global Tr {
 
 }
 
-export struct ChatItem { title: string, selected: bool }
+export struct ChatItem { title: string, selected: bool, group: int, first: bool, pinned: bool }
 export struct TaskItem { id: string, title: string }
 export struct MsgItem { text: string, mine: bool, failed: bool, mono: bool }
 export struct HubItem { id: string, label: string, allowed: bool }
@@ -180,6 +186,7 @@ component Icon inherits Rectangle {
             : root.kind == 2 ? "M4 7H20M4 12H20M4 17H20M14 5V9M8 10V14M15 15V19"
             : root.kind == 3 ? "M5 6L7 8L10 5M13 7H20M5 14L7 16L10 13M13 15H20"
             : root.kind == 4 ? "M12 3L21 8L12 13L3 8ZM3 13L12 18L21 13"
+            : root.kind == 7 ? "M9 4H15L14 10L17 13H7L10 10ZM12 13V20"
             : root.kind == 5 ? "M5 8H19L18 20H6ZM9 8V6A3 3 0 0 1 15 6V8"
             : "M4 6H20V18H4ZM7 10L10 12L7 14M12 15H16";
     }
@@ -366,6 +373,9 @@ export component App inherits Window {
     callback stop-reading();
     callback new-chat();
     callback select-chat(int);
+    callback pin-chat(int);
+    callback chat-filter-changed(string);
+    in-out property <string> chat-filter;
     callback delete-chat();
     callback archive-chat();
     callback show-archived-chats-changed(bool);
@@ -423,9 +433,11 @@ export component App inherits Window {
                             }
                         }
                     }
-                    for m[i] in messages : VerticalLayout {
+                    for m[i] in messages : HorizontalLayout {
+                        alignment: center;
+                        VerticalLayout {
                         // A reading column, not the full window width.
-                        max-width: 760px;
+                        width: min(760px, root.width - 320px);
                         spacing: 6px;
                         HorizontalLayout {
                             alignment: m.mine ? end : start;
@@ -502,6 +514,7 @@ export component App inherits Window {
                                 }
                             }
                         }
+                    }
                     }
                 }
             }
@@ -1066,29 +1079,78 @@ export component App inherits Window {
                 // The middle scrolls: the places to go and the chat list. The
                 // header, the mode picker and the bottom row stay put, so
                 // nothing is clipped when the window is short.
+                Rectangle {
+                    height: 36px;
+                    border-radius: 10px;
+                    background: C.variant;
+                    chat-search-in := TextInput {
+                        x: 12px;
+                        width: parent.width - 24px;
+                        height: parent.height;
+                        vertical-alignment: center;
+                        font-size: 14px;
+                        color: C.text;
+                        horizontal-alignment: Tr.align;
+                        single-line: true;
+                        text <=> chat-filter;
+                        edited => { chat-filter-changed(self.text); }
+                    }
+                    if chat-filter == "" : Text {
+                        x: 12px;
+                        width: parent.width - 24px;
+                        height: parent.height;
+                        text: Tr.chat-search;
+                        color: C.muted;
+                        font-size: 14px;
+                        vertical-alignment: center;
+                        horizontal-alignment: Tr.align;
+                        overflow: elide;
+                    }
+                }
                 ScrollView {
                     min-height: 60px;
                     VerticalLayout {
                         spacing: 2px;
                         alignment: start;
                         // Room on the scrollbar side so it never sits on the text.
-                        padding-right: Tr.rtl ? 0px : 10px;
-                        padding-left: Tr.rtl ? 10px : 0px;
-                        for c[i] in chats : Rectangle {
-                            height: 34px;
-                            border-radius: 10px;
-                            background: c.selected ? C.container : transparent;
-                            Text {
-                                x: 10px;
-                                width: parent.width - 20px;
-                                text: c.title;
-                                color: c.selected ? C.primary : C.text;
-                                font-size: 15px;
-                                overflow: elide;
+                        padding-right: 16px;
+                        for c[i] in chats : VerticalLayout {
+                            if c.first : Text {
+                                text: c.group == 0 ? Tr.grp-pinned : c.group == 1 ? Tr.grp-today : c.group == 2 ? Tr.grp-yesterday : c.group == 3 ? Tr.grp-week : Tr.grp-earlier;
+                                color: C.muted;
+                                font-size: 12px;
+                                font-weight: 600;
+                                height: 26px;
                                 horizontal-alignment: Tr.align;
-                                vertical-alignment: center;
+                                vertical-alignment: bottom;
                             }
-                            TouchArea { clicked => { select-chat(i); } }
+                            Rectangle {
+                                height: 34px;
+                                border-radius: 10px;
+                                background: c.selected ? C.container : row-ta.has-hover ? C.variant : transparent;
+                                Text {
+                                    x: 10px;
+                                    width: parent.width - 20px - (c.pinned ? 22px : 0px);
+                                    text: c.title;
+                                    color: c.selected ? C.primary : C.text;
+                                    font-size: 15px;
+                                    overflow: elide;
+                                    horizontal-alignment: Tr.align;
+                                    vertical-alignment: center;
+                                }
+                                row-ta := TouchArea { clicked => { select-chat(i); } }
+                                Rectangle {
+                                    opacity: (c.pinned || row-ta.has-hover || pin-ta.has-hover) ? 1.0 : 0.0;
+                                    x: Tr.rtl ? 4px : parent.width - 30px;
+                                    width: 26px;
+                                    height: 26px;
+                                    y: 4px;
+                                    border-radius: 8px;
+                                    background: pin-ta.has-hover ? C.container : transparent;
+                                    Icon { kind: 7; tint: c.pinned ? C.primary : C.muted; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
+                                    pin-ta := TouchArea { clicked => { pin-chat(i); } }
+                                }
+                            }
                         }
                     }
                 }
