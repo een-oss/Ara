@@ -37,11 +37,12 @@ jobs:
           $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
           $g = [System.Drawing.Graphics]::FromImage($bmp)
           try { $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size); $bmp.Save("$PWD\smoke\screenshot.png"); "screenshot saved $($b.Width)x$($b.Height)" | Tee-Object smoke\result.txt -Append } catch { "screenshot failed: $_" | Tee-Object smoke\result.txt -Append }
-          if ($p.HasExited) { "exit code: $($p.ExitCode)" | Tee-Object smoke\result.txt -Append }
+          $crashed = $p.HasExited
+          if ($crashed) { "exit code: $($p.ExitCode)" | Tee-Object smoke\result.txt -Append }
           else { "RUNNING after 20s" | Tee-Object smoke\result.txt -Append; Stop-Process -Id $p.Id -Force }
           Get-Content smoke\stdout.log -ErrorAction SilentlyContinue | Select-Object -First 50
           Get-Content smoke\stderr.log -ErrorAction SilentlyContinue | Select-Object -First 50
-          if ($p.HasExited) { exit 1 }
+          if ($crashed) { exit 1 }
       - uses: actions/upload-artifact@v4
         if: always()
         with:
