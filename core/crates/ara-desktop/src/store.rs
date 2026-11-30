@@ -128,6 +128,54 @@ fn price_text(a: &AddonEntry) -> String {
     format!("{} EGP · ${}", a.price_egp_eg, a.price_usd_low)
 }
 
+/// An order the user sent and has not seen settled yet. Kept on disk so a
+/// restart still knows which order to ask about.
+#[derive(serde::Serialize, serde::Deserialize, Clone, Debug, PartialEq, Eq)]
+pub struct PendingOrder {
+    pub order_id: String,
+    pub addon_id: String,
+}
+
+pub fn load_order(dir: &Path) -> Option<PendingOrder> {
+    serde_json::from_str(&std::fs::read_to_string(dir.join("order.json")).ok()?).ok()
+}
+
+pub fn save_order(dir: &Path, o: &PendingOrder) -> AraResult<()> {
+    let path = dir.join("order.json");
+    std::fs::write(path.with_extension("tmp"), serde_json::to_string(o).map_err(|e| AraError::Internal(e.to_string()))?)?;
+    std::fs::rename(path.with_extension("tmp"), path)?;
+    Ok(())
+}
+
+pub fn clear_order(dir: &Path) {
+    let _ = std::fs::remove_file(dir.join("order.json"));
+}
+
+/// What the proxy said about an order.
+#[derive(Debug, PartialEq, Eq)]
+pub enum OrderState {
+    UnderReview,
+    Approved(String),
+    Rejected,
+}
+
+/// Reads `{"status":..,"code":..}`. Anything unknown counts as still under
+/// review, and "approved" without a code does too, so nothing is activated
+/// from a half answer.
+pub fn parse_status(json: &str) -> OrderState {
+    let v: serde_json::Value = serde_json::from_str(json).unwrap_or_default();
+    match (v["status"].as_str(), v["code"].as_str()) {
+        (Some("approved"), Some(code)) if !code.trim().is_empty() => OrderState::Approved(code.trim().to_string()),
+        (Some("rejected"), _) => OrderState::Rejected,
+        _ => OrderState::UnderReview,
+    }
+}
+
+/// Plan text sent with an order: the licence length, or "once".
+pub fn plan_for(a: &AddonEntry) -> String {
+    a.duration_days.map(|d| format!("{d}d")).unwrap_or_else(|| "once".into())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -208,5 +256,21 @@ mod tests {
         assert_eq!(list[1].price, "99 EGP · $3");
         let ar = rows(&m, &[], 0, true);
         assert_eq!(ar[0].name, "دور");
+    }
+
+    #[test]
+    fn order_status_is_read_conservatively_and_the_pending_order_survives_a_restart() {
+        assert_eq!(parse_status(r#"{"status":"pending"}"#), OrderState::UnderReview);
+        assert_eq!(parse_status("garbage"), OrderState::UnderReview);
+        assert_eq!(parse_status(r#"{"status":"approved"}"#), OrderState::UnderReview);
+        assert_eq!(parse_status(r#"{"status":"approved","code":" abc "}"#), OrderState::Approved("abc".into()));
+        assert_eq!(parse_status(r#"{"status":"rejected"}"#), OrderState::Rejected);
+        let d = temp("order");
+        assert!(load_order(&d).is_none());
+        let o = PendingOrder { order_id: "o1".into(), addon_id: "a1".into() };
+        save_order(&d, &o).unwrap();
+        assert_eq!(load_order(&d), Some(o));
+        clear_order(&d);
+        assert!(load_order(&d).is_none());
     }
 }

@@ -423,6 +423,49 @@ fn refresh_store(app: &App) {
     };
     app.set_store_items(ModelRc::new(VecModel::from(items)));
     app.set_store_addon_names(ModelRc::new(VecModel::from(names)));
+    app.set_store_device_id(store_device_id().into());
+    let labels: Vec<SharedString> = order_methods().iter().map(|m| method_label(m).into()).collect();
+    app.set_store_method_names(ModelRc::new(VecModel::from(labels)));
+    app.set_store_order_pending(store::load_order(&data_dir()).is_some());
+}
+
+/// The random install id shown to the buyer and sent with an order.
+fn store_device_id() -> String {
+    engine::install_id(&data_dir()).unwrap_or_default()
+}
+
+/// Payment method ids the proxy accepts; the four built-in ones until the
+/// store tab fetched the list.
+static ORDER_METHODS: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
+
+fn order_methods() -> Vec<String> {
+    let mut g = ORDER_METHODS.lock().unwrap_or_else(|e| e.into_inner());
+    if g.is_empty() {
+        *g = ara_cloud::orders::parse_methods("");
+    }
+    g.clone()
+}
+
+/// Method names are brand names, so only "Other" is translated.
+fn method_label(id: &str) -> String {
+    match id {
+        "vodafone_cash" => "Vodafone Cash".into(),
+        "etisalat_cash" => "Etisalat Cash".into(),
+        "binance" => "Binance".into(),
+        _ => i18n::tr("d_m_other"),
+    }
+}
+
+fn net_policy(app: &App) -> ara_cloud::NetworkPolicy {
+    if app.get_strict_offline() {
+        ara_cloud::NetworkPolicy::StrictOffline
+    } else {
+        ara_cloud::NetworkPolicy::Online
+    }
+}
+
+fn order_error_text(e: &ara_core_api::AraError) -> String {
+    format!("{} ({})", i18n::tr("d_order_err"), friendly_error(e))
 }
 
 /// The API Hub list: providers the user added, with whether a key is stored.
@@ -1443,6 +1486,9 @@ fn run() -> AraResult<()> {
         } else {
             ara_cloud::NetworkPolicy::Online
         };
+        let base = with(|st| st.engine.cloud_base());
+        let fetched = ara_cloud::orders::fetch_methods(&base, policy);
+        *ORDER_METHODS.lock().unwrap_or_else(|e| e.into_inner()) = fetched;
         match store::refresh(&data_dir(), policy) {
             Ok(m) => {
                 app.set_store_status(format!("{}: {}", i18n::tr("d_store_refresh"), m.addons.len()).into());
@@ -1451,6 +1497,114 @@ fn run() -> AraResult<()> {
             Err(e) => app.set_store_status(format!("{e}").into()),
         }
         refresh_store(&app);
+    });
+
+    let w_copy = app.as_weak();
+    app.on_store_copy_id(move || {
+        let Some(app) = w_copy.upgrade() else { return };
+        match ara_clipboard::copy_text(&store_device_id()) {
+            Ok(()) => app.set_store_status(i18n::tr("d_msg_copied").into()),
+            Err(e) => app.set_store_status(e.into()),
+        }
+    });
+
+    let w_submit = app.as_weak();
+    app.on_store_submit(move |index, method_index, sent_from, contact, note| {
+        let Some(app) = w_submit.upgrade() else { return };
+        let dir = data_dir();
+        let Some(addon) = store::cached(&dir).and_then(|c| c.addons.get(index.max(0) as usize).cloned()) else {
+            app.set_store_status(i18n::tr("d_store_empty").into());
+            return;
+        };
+        let methods = order_methods();
+        let Some(method) = methods.get(method_index.max(0) as usize).cloned() else { return };
+        let input = ara_cloud::orders::OrderInput {
+            device_id: store_device_id(),
+            addon_id: addon.id.clone(),
+            plan: store::plan_for(&addon),
+            payment_method: method,
+            sent_from: sent_from.to_string(),
+            contact: contact.to_string(),
+            note: note.to_string(),
+        };
+        let policy = net_policy(&app);
+        let base = with(|st| {
+            st.busy = true;
+            st.engine.cloud_base()
+        });
+        app.set_store_status(i18n::tr("d_order_sending").into());
+        std::thread::spawn(move || {
+            let cancel = ara_core_api::CancellationToken::new();
+            let res = ara_cloud::orders::submit_order(&base, &input, policy, &cancel);
+            ui(move |app| {
+                with(|st| st.busy = false);
+                match res {
+                    Ok(text) => {
+                        let id = serde_json::from_str::<Value>(&text)
+                            .ok()
+                            .and_then(|v| v["order_id"].as_str().map(str::to_string));
+                        match id {
+                            Some(order_id) => {
+                                let saved = store::save_order(&data_dir(), &store::PendingOrder { order_id, addon_id: input.addon_id.clone() });
+                                audit("store_order_sent");
+                                app.set_store_status(match saved {
+                                    Ok(()) => i18n::tr("d_order_review"),
+                                    Err(e) => order_error_text(&e),
+                                }.into());
+                            }
+                            None => app.set_store_status(i18n::tr("d_order_err").into()),
+                        }
+                    }
+                    Err(e) => app.set_store_status(order_error_text(&e).into()),
+                }
+                refresh_store(&app);
+            });
+        });
+    });
+
+    let w_check = app.as_weak();
+    app.on_store_check(move || {
+        let Some(app) = w_check.upgrade() else { return };
+        let dir = data_dir();
+        let Some(order) = store::load_order(&dir) else {
+            refresh_store(&app);
+            return;
+        };
+        let policy = net_policy(&app);
+        let base = with(|st| {
+            st.busy = true;
+            st.engine.cloud_base()
+        });
+        app.set_store_status(i18n::tr("d_order_sending").into());
+        std::thread::spawn(move || {
+            let device = store_device_id();
+            let res = ara_cloud::orders::order_status(&base, &device, &order.order_id, policy);
+            ui(move |app| {
+                with(|st| st.busy = false);
+                let dir = data_dir();
+                let text = match res {
+                    Err(e) => order_error_text(&e),
+                    Ok(json) => match store::parse_status(&json) {
+                        store::OrderState::UnderReview => i18n::tr("d_order_review"),
+                        store::OrderState::Rejected => {
+                            store::clear_order(&dir);
+                            audit("store_order_rejected");
+                            i18n::tr("d_order_rejected")
+                        }
+                        store::OrderState::Approved(code) => match store::activate(&dir, &device, &order.addon_id, &code) {
+                            Ok(_) => {
+                                store::clear_order(&dir);
+                                audit("licence_activated");
+                                i18n::tr("d_order_approved")
+                            }
+                            Err(e) => order_error_text(&e),
+                        },
+                    },
+                };
+                app.set_store_status(text.into());
+                refresh_store(&app);
+            });
+        });
     });
 
     let w_activate = app.as_weak();

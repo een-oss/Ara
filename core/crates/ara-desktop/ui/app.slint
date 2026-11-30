@@ -39,6 +39,23 @@ export global Tr {
     in property <string> msg-unarchive;
     in property <string> show-archived;
     in property <string> chat-search;
+    in property <string> buy-title;
+    in property <string> device-id-label;
+    in property <string> copy-id;
+    in property <string> method;
+    in property <string> m-other;
+    in property <string> sent-from;
+    in property <string> contact-opt;
+    in property <string> note-opt;
+    in property <string> submit-order;
+    in property <string> order-confirm;
+    in property <string> order-send-now;
+    in property <string> check-status;
+    in property <string> order-review;
+    in property <string> order-approved;
+    in property <string> order-rejected;
+    in property <string> order-sending;
+    in property <string> order-err;
     in property <string> theme-title;
     in property <string> theme-light;
     in property <string> theme-dark;
@@ -336,6 +353,14 @@ export component App inherits Window {
     in property <[string]> store-addon-names;
     in-out property <int> store-addon-index: 0;
     in property <string> store-status;
+    in property <string> store-device-id;
+    in property <[string]> store-method-names;
+    in-out property <int> store-method-index: 0;
+    in property <bool> store-order-pending: false;
+    in-out property <bool> store-order-armed: false;
+    callback store-copy-id();
+    callback store-submit(int, int, string, string, string);
+    callback store-check();
     callback store-refresh();
     callback store-activate(int, string);
     in property <[HubItem]> hub-providers;
@@ -796,6 +821,37 @@ export component App inherits Window {
                         enabled: !busy && store-addon-names.length > 0;
                         clicked => { store-activate(store-addon-index, store-code.text); store-code.text = ""; }
                     }
+                }
+                if page == 5 : Text { text: Tr.buy-title; font-size: 20px; color: C.primary; horizontal-alignment: Tr.align; }
+                if page == 5 : Text { text: Tr.device-id-label; color: C.muted; horizontal-alignment: Tr.align; }
+                if page == 5 : HorizontalLayout {
+                    spacing: 12px;
+                    alignment: Tr.rtl ? end : start;
+                    Text { text: store-device-id; color: C.text; font-family: "DejaVu Sans Mono"; vertical-alignment: center; }
+                    Btn { label: Tr.copy-id; quiet: true; clicked => { store-copy-id(); } }
+                }
+                if page == 5 : Text { text: Tr.method; color: C.text; horizontal-alignment: Tr.align; }
+                if page == 5 : ComboBox { model: store-method-names; current-index <=> store-method-index; selected => { store-order-armed = false; } }
+                sent-from-in := LineEdit { visible: page == 5; placeholder-text: Tr.sent-from; horizontal-alignment: Tr.align; edited => { store-order-armed = false; } }
+                contact-in := LineEdit { visible: page == 5; placeholder-text: Tr.contact-opt; horizontal-alignment: Tr.align; }
+                note-in := LineEdit { visible: page == 5; placeholder-text: Tr.note-opt; horizontal-alignment: Tr.align; }
+                if page == 5 && store-order-armed : Text { text: Tr.order-confirm; wrap: word-wrap; color: C.error; horizontal-alignment: Tr.align; }
+                if page == 5 : HorizontalLayout {
+                    spacing: 12px;
+                    alignment: Tr.rtl ? end : start;
+                    Btn {
+                        label: store-order-armed ? Tr.order-send-now : Tr.submit-order;
+                        primary: true;
+                        enabled: !busy && store-addon-names.length > 0 && sent-from-in.text != "";
+                        clicked => {
+                            if (!store-order-armed) { store-order-armed = true; }
+                            else {
+                                store-order-armed = false;
+                                store-submit(store-addon-index, store-method-index, sent-from-in.text, contact-in.text, note-in.text);
+                            }
+                        }
+                    }
+                    Btn { label: Tr.check-status; enabled: !busy && store-order-pending; clicked => { store-check(); } }
                 }
                 if page == 5 : Text { text: store-status; color: C.text; wrap: word-wrap; horizontal-alignment: Tr.align; }
                 if page == 1 : Text { text: Tr.security-title; font-size: 22px; font-weight: 600; color: C.text; horizontal-alignment: Tr.align; }

@@ -51,6 +51,11 @@ impl Engine {
         })
     }
 
+    /// The ARA proxy address orders and ARA Cloud talk to.
+    pub fn cloud_base(&self) -> String {
+        self.cloud_url.clone()
+    }
+
     /// True when ARA Cloud points at a server on this PC (http://127.0.0.1).
     pub fn cloud_is_local(&self) -> bool {
         ara_cloud::validate_loopback_url(&self.cloud_url).is_ok()
@@ -428,7 +433,7 @@ pub fn local_skills() -> Vec<ara_tools::skills::SkillManifest> {
 }
 
 /// Stable random id for ARA Cloud quotas. Not linked to a name or account.
-fn install_id(dir: &Path) -> AraResult<String> {
+pub(crate) fn install_id(dir: &Path) -> AraResult<String> {
     let p = dir.join("install_id");
     if let Ok(s) = std::fs::read_to_string(&p) {
         let s = s.trim().to_string();
