@@ -331,6 +331,7 @@ export component App inherits Window {
             width: parent.width - 271px;
             height: parent.height;
             ScrollView {
+                min-height: 80px;
                 VerticalLayout {
                     padding: 18px;
                     spacing: 10px;
@@ -942,16 +943,6 @@ export component App inherits Window {
                         }
                     }
                 }
-                VerticalLayout {
-                    spacing: 2px;
-                    NavBtn { label: Tr.tab-chat; selected: page == 0; clicked => { page = 0; } }
-                    NavBtn { label: Tr.tab-security; selected: page == 1; clicked => { page = 1; } }
-                    NavBtn { label: Tr.tab-settings; selected: page == 2; clicked => { page = 2; } }
-                    NavBtn { label: Tr.tab-tasks; selected: page == 3; clicked => { page = 3; } }
-                    NavBtn { label: Tr.tab-skills; selected: page == 4; clicked => { page = 4; } }
-                    NavBtn { label: Tr.store-title; selected: page == 5; clicked => { page = 5; } }
-                    NavBtn { label: Tr.term-title; selected: page == 6; clicked => { page = 6; } }
-                }
                 Btn { label: "+ " + Tr.new-chat; primary: true; enabled: !busy; clicked => { new-chat(); } }
                 ComboBox {
                     model: model-names;
@@ -971,10 +962,24 @@ export component App inherits Window {
                     wrap: word-wrap;
                     horizontal-alignment: Tr.align;
                 }
+                // The middle scrolls: the places to go and the chat list. The
+                // header, the mode picker and the bottom row stay put, so
+                // nothing is clipped when the window is short.
                 ScrollView {
+                    min-height: 60px;
                     VerticalLayout {
                         spacing: 4px;
                         alignment: start;
+                        VerticalLayout {
+                            spacing: 2px;
+                            NavBtn { label: Tr.tab-chat; selected: page == 0; clicked => { page = 0; } }
+                            NavBtn { label: Tr.tab-security; selected: page == 1; clicked => { page = 1; } }
+                            NavBtn { label: Tr.tab-settings; selected: page == 2; clicked => { page = 2; } }
+                            NavBtn { label: Tr.tab-tasks; selected: page == 3; clicked => { page = 3; } }
+                            NavBtn { label: Tr.tab-skills; selected: page == 4; clicked => { page = 4; } }
+                            NavBtn { label: Tr.store-title; selected: page == 5; clicked => { page = 5; } }
+                            NavBtn { label: Tr.term-title; selected: page == 6; clicked => { page = 6; } }
+                        }
                         for c[i] in chats : Rectangle {
                             height: 38px;
                             border-radius: 10px;
