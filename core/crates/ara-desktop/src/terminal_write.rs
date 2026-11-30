@@ -44,6 +44,9 @@ pub fn is_write_command(line: &str) -> bool {
 
 /// Turn a line into an exact plan, or refuse it. Nothing is executed here.
 pub fn plan(line: &str, root: &Path) -> AraResult<Plan> {
+    // The workspace folder is ARA's own; create it so the real-path check below
+    // has something to canonicalise on the very first command.
+    let _ = fs::create_dir_all(root);
     if line.chars().any(|c| FORBIDDEN.contains(&c)) {
         return Err(invalid("shell syntax is not allowed"));
     }
@@ -213,6 +216,14 @@ mod tests {
         let odd_root = root.join(".");
         let p = plan("touch a.txt", &odd_root).expect("an equivalent root is accepted");
         assert!(p.argv[1].contains("a.txt"));
+    }
+
+    #[test]
+    fn a_root_that_does_not_exist_yet_still_plans() {
+        let root = std::env::temp_dir().join(format!("ara-term-fresh-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        assert!(plan("touch a.txt", &root).is_ok());
+        assert!(root.exists(), "the workspace folder is created");
     }
 
     #[cfg(unix)]
