@@ -3529,6 +3529,7 @@ const TERM_AR: Table = &[
     ("d_term_note", "طرفية للقراءة فقط: عشرة أوامر تقرأ الملفات داخل مجلد آرا الخاص. لا يشغّل أي شيء هنا برنامجًا ولا يتصل بالشبكة."),
     ("d_term_run", "تشغيل"),
     ("d_term_hint", "اكتب أمرًا (جرّب help)"),
+    ("d_term_confirm_title", "تشغيل هذا داخل مجلد العمل؟"),
 ];
 
 const TERM_BN: Table = &[
@@ -3536,6 +3537,7 @@ const TERM_BN: Table = &[
     ("d_term_note", "শুধু পড়ার টার্মিনাল: দশটি কমান্ড যা আরার নিজের ফোল্ডারের ফাইল পড়ে। এখানে কোনো প্রোগ্রাম চলে না, নেটওয়ার্কেও যায় না।"),
     ("d_term_run", "চালান"),
     ("d_term_hint", "একটি কমান্ড লিখুন (help চেষ্টা করুন)"),
+    ("d_term_confirm_title", "ওয়ার্কস্পেস ফোল্ডারে এটি চালাবেন?"),
 ];
 
 const TERM_DE: Table = &[
@@ -3543,6 +3545,7 @@ const TERM_DE: Table = &[
     ("d_term_note", "Ein Terminal nur zum Lesen: zehn Befehle, die Dateien in ARAs eigenem Ordner lesen. Hier startet nichts ein Programm und nichts geht ins Netz."),
     ("d_term_run", "Ausführen"),
     ("d_term_hint", "Befehl eingeben (help zeigt die Liste)"),
+    ("d_term_confirm_title", "Im Arbeitsordner ausführen?"),
 ];
 
 const TERM_EL: Table = &[
@@ -3550,6 +3553,7 @@ const TERM_EL: Table = &[
     ("d_term_note", "Τερματικό μόνο για ανάγνωση: δέκα εντολές που διαβάζουν αρχεία στον φάκελο του ARA. Εδώ δεν ξεκινά πρόγραμμα και δεν αγγίζει το δίκτυο."),
     ("d_term_run", "Εκτέλεση"),
     ("d_term_hint", "Γράψτε μια εντολή (δοκιμάστε help)"),
+    ("d_term_confirm_title", "Εκτέλεση στον φάκελο εργασίας;"),
 ];
 
 const TERM_EN: Table = &[
@@ -3557,6 +3561,7 @@ const TERM_EN: Table = &[
     ("d_term_note", "A read-only terminal: ten commands that read files inside ARA's own folder. Nothing here starts a program or reaches the network."),
     ("d_term_run", "Run"),
     ("d_term_hint", "Type a command (try help)"),
+    ("d_term_confirm_title", "Run this in the workspace folder?"),
 ];
 
 const TERM_ES: Table = &[
@@ -3564,6 +3569,7 @@ const TERM_ES: Table = &[
     ("d_term_note", "Una terminal de solo lectura: diez comandos que leen archivos dentro de la carpeta propia de ARA. Aquí nada inicia un programa ni llega a la red."),
     ("d_term_run", "Ejecutar"),
     ("d_term_hint", "Escribe un comando (prueba help)"),
+    ("d_term_confirm_title", "¿Ejecutar esto en la carpeta de trabajo?"),
 ];
 
 const TERM_FA: Table = &[
@@ -3571,6 +3577,7 @@ const TERM_FA: Table = &[
     ("d_term_note", "ترمینالی فقط برای خواندن: ده فرمان که فایل‌های داخل پوشه خود آرا را می‌خوانند. اینجا هیچ برنامه‌ای اجرا نمی‌شود و به شبکه وصل نمی‌شود."),
     ("d_term_run", "اجرا"),
     ("d_term_hint", "یک فرمان بنویسید (help را امتحان کنید)"),
+    ("d_term_confirm_title", "این را در پوشه کاری اجرا کنم؟"),
 ];
 
 const TERM_FR: Table = &[
@@ -3578,6 +3585,7 @@ const TERM_FR: Table = &[
     ("d_term_note", "Un terminal en lecture seule : dix commandes qui lisent des fichiers dans le dossier propre à ARA. Rien ici ne lance un programme ni ne touche au réseau."),
     ("d_term_run", "Exécuter"),
     ("d_term_hint", "Tapez une commande (essayez help)"),
+    ("d_term_confirm_title", "Exécuter dans le dossier de travail ?"),
 ];
 
 const TERM_HI: Table = &[
@@ -3585,6 +3593,7 @@ const TERM_HI: Table = &[
     ("d_term_note", "सिर्फ़ पढ़ने वाला टर्मिनल: दस कमांड जो ARA के अपने फ़ोल्डर की फ़ाइलें पढ़ते हैं। यहाँ कोई प्रोग्राम नहीं चलता और नेटवर्क तक नहीं पहुँचता।"),
     ("d_term_run", "चलाएँ"),
     ("d_term_hint", "कमांड लिखें (help आज़माएँ)"),
+    ("d_term_confirm_title", "इसे वर्कस्पेस फ़ोल्डर में चलाएँ?"),
 ];
 
 const TERM_ID: Table = &[
@@ -3592,6 +3601,7 @@ const TERM_ID: Table = &[
     ("d_term_note", "Terminal hanya-baca: sepuluh perintah yang membaca berkas di dalam folder ARA sendiri. Tidak ada program yang dijalankan dan tidak ada akses jaringan."),
     ("d_term_run", "Jalankan"),
     ("d_term_hint", "Ketik perintah (coba help)"),
+    ("d_term_confirm_title", "Jalankan ini di folder kerja?"),
 ];
 
 const TERM_IT: Table = &[
@@ -3599,6 +3609,7 @@ const TERM_IT: Table = &[
     ("d_term_note", "Un terminale in sola lettura: dieci comandi che leggono file nella cartella di ARA. Qui nulla avvia un programma né tocca la rete."),
     ("d_term_run", "Esegui"),
     ("d_term_hint", "Scrivi un comando (prova help)"),
+    ("d_term_confirm_title", "Eseguire nella cartella di lavoro?"),
 ];
 
 const TERM_JA: Table = &[
@@ -3606,6 +3617,7 @@ const TERM_JA: Table = &[
     ("d_term_note", "読み取り専用のターミナルです。ARA 自身のフォルダー内のファイルを読む 10 個のコマンドだけで、プログラムの起動もネットワーク接続もありません。"),
     ("d_term_run", "実行"),
     ("d_term_hint", "コマンドを入力（help を試す）"),
+    ("d_term_confirm_title", "ワークスペースフォルダーで実行しますか？"),
 ];
 
 const TERM_KO: Table = &[
@@ -3613,6 +3625,7 @@ const TERM_KO: Table = &[
     ("d_term_note", "읽기 전용 터미널입니다. ARA 자체 폴더의 파일을 읽는 명령 10개만 있으며 프로그램 실행이나 네트워크 접속은 없습니다."),
     ("d_term_run", "실행"),
     ("d_term_hint", "명령을 입력하세요 (help 시도)"),
+    ("d_term_confirm_title", "작업 폴더에서 실행할까요?"),
 ];
 
 const TERM_MS: Table = &[
@@ -3620,6 +3633,7 @@ const TERM_MS: Table = &[
     ("d_term_note", "Terminal baca sahaja: sepuluh arahan yang membaca fail dalam folder ARA sendiri. Tiada program dijalankan dan tiada akses rangkaian."),
     ("d_term_run", "Jalankan"),
     ("d_term_hint", "Taip arahan (cuba help)"),
+    ("d_term_confirm_title", "Jalankan ini dalam folder kerja?"),
 ];
 
 const TERM_NL: Table = &[
@@ -3627,6 +3641,7 @@ const TERM_NL: Table = &[
     ("d_term_note", "Een terminal die alleen leest: tien commando's die bestanden in ARA's eigen map lezen. Hier start niets een programma en niets gaat naar het netwerk."),
     ("d_term_run", "Uitvoeren"),
     ("d_term_hint", "Typ een commando (probeer help)"),
+    ("d_term_confirm_title", "Dit uitvoeren in de werkmap?"),
 ];
 
 const TERM_PL: Table = &[
@@ -3634,6 +3649,7 @@ const TERM_PL: Table = &[
     ("d_term_note", "Terminal tylko do odczytu: dziesięć poleceń czytających pliki w folderze ARA. Nic tu nie uruchamia programu i nie sięga do sieci."),
     ("d_term_run", "Uruchom"),
     ("d_term_hint", "Wpisz polecenie (spróbuj help)"),
+    ("d_term_confirm_title", "Uruchomić to w folderze roboczym?"),
 ];
 
 const TERM_PT: Table = &[
@@ -3641,6 +3657,7 @@ const TERM_PT: Table = &[
     ("d_term_note", "Um terminal só de leitura: dez comandos que leem ficheiros na pasta do próprio ARA. Aqui nada inicia um programa nem chega à rede."),
     ("d_term_run", "Executar"),
     ("d_term_hint", "Escreva um comando (experimente help)"),
+    ("d_term_confirm_title", "Executar isto na pasta de trabalho?"),
 ];
 
 const TERM_RU: Table = &[
@@ -3648,6 +3665,7 @@ const TERM_RU: Table = &[
     ("d_term_note", "Терминал только для чтения: десять команд, читающих файлы в собственной папке ARA. Здесь ничего не запускает программу и не выходит в сеть."),
     ("d_term_run", "Выполнить"),
     ("d_term_hint", "Введите команду (попробуйте help)"),
+    ("d_term_confirm_title", "Выполнить это в рабочей папке?"),
 ];
 
 const TERM_SW: Table = &[
@@ -3655,6 +3673,7 @@ const TERM_SW: Table = &[
     ("d_term_note", "Terminali ya kusoma tu: amri kumi zinazosoma faili ndani ya folda ya ARA yenyewe. Hakuna programu inayoanzishwa na hakuna mtandao."),
     ("d_term_run", "Endesha"),
     ("d_term_hint", "Andika amri (jaribu help)"),
+    ("d_term_confirm_title", "Endesha hii kwenye folda ya kazi?"),
 ];
 
 const TERM_TR: Table = &[
@@ -3662,6 +3681,7 @@ const TERM_TR: Table = &[
     ("d_term_note", "Yalnızca okuma terminali: ARA'nın kendi klasöründeki dosyaları okuyan on komut. Burada hiçbir program başlamaz ve ağa çıkılmaz."),
     ("d_term_run", "Çalıştır"),
     ("d_term_hint", "Bir komut yazın (help deneyin)"),
+    ("d_term_confirm_title", "Bunu çalışma klasöründe çalıştır?"),
 ];
 
 const TERM_UK: Table = &[
@@ -3669,6 +3689,7 @@ const TERM_UK: Table = &[
     ("d_term_note", "Термінал лише для читання: десять команд, що читають файли у власній теці ARA. Тут нічого не запускає програму й не виходить у мережу."),
     ("d_term_run", "Виконати"),
     ("d_term_hint", "Введіть команду (спробуйте help)"),
+    ("d_term_confirm_title", "Виконати це в робочій теці?"),
 ];
 
 const TERM_UR: Table = &[
@@ -3676,6 +3697,7 @@ const TERM_UR: Table = &[
     ("d_term_note", "صرف پڑھنے والا ٹرمینل: دس کمانڈز جو آرا کے اپنے فولڈر کی فائلیں پڑھتی ہیں۔ یہاں کوئی پروگرام نہیں چلتا اور نہ نیٹ ورک تک پہنچتا ہے۔"),
     ("d_term_run", "چلائیں"),
     ("d_term_hint", "کمانڈ لکھیں (help آزمائیں)"),
+    ("d_term_confirm_title", "اسے ورک اسپیس فولڈر میں چلائیں؟"),
 ];
 
 const TERM_VI: Table = &[
@@ -3683,6 +3705,7 @@ const TERM_VI: Table = &[
     ("d_term_note", "Terminal chỉ đọc: mười lệnh đọc tệp trong thư mục riêng của ARA. Không có chương trình nào chạy và không truy cập mạng."),
     ("d_term_run", "Chạy"),
     ("d_term_hint", "Nhập lệnh (thử help)"),
+    ("d_term_confirm_title", "Chạy lệnh này trong thư mục làm việc?"),
 ];
 
 const TERM_ZH: Table = &[
@@ -3690,6 +3713,7 @@ const TERM_ZH: Table = &[
     ("d_term_note", "只读终端：十个命令，读取 ARA 自己文件夹里的文件。这里不会启动任何程序，也不会访问网络。"),
     ("d_term_run", "运行"),
     ("d_term_hint", "输入命令（试试 help）"),
+    ("d_term_confirm_title", "在工作文件夹中运行？"),
 ];
 
 const TERM_TABLES: &[(&str, Table)] = &[
@@ -3819,6 +3843,7 @@ pub fn get(lang: &str, key: &str) -> Option<&'static str> {
 
 /// Every key this module is expected to cover.
 pub const KEYS: &[&str] = &[
+    "d_term_confirm_title",
     "d_term_title",
     "d_term_note",
     "d_term_run",

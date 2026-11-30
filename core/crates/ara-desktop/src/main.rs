@@ -13,6 +13,7 @@ mod backup;
 mod consent;
 mod engine;
 mod events;
+mod terminal_write;
 mod history;
 mod i18n;
 mod i18n_desktop;
@@ -37,6 +38,10 @@ use std::path::PathBuf;
 use std::sync::{Arc, OnceLock};
 
 slint::include_modules!();
+
+/// The write plan waiting for the user's confirmation. One at a time: the panel
+/// shows exactly this argv, and only the confirm button runs it.
+static PENDING_WRITE: std::sync::Mutex<Option<terminal_write::Plan>> = std::sync::Mutex::new(None);
 
 #[derive(Clone)]
 struct Msg {
@@ -1799,9 +1804,52 @@ fn run() -> AraResult<()> {
         if line.trim().is_empty() {
             return;
         }
+        if terminal_write::is_write_command(&line) {
+            // Nothing changes on this path: the plan is shown first, and only
+            // the confirm button runs it.
+            match terminal_write::plan(&line, &terminal_root()) {
+                Ok(plan) => {
+                    let shown = plan.describe();
+                    if let Ok(mut slot) = PENDING_WRITE.lock() {
+                        *slot = Some(plan);
+                    }
+                    app.set_terminal_pending(SharedString::from(shown));
+                    app.set_terminal_needs_ok(true);
+                }
+                Err(e) => app.set_terminal_output(SharedString::from(format!("{e}"))),
+            }
+            app.set_terminal_line(SharedString::from(""));
+            return;
+        }
         let out = run_terminal_line(&line);
         app.set_terminal_output(SharedString::from(out));
         app.set_terminal_line(SharedString::from(""));
+    });
+    let w = app.as_weak();
+    app.on_terminal_confirm(move || {
+        let Some(app) = w.upgrade() else { return };
+        let plan = PENDING_WRITE.lock().ok().and_then(|mut slot| slot.take());
+        let Some(plan) = plan else {
+            app.set_terminal_needs_ok(false);
+            return;
+        };
+        let out = match terminal_write::execute(&plan) {
+            Ok(done) => done,
+            Err(e) => format!("{e}"),
+        };
+        app.set_terminal_output(SharedString::from(out));
+        app.set_terminal_needs_ok(false);
+        app.set_terminal_pending(SharedString::from(""));
+    });
+    let w = app.as_weak();
+    app.on_terminal_cancel(move || {
+        let Some(app) = w.upgrade() else { return };
+        if let Ok(mut slot) = PENDING_WRITE.lock() {
+            *slot = None;
+        }
+        app.set_terminal_needs_ok(false);
+        app.set_terminal_pending(SharedString::from(""));
+        app.set_terminal_output(SharedString::from(i18n::tr("cancel").to_string()));
     });
     let w = app.as_weak();
     app.on_new_chat(move || {

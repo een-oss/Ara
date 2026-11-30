@@ -24,6 +24,7 @@ pub fn apply_language(app: &App, pref: &str, local_server: bool) {
     t.set_term_note(tr("d_term_note").into());
     t.set_term_run(tr("d_term_run").into());
     t.set_term_hint(tr("d_term_hint").into());
+    t.set_term_confirm_title(tr("d_term_confirm_title").into());
     t.set_voice_packs(tr("d_voice_packs").into());
     t.set_voice_packs_note(tr("d_voice_packs_note").into());
     t.set_voice_install(tr("d_voice_install").into());

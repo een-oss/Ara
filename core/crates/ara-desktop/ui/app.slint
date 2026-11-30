@@ -111,6 +111,7 @@ export global Tr {
     in property <string> term-note;
     in property <string> term-run;
     in property <string> term-hint;
+    in property <string> term-confirm-title;
     in property <string> tasks-note;
     in property <string> goal-hint;
     in property <string> create-task;
@@ -175,6 +176,8 @@ export component App inherits Window {
     in-out property <string> input-text;
     in-out property <string> terminal-line;
     in property <string> terminal-output;
+    in property <string> terminal-pending;
+    in property <bool> terminal-needs-ok;
     in property <bool> busy;
     in property <bool> show-consent: false;
     in property <bool> failed-status: false;
@@ -269,6 +272,8 @@ export component App inherits Window {
     callback read-aloud();
     callback voice-install(string);
     callback terminal-run();
+    callback terminal-confirm();
+    callback terminal-cancel();
     callback stop-reading();
     callback new-chat();
     callback select-chat(int);
@@ -525,6 +530,23 @@ export component App inherits Window {
                         }
                     }
                     Btn { label: Tr.term-run; primary: true; width: 90px; clicked => { terminal-run(); } }
+                }
+                if page == 6 && terminal-needs-ok : Rectangle {
+                    background: C.container;
+                    border-radius: 12px;
+                    border-width: 1px;
+                    border-color: C.line;
+                    VerticalLayout {
+                        padding: 12px;
+                        spacing: 8px;
+                        Text { text: Tr.term-confirm-title; color: C.on-container; font-size: 16px; horizontal-alignment: Tr.align; }
+                        Text { text: terminal-pending; color: C.on-container; font-size: 14px; font-family: "DejaVu Sans Mono"; wrap: word-wrap; horizontal-alignment: Tr.align; }
+                        HorizontalLayout {
+                            spacing: 8px;
+                            Btn { label: Tr.term-run; primary: true; width: 90px; clicked => { terminal-confirm(); } }
+                            Btn { label: Tr.cancel-task; width: 90px; clicked => { terminal-cancel(); } }
+                        }
+                    }
                 }
                 if page == 6 : Rectangle {
                     background: C.variant;
