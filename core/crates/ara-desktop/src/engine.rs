@@ -16,6 +16,8 @@ const CATALOG: &str = include_str!("../../../catalog/models.json");
 const CLOUD_URL: &str = "https://ara-proxy.zeroxjacks.workers.dev";
 pub const CLOUD_ID: &str = "ara-cloud";
 pub const CONSENT_REQUIRED: &str = "consent_required";
+/// Model ids for a provider the user brought a key for: `hub:<provider id>`.
+pub const HUB_PREFIX: &str = "hub:";
 
 #[derive(Clone, Debug)]
 pub struct ModelInfo {
@@ -27,6 +29,7 @@ pub struct ModelInfo {
 }
 
 pub struct Engine {
+    dir: std::path::PathBuf,
     registry: ModelRegistry,
     store: ModelStore,
     cloud_url: String,
@@ -38,6 +41,7 @@ pub struct Engine {
 impl Engine {
     pub fn open(dir: &Path) -> AraResult<Self> {
         Ok(Self {
+            dir: dir.to_path_buf(),
             registry: ModelRegistry::from_json(CATALOG)?,
             store: ModelStore::open(dir.join("models"))?,
             cloud_url: std::env::var("ARA_CLOUD_URL").unwrap_or_else(|_| CLOUD_URL.to_string()),
@@ -50,6 +54,52 @@ impl Engine {
     /// True when ARA Cloud points at a server on this PC (http://127.0.0.1).
     pub fn cloud_is_local(&self) -> bool {
         ara_cloud::validate_loopback_url(&self.cloud_url).is_ok()
+    }
+
+    fn settings(&self) -> serde_json::Value {
+        std::fs::read_to_string(self.dir.join("settings.json"))
+            .ok()
+            .and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok())
+            .filter(serde_json::Value::is_object)
+            .unwrap_or_else(|| serde_json::json!({}))
+    }
+
+    /// Providers the user added and allowed, in the order they added them.
+    pub fn hub_providers(&self) -> Vec<crate::providers::Provider> {
+        crate::providers::load(&self.settings())
+            .into_iter()
+            .filter(|p| p.allowed)
+            .collect()
+    }
+
+    fn provider_key_path(&self, id: &str) -> std::path::PathBuf {
+        self.dir.join("providers").join(format!("{id}.key"))
+    }
+
+    /// Store the API key for a provider. It is sealed by the OS keystore and
+    /// never written into settings.json.
+    pub fn set_provider_key(&self, id: &str, key: &str) -> AraResult<()> {
+        if !self
+            .settings()
+            .get("providers")
+            .and_then(|v| v.as_array())
+            .map(|a| a.iter().any(|p| p["id"].as_str() == Some(id)))
+            .unwrap_or(false)
+        {
+            return Err(AraError::NotFound("no such provider".into()));
+        }
+        let dir = self.dir.join("providers");
+        std::fs::create_dir_all(&dir)?;
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o700))?;
+        }
+        crate::keystore::save_secret(&self.provider_key_path(id), key.trim())
+    }
+
+    pub fn has_provider_key(&self, id: &str) -> bool {
+        self.provider_key_path(id).exists()
     }
 
     pub fn set_strict_offline(&self, enabled: bool) {
@@ -68,6 +118,15 @@ impl Engine {
                 cloud: false,
             })
             .collect();
+        for p in self.hub_providers() {
+            v.push(ModelInfo {
+                id: format!("{HUB_PREFIX}{}", p.id),
+                name: format!("{} · {}", p.name, p.model),
+                size_gb: 0.0,
+                installed: self.has_provider_key(&p.id),
+                cloud: true,
+            });
+        }
         v.push(ModelInfo {
             id: CLOUD_ID.into(),
             name: crate::i18n::tr("d_cloud_model"),
@@ -139,6 +198,9 @@ impl Engine {
         if chat.is_empty() {
             return Err(AraError::InvalidInput("no messages".into()));
         }
+        if let Some(pid) = id.strip_prefix(HUB_PREFIX) {
+            return self.chat_hub(pid, &chat, on_text);
+        }
         if id == CLOUD_ID {
             return self.chat_cloud(&chat, on_text);
         }
@@ -194,6 +256,43 @@ impl Engine {
         }
         let persona = ara_tools::personas::find(persona_id)?;
         agent_local(&self.store.model_path(id), prompt, cancel, Some(&persona))
+    }
+
+    /// Send to a provider the user brought a key for. The provider's own
+    /// consent flag is the gate, strict offline blocks it before any socket,
+    /// and the key comes from the sealed file, never from settings.
+    fn chat_hub(
+        &self,
+        pid: &str,
+        chat: &[ChatMessage],
+        on_text: &mut dyn FnMut(&str),
+    ) -> AraResult<()> {
+        use ara_inference::LoadedModel;
+        if self.strict_offline.load(Ordering::SeqCst) {
+            return Err(AraError::Unsupported("strict offline".into()));
+        }
+        let p = self
+            .hub_providers()
+            .into_iter()
+            .find(|p| p.id == pid)
+            .ok_or_else(|| AraError::Unsupported(CONSENT_REQUIRED.into()))?;
+        let key = crate::keystore::load_secret(&self.provider_key_path(pid))?
+            .ok_or_else(|| AraError::NotFound("no API key for this provider".into()))?;
+        let mut m = ara_cloud::CloudModel::new(
+            &p.base_url,
+            &key,
+            &p.model,
+            32_768,
+            true,
+            ara_cloud::NetworkPolicy::Online,
+        )?;
+        m.generate_chat(
+            chat,
+            &GenerationParams::default(),
+            &CancellationToken::new(),
+            on_text,
+        )?;
+        Ok(())
     }
 
     fn chat_cloud(&self, chat: &[ChatMessage], on_text: &mut dyn FnMut(&str)) -> AraResult<()> {
@@ -528,5 +627,89 @@ mod tests {
             friendly_error_in("ar", &AraError::Unsupported(CONSENT_REQUIRED.into()))
                 .contains("موافقتك")
         );
+    }
+}
+
+#[cfg(test)]
+mod hub_tests {
+    use super::*;
+
+    fn temp(name: &str) -> std::path::PathBuf {
+        let d = std::env::temp_dir().join(format!("ara-engine-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        d
+    }
+
+    fn provider(dir: &std::path::Path, allowed: bool) {
+        let settings = serde_json::json!({
+            "providers": [{
+                "id": "p1",
+                "name": "DeepSeek",
+                "base_url": "https://api.deepseek.com/v1",
+                "model": "deepseek-chat",
+                "allowed": allowed,
+            }]
+        });
+        std::fs::write(dir.join("settings.json"), settings.to_string()).unwrap();
+    }
+
+    #[test]
+    fn a_provider_appears_as_a_model_only_once_it_is_allowed() {
+        let dir = temp("allowed");
+        let e = Engine::open(&dir).unwrap();
+        provider(&dir, false);
+        assert!(e.models().iter().all(|m| !m.id.starts_with(HUB_PREFIX)));
+        provider(&dir, true);
+        let m = e
+            .models()
+            .into_iter()
+            .find(|m| m.id == "hub:p1")
+            .expect("the allowed provider is offered");
+        assert_eq!(m.name, "DeepSeek · deepseek-chat");
+        assert!(!m.installed);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_provider_without_consent_is_refused_before_the_key_is_read() {
+        let dir = temp("consent");
+        let e = Engine::open(&dir).unwrap();
+        provider(&dir, false);
+        let err = e
+            .chat("hub:p1", &[("user".into(), "hi".into())], false, &mut |_| {})
+            .unwrap_err();
+        assert!(err.to_string().contains(CONSENT_REQUIRED), "{err}");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn strict_offline_blocks_a_provider_before_any_request() {
+        let dir = temp("strict");
+        let e = Engine::open(&dir).unwrap();
+        provider(&dir, true);
+        e.set_strict_offline(true);
+        let err = e
+            .chat("hub:p1", &[("user".into(), "hi".into())], true, &mut |_| {})
+            .unwrap_err();
+        assert!(err.to_string().contains("strict offline"), "{err}");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn an_allowed_provider_with_no_key_says_so() {
+        let dir = temp("nokey");
+        let e = Engine::open(&dir).unwrap();
+        provider(&dir, true);
+        let err = e
+            .chat("hub:p1", &[("user".into(), "hi".into())], false, &mut |_| {})
+            .unwrap_err();
+        assert!(err.to_string().contains("no API key"), "{err}");
+        e.set_provider_key("p1", "sk-test").unwrap();
+        assert!(e.has_provider_key("p1"));
+        let m = e.models().into_iter().find(|m| m.id == "hub:p1").unwrap();
+        assert!(m.installed);
+        assert!(e.set_provider_key("p9", "sk-test").is_err());
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }
