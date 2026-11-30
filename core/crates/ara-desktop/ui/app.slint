@@ -90,6 +90,9 @@ export global Tr {
     in property <string> sh-turn-off;
     in property <string> sh-confirm-yes;
     in property <string> sh-cancel;
+    in property <string> ev-title;
+    in property <string> ev-note;
+    in property <string> ev-on;
     in property <string> privacy-title;
     in property <string> privacy-note;
     in property <string> restore-confirm;
@@ -114,6 +117,7 @@ export struct MsgItem { text: string, mine: bool, failed: bool, mono: bool }
 export struct HubItem { id: string, label: string, allowed: bool }
 export struct StoreItem { id: string, label: string, owned: bool }
 export struct ShDevice { id: string, label: string, controllable: bool, on: bool, action: string }
+export struct EvRow { id: string, label: string, enabled: bool }
 
 component Btn inherits Rectangle {
     in property <string> label;
@@ -193,6 +197,15 @@ export component App inherits Window {
     callback sh-confirm-answer(bool);
     callback sh-refresh();
     callback sh-disconnect();
+    in property <[EvRow]> ev-rows;
+    in property <[string]> ev-kind-names;
+    in-out property <int> ev-kind-index: 0;
+    in property <string> ev-status;
+    in property <string> ev-confirm;
+    callback ev-create(int, string, string, string);
+    callback ev-confirm-answer(bool);
+    callback ev-toggle(string, bool);
+    callback ev-delete(string);
     in-out property <bool> show-wipe: false;
     callback strict-changed(bool);
     callback scan();
@@ -571,6 +584,44 @@ export component App inherits Window {
                     Btn { label: Tr.sh-disconnect; enabled: !busy; clicked => { sh-disconnect(); } }
                 }
                 if page == 2 : Text { text: sh-status; horizontal-alignment: Tr.align; wrap: word-wrap; color: C.text; }
+                if page == 2 : Text { text: Tr.ev-title; horizontal-alignment: Tr.align; font-size: 20px; color: C.primary; }
+                if page == 2 : Text { text: Tr.ev-note; horizontal-alignment: Tr.align; wrap: word-wrap; color: C.muted; }
+                if page == 2 : ComboBox { model: ev-kind-names; current-index <=> ev-kind-index; }
+                ev-goal := LineEdit { visible: page == 2; placeholder-text: Tr.goal-hint; horizontal-alignment: Tr.align; }
+                ev-steps := LineEdit { visible: page == 2; placeholder-text: Tr.max-steps; horizontal-alignment: Tr.align; }
+                ev-minutes := LineEdit { visible: page == 2; placeholder-text: Tr.max-minutes; horizontal-alignment: Tr.align; }
+                if page == 2 : HorizontalLayout {
+                    spacing: 12px;
+                    alignment: Tr.rtl ? end : start;
+                    Btn {
+                        label: Tr.create-task;
+                        enabled: !busy;
+                        clicked => { ev-create(ev-kind-index, ev-goal.text, ev-steps.text, ev-minutes.text); ev-goal.text = ""; }
+                    }
+                }
+                if page == 2 && ev-confirm != "" : Text {
+                    text: ev-confirm;
+                    horizontal-alignment: Tr.align;
+                    wrap: word-wrap;
+                    color: C.text;
+                }
+                if page == 2 && ev-confirm != "" : HorizontalLayout {
+                    spacing: 12px;
+                    alignment: Tr.rtl ? end : start;
+                    Btn { label: Tr.sh-cancel; width: 130px; clicked => { ev-confirm-answer(false); } }
+                    Btn { label: Tr.sh-confirm-yes; primary: true; width: 200px; clicked => { ev-confirm-answer(true); } }
+                }
+                if page == 2 : VerticalLayout {
+                    spacing: 6px;
+                    for r in ev-rows : HorizontalLayout {
+                        spacing: 10px;
+                        alignment: Tr.rtl ? end : start;
+                        Text { text: r.label; color: C.text; vertical-alignment: center; }
+                        CheckBox { text: Tr.ev-on; checked: r.enabled; toggled => { ev-toggle(r.id, self.checked); } }
+                        Btn { label: Tr.hub-remove; enabled: !busy; clicked => { ev-delete(r.id); } }
+                    }
+                }
+                if page == 2 : Text { text: ev-status; horizontal-alignment: Tr.align; wrap: word-wrap; color: C.text; }
                 if page == 2 : Text { text: Tr.backup-title; horizontal-alignment: Tr.align; font-size: 20px; color: C.primary; }
                 if page == 2 : Text { text: Tr.backup-note; horizontal-alignment: Tr.align; wrap: word-wrap; color: C.muted; }
                 archive := LineEdit { visible: page == 2; placeholder-text: Tr.backup-path; horizontal-alignment: Tr.align; }

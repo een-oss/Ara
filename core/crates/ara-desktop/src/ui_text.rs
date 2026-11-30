@@ -98,6 +98,9 @@ pub fn apply_language(app: &App, pref: &str, local_server: bool) {
     t.set_sh_turn_off(tr("d_sh_turn_off").into());
     t.set_sh_confirm_yes(tr("d_sh_confirm").into());
     t.set_sh_cancel(tr("cancel").into());
+    t.set_ev_title(tr("d_ev_title").into());
+    t.set_ev_note(tr("d_ev_note").into());
+    t.set_ev_on(tr("d_ev_enabled").into());
     t.set_privacy_title(tr("privacy_log_title").into());
     t.set_privacy_note(tr("d_privacy_note").into());
     t.set_restore_confirm(tr("d_restore_confirm").into());

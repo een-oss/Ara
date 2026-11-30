@@ -2850,6 +2850,321 @@ const SMH_TABLES: &[(&str, Table)] = &[
     ("zh", SMH_ZH),
 ];
 
+const EV_AR: Table = &[
+    ("d_ev_title", "الأحداث"),
+    ("d_ev_note", "عندما يحدث شيء على هذا الكمبيوتر، يبدأ آرا مهمة وصفتها. تُرصد الأحداث أثناء تشغيل آرا."),
+    ("d_ev_battery_low", "البطارية منخفضة"),
+    ("d_ev_power_connected", "توصيل الكهرباء"),
+    ("d_ev_power_disconnected", "فصل الكهرباء"),
+    ("d_ev_network_available", "توفر الشبكة"),
+    ("d_ev_network_lost", "انقطاع الشبكة"),
+    ("d_ev_confirm", "عندما يحدث «%1$s» سيبدأ آرا مهمة بهذا الهدف. أتتابع؟"),
+    ("d_ev_enabled", "مفعّل"),
+];
+
+const EV_BN: Table = &[
+    ("d_ev_title", "ইভেন্ট"),
+    ("d_ev_note", "এই পিসিতে কিছু ঘটলে ARA আপনার বর্ণিত কাজ শুরু করে। ARA চলাকালীন ইভেন্ট দেখা হয়।"),
+    ("d_ev_battery_low", "ব্যাটারি কম"),
+    ("d_ev_power_connected", "বিদ্যুৎ সংযুক্ত"),
+    ("d_ev_power_disconnected", "বিদ্যুৎ বিচ্ছিন্ন"),
+    ("d_ev_network_available", "নেটওয়ার্ক আছে"),
+    ("d_ev_network_lost", "নেটওয়ার্ক নেই"),
+    ("d_ev_confirm", "যখন %1$s ঘটবে, ARA এই লক্ষ্য নিয়ে কাজ শুরু করবে। চালিয়ে যাবেন?"),
+    ("d_ev_enabled", "চালু"),
+];
+
+const EV_DE: Table = &[
+    ("d_ev_title", "Ereignisse"),
+    ("d_ev_note", "Wenn auf diesem PC etwas passiert, startet ARA eine von dir beschriebene Aufgabe. Ereignisse werden erkannt, solange ARA läuft."),
+    ("d_ev_battery_low", "Akku schwach"),
+    ("d_ev_power_connected", "Netzstrom verbunden"),
+    ("d_ev_power_disconnected", "Netzstrom getrennt"),
+    ("d_ev_network_available", "Netzwerk verfügbar"),
+    ("d_ev_network_lost", "Netzwerk verloren"),
+    ("d_ev_confirm", "Wenn %1$s eintritt, startet ARA eine Aufgabe mit diesem Ziel. Fortfahren?"),
+    ("d_ev_enabled", "An"),
+];
+
+const EV_EL: Table = &[
+    ("d_ev_title", "Συμβάντα"),
+    ("d_ev_note", "Όταν κάτι συμβαίνει σε αυτόν τον υπολογιστή, το ARA ξεκινά μια εργασία που περιέγραψες. Τα συμβάντα φαίνονται όσο το ARA εκτελείται."),
+    ("d_ev_battery_low", "Χαμηλή μπαταρία"),
+    ("d_ev_power_connected", "Ρεύμα συνδέθηκε"),
+    ("d_ev_power_disconnected", "Ρεύμα αποσυνδέθηκε"),
+    ("d_ev_network_available", "Δίκτυο διαθέσιμο"),
+    ("d_ev_network_lost", "Δίκτυο χάθηκε"),
+    ("d_ev_confirm", "Όταν συμβεί «%1$s», το ARA θα ξεκινήσει εργασία με αυτόν τον στόχο. Συνέχεια;"),
+    ("d_ev_enabled", "Ενεργό"),
+];
+
+const EV_EN: Table = &[
+    ("d_ev_title", "Events"),
+    ("d_ev_note", "When something happens on this PC, ARA starts a task you described. Events are seen while ARA is running."),
+    ("d_ev_battery_low", "Battery low"),
+    ("d_ev_power_connected", "Power connected"),
+    ("d_ev_power_disconnected", "Power disconnected"),
+    ("d_ev_network_available", "Network available"),
+    ("d_ev_network_lost", "Network lost"),
+    ("d_ev_confirm", "When %1$s happens, ARA will start a task with this goal. Continue?"),
+    ("d_ev_enabled", "On"),
+];
+
+const EV_ES: Table = &[
+    ("d_ev_title", "Eventos"),
+    ("d_ev_note", "Cuando algo ocurre en este PC, ARA inicia una tarea que describiste. Los eventos se ven mientras ARA está abierto."),
+    ("d_ev_battery_low", "Batería baja"),
+    ("d_ev_power_connected", "Corriente conectada"),
+    ("d_ev_power_disconnected", "Corriente desconectada"),
+    ("d_ev_network_available", "Red disponible"),
+    ("d_ev_network_lost", "Red perdida"),
+    ("d_ev_confirm", "Cuando ocurra %1$s, ARA iniciará una tarea con este objetivo. ¿Continuar?"),
+    ("d_ev_enabled", "Activo"),
+];
+
+const EV_FA: Table = &[
+    ("d_ev_title", "رویدادها"),
+    ("d_ev_note", "وقتی چیزی روی این رایانه رخ دهد، آرا وظیفه‌ای را که توصیف کرده‌اید آغاز می‌کند. رویدادها تا وقتی آرا باز است دیده می‌شوند."),
+    ("d_ev_battery_low", "باتری کم"),
+    ("d_ev_power_connected", "برق وصل شد"),
+    ("d_ev_power_disconnected", "برق قطع شد"),
+    ("d_ev_network_available", "شبکه در دسترس"),
+    ("d_ev_network_lost", "شبکه قطع شد"),
+    ("d_ev_confirm", "وقتی «%1$s» رخ دهد، آرا وظیفه‌ای با این هدف آغاز می‌کند. ادامه می‌دهید؟"),
+    ("d_ev_enabled", "فعال"),
+];
+
+const EV_FR: Table = &[
+    ("d_ev_title", "Événements"),
+    ("d_ev_note", "Quand quelque chose se produit sur ce PC, ARA lance une tâche que vous avez décrite. Les événements sont vus pendant qu'ARA fonctionne."),
+    ("d_ev_battery_low", "Batterie faible"),
+    ("d_ev_power_connected", "Secteur branché"),
+    ("d_ev_power_disconnected", "Secteur débranché"),
+    ("d_ev_network_available", "Réseau disponible"),
+    ("d_ev_network_lost", "Réseau perdu"),
+    ("d_ev_confirm", "Quand %1$s survient, ARA lance une tâche avec cet objectif. Continuer ?"),
+    ("d_ev_enabled", "Actif"),
+];
+
+const EV_HI: Table = &[
+    ("d_ev_title", "इवेंट"),
+    ("d_ev_note", "जब इस पीसी पर कुछ होता है, ARA आपका बताया काम शुरू करता है। इवेंट ARA चलने के दौरान देखे जाते हैं।"),
+    ("d_ev_battery_low", "बैटरी कम"),
+    ("d_ev_power_connected", "बिजली जुड़ी"),
+    ("d_ev_power_disconnected", "बिजली हटी"),
+    ("d_ev_network_available", "नेटवर्क उपलब्ध"),
+    ("d_ev_network_lost", "नेटवर्क गया"),
+    ("d_ev_confirm", "जब %1$s हो, ARA इस लक्ष्य के साथ काम शुरू करेगा। जारी रखें?"),
+    ("d_ev_enabled", "चालू"),
+];
+
+const EV_ID: Table = &[
+    ("d_ev_title", "Peristiwa"),
+    ("d_ev_note", "Saat sesuatu terjadi di PC ini, ARA memulai tugas yang Anda jelaskan. Peristiwa terlihat selama ARA berjalan."),
+    ("d_ev_battery_low", "Baterai lemah"),
+    ("d_ev_power_connected", "Daya tersambung"),
+    ("d_ev_power_disconnected", "Daya terputus"),
+    ("d_ev_network_available", "Jaringan tersedia"),
+    ("d_ev_network_lost", "Jaringan hilang"),
+    ("d_ev_confirm", "Saat %1$s terjadi, ARA akan memulai tugas dengan tujuan ini. Lanjutkan?"),
+    ("d_ev_enabled", "Aktif"),
+];
+
+const EV_IT: Table = &[
+    ("d_ev_title", "Eventi"),
+    ("d_ev_note", "Quando qualcosa accade su questo PC, ARA avvia un'attività che hai descritto. Gli eventi sono visti mentre ARA è in esecuzione."),
+    ("d_ev_battery_low", "Batteria scarica"),
+    ("d_ev_power_connected", "Alimentazione collegata"),
+    ("d_ev_power_disconnected", "Alimentazione scollegata"),
+    ("d_ev_network_available", "Rete disponibile"),
+    ("d_ev_network_lost", "Rete persa"),
+    ("d_ev_confirm", "Quando accade %1$s, ARA avvia un'attività con questo obiettivo. Continuare?"),
+    ("d_ev_enabled", "Attivo"),
+];
+
+const EV_JA: Table = &[
+    ("d_ev_title", "イベント"),
+    ("d_ev_note", "この PC で何かが起きると、ARA はあなたが書いたタスクを開始します。イベントは ARA の実行中のみ監視されます。"),
+    ("d_ev_battery_low", "バッテリー低下"),
+    ("d_ev_power_connected", "電源接続"),
+    ("d_ev_power_disconnected", "電源切断"),
+    ("d_ev_network_available", "ネットワーク利用可"),
+    ("d_ev_network_lost", "ネットワーク切断"),
+    ("d_ev_confirm", "%1$s が起きたら、ARA はこの目標でタスクを開始します。続行しますか？"),
+    ("d_ev_enabled", "オン"),
+];
+
+const EV_KO: Table = &[
+    ("d_ev_title", "이벤트"),
+    ("d_ev_note", "이 PC에서 무언가 일어나면 ARA가 당신이 적은 작업을 시작합니다. 이벤트는 ARA가 실행 중일 때만 감지됩니다."),
+    ("d_ev_battery_low", "배터리 부족"),
+    ("d_ev_power_connected", "전원 연결됨"),
+    ("d_ev_power_disconnected", "전원 분리됨"),
+    ("d_ev_network_available", "네트워크 사용 가능"),
+    ("d_ev_network_lost", "네트워크 끊김"),
+    ("d_ev_confirm", "%1$s이(가) 발생하면 ARA가 이 목표로 작업을 시작합니다. 계속할까요?"),
+    ("d_ev_enabled", "켜짐"),
+];
+
+const EV_MS: Table = &[
+    ("d_ev_title", "Peristiwa"),
+    ("d_ev_note", "Apabila sesuatu berlaku pada PC ini, ARA memulakan tugasan yang anda terangkan. Peristiwa dilihat semasa ARA berjalan."),
+    ("d_ev_battery_low", "Bateri lemah"),
+    ("d_ev_power_connected", "Kuasa disambung"),
+    ("d_ev_power_disconnected", "Kuasa terputus"),
+    ("d_ev_network_available", "Rangkaian tersedia"),
+    ("d_ev_network_lost", "Rangkaian hilang"),
+    ("d_ev_confirm", "Apabila %1$s berlaku, ARA akan memulakan tugasan dengan matlamat ini. Teruskan?"),
+    ("d_ev_enabled", "Aktif"),
+];
+
+const EV_NL: Table = &[
+    ("d_ev_title", "Gebeurtenissen"),
+    ("d_ev_note", "Als er iets gebeurt op deze pc, start ARA een taak die jij beschreef. Gebeurtenissen worden gezien zolang ARA draait."),
+    ("d_ev_battery_low", "Batterij bijna leeg"),
+    ("d_ev_power_connected", "Stroom aangesloten"),
+    ("d_ev_power_disconnected", "Stroom losgekoppeld"),
+    ("d_ev_network_available", "Netwerk beschikbaar"),
+    ("d_ev_network_lost", "Netwerk weg"),
+    ("d_ev_confirm", "Als %1$s gebeurt, start ARA een taak met dit doel. Doorgaan?"),
+    ("d_ev_enabled", "Aan"),
+];
+
+const EV_PL: Table = &[
+    ("d_ev_title", "Zdarzenia"),
+    ("d_ev_note", "Gdy na tym PC coś się stanie, ARA uruchamia opisane przez Ciebie zadanie. Zdarzenia są widoczne, gdy ARA działa."),
+    ("d_ev_battery_low", "Niski poziom baterii"),
+    ("d_ev_power_connected", "Zasilanie podłączone"),
+    ("d_ev_power_disconnected", "Zasilanie odłączone"),
+    ("d_ev_network_available", "Sieć dostępna"),
+    ("d_ev_network_lost", "Sieć utracona"),
+    ("d_ev_confirm", "Gdy wystąpi %1$s, ARA uruchomi zadanie z tym celem. Kontynuować?"),
+    ("d_ev_enabled", "Wł."),
+];
+
+const EV_PT: Table = &[
+    ("d_ev_title", "Eventos"),
+    ("d_ev_note", "Quando algo acontece neste PC, a ARA inicia uma tarefa que descreveu. Os eventos são vistos enquanto a ARA está a correr."),
+    ("d_ev_battery_low", "Bateria fraca"),
+    ("d_ev_power_connected", "Corrente ligada"),
+    ("d_ev_power_disconnected", "Corrente desligada"),
+    ("d_ev_network_available", "Rede disponível"),
+    ("d_ev_network_lost", "Rede perdida"),
+    ("d_ev_confirm", "Quando %1$s acontecer, a ARA inicia uma tarefa com este objetivo. Continuar?"),
+    ("d_ev_enabled", "Ativo"),
+];
+
+const EV_RU: Table = &[
+    ("d_ev_title", "События"),
+    ("d_ev_note", "Когда на этом ПК что-то происходит, ARA запускает задачу, которую вы описали. События видны, пока ARA запущена."),
+    ("d_ev_battery_low", "Низкий заряд"),
+    ("d_ev_power_connected", "Питание подключено"),
+    ("d_ev_power_disconnected", "Питание отключено"),
+    ("d_ev_network_available", "Сеть доступна"),
+    ("d_ev_network_lost", "Сеть потеряна"),
+    ("d_ev_confirm", "Когда произойдёт «%1$s», ARA запустит задачу с этой целью. Продолжить?"),
+    ("d_ev_enabled", "Вкл."),
+];
+
+const EV_SW: Table = &[
+    ("d_ev_title", "Matukio"),
+    ("d_ev_note", "Kitu kinapotokea kwenye PC hii, ARA huanza kazi uliyoeleza. Matukio huonekana ARA ikiwa imefunguliwa."),
+    ("d_ev_battery_low", "Betri chini"),
+    ("d_ev_power_connected", "Umeme umeunganishwa"),
+    ("d_ev_power_disconnected", "Umeme umekatika"),
+    ("d_ev_network_available", "Mtandao unapatikana"),
+    ("d_ev_network_lost", "Mtandao umepotea"),
+    ("d_ev_confirm", "%1$s inapotokea, ARA itaanza kazi kwa lengo hili. Endelea?"),
+    ("d_ev_enabled", "Imewaka"),
+];
+
+const EV_TR: Table = &[
+    ("d_ev_title", "Olaylar"),
+    ("d_ev_note", "Bu bilgisayarda bir şey olduğunda ARA tarif ettiğin görevi başlatır. Olaylar ARA açıkken izlenir."),
+    ("d_ev_battery_low", "Pil düşük"),
+    ("d_ev_power_connected", "Güç bağlandı"),
+    ("d_ev_power_disconnected", "Güç kesildi"),
+    ("d_ev_network_available", "Ağ kullanılabilir"),
+    ("d_ev_network_lost", "Ağ kayboldu"),
+    ("d_ev_confirm", "%1$s olduğunda ARA bu hedefle bir görev başlatacak. Devam?"),
+    ("d_ev_enabled", "Açık"),
+];
+
+const EV_UK: Table = &[
+    ("d_ev_title", "Події"),
+    ("d_ev_note", "Коли на цьому ПК щось відбувається, ARA запускає описане вами завдання. Події видно, поки ARA працює."),
+    ("d_ev_battery_low", "Низький заряд"),
+    ("d_ev_power_connected", "Живлення підключено"),
+    ("d_ev_power_disconnected", "Живлення відключено"),
+    ("d_ev_network_available", "Мережа доступна"),
+    ("d_ev_network_lost", "Мережа втрачена"),
+    ("d_ev_confirm", "Коли станеться «%1$s», ARA запустить завдання з цією метою. Продовжити?"),
+    ("d_ev_enabled", "Увімк."),
+];
+
+const EV_UR: Table = &[
+    ("d_ev_title", "واقعات"),
+    ("d_ev_note", "جب اس کمپیوٹر پر کچھ ہوتا ہے تو آرا آپ کا بیان کردہ کام شروع کرتا ہے۔ واقعات آرا کے چلنے کے دوران دیکھے جاتے ہیں۔"),
+    ("d_ev_battery_low", "بیٹری کم"),
+    ("d_ev_power_connected", "بجلی منسلک"),
+    ("d_ev_power_disconnected", "بجلی منقطع"),
+    ("d_ev_network_available", "نیٹ ورک دستیاب"),
+    ("d_ev_network_lost", "نیٹ ورک ختم"),
+    ("d_ev_confirm", "جب %1$s ہو تو آرا اس مقصد کے ساتھ کام شروع کرے گا۔ جاری رکھیں؟"),
+    ("d_ev_enabled", "فعال"),
+];
+
+const EV_VI: Table = &[
+    ("d_ev_title", "Sự kiện"),
+    ("d_ev_note", "Khi có điều gì đó xảy ra trên PC này, ARA bắt đầu một tác vụ bạn đã mô tả. Sự kiện được theo dõi khi ARA đang chạy."),
+    ("d_ev_battery_low", "Pin yếu"),
+    ("d_ev_power_connected", "Đã cắm điện"),
+    ("d_ev_power_disconnected", "Đã rút điện"),
+    ("d_ev_network_available", "Có mạng"),
+    ("d_ev_network_lost", "Mất mạng"),
+    ("d_ev_confirm", "Khi %1$s xảy ra, ARA sẽ bắt đầu một tác vụ với mục tiêu này. Tiếp tục?"),
+    ("d_ev_enabled", "Bật"),
+];
+
+const EV_ZH: Table = &[
+    ("d_ev_title", "事件"),
+    ("d_ev_note", "当这台电脑上发生某事时，ARA 会启动你描述的任务。事件仅在 ARA 运行时被监测。"),
+    ("d_ev_battery_low", "电量低"),
+    ("d_ev_power_connected", "已接电源"),
+    ("d_ev_power_disconnected", "已断电源"),
+    ("d_ev_network_available", "网络可用"),
+    ("d_ev_network_lost", "网络断开"),
+    ("d_ev_confirm", "当“%1$s”发生时，ARA 将以该目标启动任务。继续吗？"),
+    ("d_ev_enabled", "开启"),
+];
+
+const EV_TABLES: &[(&str, Table)] = &[
+    ("ar", EV_AR),
+    ("bn", EV_BN),
+    ("de", EV_DE),
+    ("el", EV_EL),
+    ("en", EV_EN),
+    ("es", EV_ES),
+    ("fa", EV_FA),
+    ("fr", EV_FR),
+    ("hi", EV_HI),
+    ("id", EV_ID),
+    ("it", EV_IT),
+    ("ja", EV_JA),
+    ("ko", EV_KO),
+    ("ms", EV_MS),
+    ("nl", EV_NL),
+    ("pl", EV_PL),
+    ("pt", EV_PT),
+    ("ru", EV_RU),
+    ("sw", EV_SW),
+    ("tr", EV_TR),
+    ("uk", EV_UK),
+    ("ur", EV_UR),
+    ("vi", EV_VI),
+    ("zh", EV_ZH),
+];
+
 const STORE_TABLES: &[(&str, Table)] = &[
     ("bn", STORE_BN),
     ("el", STORE_EL),
@@ -2917,10 +3232,20 @@ pub fn get(lang: &str, key: &str) -> Option<&'static str> {
         .or_else(|| look(STORE_TABLES))
         .or_else(|| look(ACC_TABLES))
         .or_else(|| look(SMH_TABLES))
+        .or_else(|| look(EV_TABLES))
 }
 
 /// Every key this module is expected to cover.
 pub const KEYS: &[&str] = &[
+    "d_ev_title",
+    "d_ev_note",
+    "d_ev_battery_low",
+    "d_ev_power_connected",
+    "d_ev_power_disconnected",
+    "d_ev_network_available",
+    "d_ev_network_lost",
+    "d_ev_confirm",
+    "d_ev_enabled",
     "d_sh_lock",
     "d_sh_unlock",
     "d_sh_title",

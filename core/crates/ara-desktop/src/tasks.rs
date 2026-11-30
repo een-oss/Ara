@@ -76,6 +76,17 @@ impl Tasks {
         }
         Ok(())
     }
+    /// Create a task now and return its id. Event rules need the id: the rule
+    /// records which task it started.
+    pub fn create_now(&self, goal: &str, persona: &str, steps: u32, minutes: u32) -> AraResult<String> {
+        let _lock = self
+            .lock
+            .lock()
+            .map_err(|_| AraError::Internal("task lock".into()))?;
+        let budget = Budget::new(steps, minutes as u64 * 60_000)?;
+        let m = self.missions.create(goal, persona, budget, now())?;
+        Ok(m.id)
+    }
     pub fn list(&self) -> AraResult<Vec<Mission>> {
         self.missions.list()
     }

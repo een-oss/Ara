@@ -12,6 +12,7 @@ mod accounts;
 mod backup;
 mod consent;
 mod engine;
+mod events;
 mod history;
 mod i18n;
 mod i18n_desktop;
@@ -67,6 +68,10 @@ struct State {
     sh_devices: Vec<ara_smarthome::EntityState>,
     /// One device change waiting for the user's confirmation.
     sh_pending: Option<(String, bool)>,
+    /// Event rules ("when this happens, run that task").
+    events: ara_events::EventStore,
+    /// A rule waiting for the user's confirmation: kind, goal, steps, minutes.
+    ev_pending: Option<(String, String, u32, u32)>,
     busy: bool,
     /// Chat indices currently shown in the sidebar.
     visible: Vec<usize>,
@@ -265,6 +270,7 @@ fn refresh(app: &App, model_index: Option<usize>) {
     refresh_hub(app);
     refresh_accounts(app);
     refresh_smarthome(app, false);
+    refresh_events(app);
     refresh_store(app);
 }
 
@@ -427,6 +433,69 @@ fn refresh_smarthome(app: &App, reload: bool) {
             .collect()
     });
     app.set_sh_devices(ModelRc::new(VecModel::from(rows)));
+}
+
+/// The event rules list: one row per rule with its trigger, goal and state.
+fn refresh_events(app: &App) {
+    let rows = with(|st| st.events.list().unwrap_or_default());
+    let items: Vec<EvRow> = rows
+        .iter()
+        .map(|r| EvRow {
+            id: r.id.as_str().into(),
+            label: format!("{} · {}", i18n::tr(&format!("d_ev_{}", events::kind_id(r.kind))), r.goal)
+                .as_str()
+                .into(),
+            enabled: r.enabled,
+        })
+        .collect();
+    app.set_ev_rows(ModelRc::new(VecModel::from(items)));
+    let names: Vec<SharedString> = events::KINDS
+        .iter()
+        .map(|k| SharedString::from(i18n::tr(&format!("d_ev_{k}"))))
+        .collect();
+    app.set_ev_kind_names(ModelRc::new(VecModel::from(names)));
+}
+
+/// One event happened: every rule that matches and is past its cooldown
+/// becomes a real task, and the rule records which task it started.
+fn fire_event_rules(kind: ara_events::EventKind) {
+    let now = tasks::now();
+    let due = with(|st| st.events.due_requests(kind, now));
+    let Ok(reqs) = due else { return };
+    for req in reqs {
+        let minutes = (req.max_duration_ms / 60_000).max(1) as u32;
+        let created = with(|st| {
+            st.tasks
+                .create_now(&req.goal, &req.persona, req.max_steps, minutes)
+        });
+        if let Ok(id) = created {
+            let _ = with(|st| st.events.fire(&req.rule_id, now, &id));
+            audit("event_rule_fired");
+        }
+    }
+}
+
+/// Watch this machine while the app is open. One thread, one sample every
+/// 30 s: the rules themselves carry a 15-minute cooldown, so a few seconds of
+/// latency cannot change what fires.
+fn start_event_watcher() {
+    std::thread::spawn(|| {
+        let mut monitor = events::Monitor::new();
+        loop {
+            let fired = monitor.observe(events::sample_now());
+            if !fired.is_empty() {
+                let _ = slint::invoke_from_event_loop(move || {
+                    for kind in fired {
+                        fire_event_rules(kind);
+                    }
+                    if let Some(app) = APP.get().and_then(|w| w.upgrade()) {
+                        refresh(&app, None);
+                    }
+                });
+            }
+            std::thread::sleep(std::time::Duration::from_secs(30));
+        }
+    });
 }
 
 fn refresh_tasks(app: &App) {
@@ -658,6 +727,9 @@ fn run() -> AraResult<()> {
             smarthome: None,
             sh_devices: Vec::new(),
             sh_pending: None,
+            events: ara_events::EventStore::open(data_dir().join("event_rules"))
+                .expect("event rule store"),
+            ev_pending: None,
             busy: false,
             visible: Vec::new(),
             status: String::new(),
@@ -680,6 +752,7 @@ fn run() -> AraResult<()> {
         with(|st| st.engine.cloud_is_local()),
     );
     refresh(&app, Some(first));
+    start_event_watcher();
     app.set_strict_offline(read_settings()["strict_offline"].as_bool().unwrap_or(false));
     app.set_privacy_log(privacy_text().into());
     refresh_tasks(&app);
@@ -1403,6 +1476,65 @@ fn run() -> AraResult<()> {
         refresh_smarthome(&app, false);
     });
 
+    let w_ev = app.as_weak();
+    app.on_ev_create(move |kind_index, goal, steps, minutes| {
+        let Some(app) = w_ev.upgrade() else { return };
+        let kind = events::KINDS
+            .get(kind_index.max(0) as usize)
+            .copied()
+            .unwrap_or("battery_low");
+        // A rule that fires starts a task on its own, so ask first and name
+        // both the trigger and what will run.
+        if let Err(e) = events::check_goal(&goal) {
+            app.set_ev_status(account_error(&e).into());
+            return;
+        }
+        let steps = steps.trim().parse::<u32>().unwrap_or(10).clamp(1, 50);
+        let minutes = minutes.trim().parse::<u32>().unwrap_or(30).clamp(1, 240);
+        let text = i18n::tr("d_ev_confirm")
+            .replace("%1$s", &i18n::tr(&format!("d_ev_{kind}")));
+        app.set_ev_confirm(text.as_str().into());
+        with(|st| st.ev_pending = Some((kind.to_string(), goal.to_string(), steps, minutes)));
+    });
+
+    let w_ev_ans = app.as_weak();
+    app.on_ev_confirm_answer(move |go| {
+        let Some(app) = w_ev_ans.upgrade() else { return };
+        app.set_ev_confirm("".into());
+        let pending = with(|st| st.ev_pending.take());
+        let Some((kind, goal, steps, minutes)) = pending else { return };
+        if !go {
+            app.set_ev_status(i18n::tr("d_sh_cancelled").into());
+            return;
+        }
+        let result = with(|st| {
+            events::create_rule(&st.events, &kind, &goal, "general", steps, minutes, tasks::now())
+        });
+        match result {
+            Ok(_) => {
+                audit("event_rule_created");
+                app.set_ev_status(i18n::tr("d_hub_saved").into());
+            }
+            Err(e) => app.set_ev_status(account_error(&e).into()),
+        }
+        refresh_events(&app);
+    });
+
+    let w_ev_toggle = app.as_weak();
+    app.on_ev_toggle(move |id, enabled| {
+        let Some(app) = w_ev_toggle.upgrade() else { return };
+        let _ = with(|st| st.events.set_enabled(&id, enabled));
+        refresh_events(&app);
+    });
+
+    let w_ev_del = app.as_weak();
+    app.on_ev_delete(move |id| {
+        let Some(app) = w_ev_del.upgrade() else { return };
+        let _ = with(|st| st.events.delete(&id));
+        audit("event_rule_deleted");
+        refresh_events(&app);
+    });
+
     app.on_wipe(move || {
         let Some(app) = w_wipe.upgrade() else { return };
         if with(|st| st.busy) {
@@ -1425,7 +1557,7 @@ fn run() -> AraResult<()> {
                     std::fs::remove_file(path)?;
                 }
             }
-            for name in ["missions", "scheduler", "accounts"] {
+            for name in ["missions", "scheduler", "accounts", "event_rules"] {
                 let path = data_dir().join(name);
                 if path.exists() {
                     std::fs::remove_dir_all(path)?;
@@ -1445,6 +1577,9 @@ fn run() -> AraResult<()> {
                 st.smarthome = None;
                 st.sh_devices.clear();
                 st.sh_pending = None;
+                st.ev_pending = None;
+                st.events = ara_events::EventStore::open(data_dir().join("event_rules"))
+                    .expect("fresh event store");
                 st.engine.set_strict_offline(true);
             });
             write_setting("strict_offline", json!(true))?;

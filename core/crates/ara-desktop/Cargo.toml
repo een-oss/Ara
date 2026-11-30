@@ -25,6 +25,7 @@ ara-scheduler = { path = "../ara-scheduler" }
 ara-tools = { path = "../ara-tools" }
 ara-coordinator = { path = "../ara-coordinator" }
 ara-sentinel = { path = "../ara-sentinel" }
+ara-events = { path = "../ara-events" }
 ara-smarthome = { path = "../ara-smarthome" }
 ara-crypto = { path = "../ara-crypto" }
 ara-accounts = { path = "../ara-accounts" }
@@ -39,7 +40,7 @@ slint = { version = "1", default-features = false, features = ["std", "compat-1-
 slint-build = "1"
 
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_Security_Cryptography", "Win32_Globalization", "Win32_System_Diagnostics_Debug"] }
+windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_Security_Cryptography", "Win32_Globalization", "Win32_System_Diagnostics_Debug", "Win32_System_Power"] }
 
 [dev-dependencies]
 tempfile = "3"
