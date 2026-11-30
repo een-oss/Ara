@@ -31,6 +31,7 @@ ara-sentinel = { path = "../ara-sentinel" }
 ara-events = { path = "../ara-events" }
 ara-smarthome = { path = "../ara-smarthome" }
 ara-voice = { path = "../ara-voice" }
+ara-clipboard = { path = "../ara-clipboard" }
 ara-crypto = { path = "../ara-crypto" }
 ara-accounts = { path = "../ara-accounts" }
 ara-licenses = { path = "../ara-licenses" }

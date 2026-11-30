@@ -25,6 +25,7 @@ pub fn apply_language(app: &App, pref: &str, local_server: bool) {
     t.set_msg_edit(tr("d_msg_edit").into());
     t.set_msg_regenerate(tr("d_msg_regenerate").into());
     t.set_msg_delete(tr("delete").into());
+    t.set_msg_copy(tr("copy").into());
     t.set_term_title(tr("d_term_title").into());
     t.set_term_note(tr("d_term_note").into());
     t.set_term_run(tr("d_term_run").into());

@@ -207,6 +207,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "ara-clipboard"
+version = "0.1.0"
+dependencies = [
+ "windows-sys 0.59.0",
+]
+
+[[package]]
 name = "ara-cloud"
 version = "0.1.0"
 dependencies = [
@@ -253,6 +260,7 @@ name = "ara-desktop"
 version = "0.1.0"
 dependencies = [
  "ara-accounts",
+ "ara-clipboard",
  "ara-cloud",
  "ara-coordinator",
  "ara-core-api",

@@ -5,7 +5,7 @@
 //! given the messages and which button was pressed, say what should happen. The
 //! window only carries it out, so the rules can be tested without a screen.
 //!
-//! Two of the phone's entries are not here. Share is the Android share sheet,
+//! One of the phone's entries is not here: Share is the Android share sheet,
 //! which has no desktop equivalent worth faking. Speak is already the composer's
 //! Read aloud button, which reads the newest reply.
 
@@ -19,6 +19,8 @@ pub struct Line {
 /// Which button was pressed.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Kind {
+    /// Put the message's text on the system clipboard.
+    Copy,
     /// Put a message of the user's back in the input, dropping it and what came
     /// after it, so they can change the wording before sending again.
     EditAndResend,
@@ -40,6 +42,8 @@ pub enum Plan {
     Resend { text: String, cut_from: usize },
     /// Remove this one message.
     Delete { index: usize },
+    /// Put this message's text on the clipboard.
+    Copy { text: String },
 }
 
 /// Decide what a message button does.
@@ -48,6 +52,9 @@ pub fn plan(lines: &[Line], index: usize, kind: Kind) -> Plan {
         return Plan::Nothing;
     }
     match kind {
+        Kind::Copy => Plan::Copy {
+            text: lines[index].text.clone(),
+        },
         Kind::EditAndResend => {
             if !lines[index].mine {
                 // Editing an answer makes no sense: only the user's own words
@@ -92,6 +99,14 @@ mod tests {
     }
 
     #[test]
+    fn copying_takes_that_messages_text() {
+        assert_eq!(
+            plan(&chat(), 1, Kind::Copy),
+            Plan::Copy { text: "first answer".into() }
+        );
+    }
+
+    #[test]
     fn editing_a_question_puts_it_back_in_the_input() {
         assert_eq!(
             plan(&chat(), 2, Kind::EditAndResend),
@@ -130,7 +145,7 @@ mod tests {
 
     #[test]
     fn an_index_past_the_end_does_nothing() {
-        for kind in [Kind::EditAndResend, Kind::Delete, Kind::Regenerate] {
+        for kind in [Kind::Copy, Kind::EditAndResend, Kind::Delete, Kind::Regenerate] {
             assert_eq!(plan(&chat(), 9, kind), Plan::Nothing);
         }
     }

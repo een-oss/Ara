@@ -3158,6 +3158,7 @@ const VOICE_AR: Table = &[
     ("d_voice_capped", "توقّف التسجيل عند خمس دقائق."),
     ("d_msg_edit", "تعديل وإعادة إرسال"),
     ("d_msg_regenerate", "إعادة التوليد"),
+    ("d_msg_copied", "تم النسخ."),
 ];
 
 const VOICE_BN: Table = &[
@@ -3180,6 +3181,7 @@ const VOICE_BN: Table = &[
     ("d_voice_capped", "রেকর্ডিং পাঁচ মিনিটে থেমে গেছে।"),
     ("d_msg_edit", "সম্পাদনা করে আবার পাঠান"),
     ("d_msg_regenerate", "আবার তৈরি করুন"),
+    ("d_msg_copied", "কপি হয়েছে।"),
 ];
 
 const VOICE_DE: Table = &[
@@ -3202,6 +3204,7 @@ const VOICE_DE: Table = &[
     ("d_voice_capped", "Die Aufnahme endete nach fünf Minuten."),
     ("d_msg_edit", "Bearbeiten und erneut senden"),
     ("d_msg_regenerate", "Neu erzeugen"),
+    ("d_msg_copied", "Kopiert."),
 ];
 
 const VOICE_EL: Table = &[
@@ -3224,6 +3227,7 @@ const VOICE_EL: Table = &[
     ("d_voice_capped", "Η εγγραφή σταμάτησε στα πέντε λεπτά."),
     ("d_msg_edit", "Επεξεργασία και νέα αποστολή"),
     ("d_msg_regenerate", "Νέα παραγωγή"),
+    ("d_msg_copied", "Αντιγράφηκε."),
 ];
 
 const VOICE_EN: Table = &[
@@ -3246,6 +3250,7 @@ const VOICE_EN: Table = &[
     ("d_voice_capped", "Recording stopped at five minutes."),
     ("d_msg_edit", "Edit and resend"),
     ("d_msg_regenerate", "Regenerate"),
+    ("d_msg_copied", "Copied."),
 ];
 
 const VOICE_ES: Table = &[
@@ -3268,6 +3273,7 @@ const VOICE_ES: Table = &[
     ("d_voice_capped", "La grabación se detuvo a los cinco minutos."),
     ("d_msg_edit", "Editar y reenviar"),
     ("d_msg_regenerate", "Regenerar"),
+    ("d_msg_copied", "Copiado."),
 ];
 
 const VOICE_FA: Table = &[
@@ -3290,6 +3296,7 @@ const VOICE_FA: Table = &[
     ("d_voice_capped", "ضبط در پنج دقیقه متوقف شد."),
     ("d_msg_edit", "ویرایش و ارسال دوباره"),
     ("d_msg_regenerate", "تولید دوباره"),
+    ("d_msg_copied", "کپی شد."),
 ];
 
 const VOICE_FR: Table = &[
@@ -3312,6 +3319,7 @@ const VOICE_FR: Table = &[
     ("d_voice_capped", "L'enregistrement s'est arrêté à cinq minutes."),
     ("d_msg_edit", "Modifier et renvoyer"),
     ("d_msg_regenerate", "Régénérer"),
+    ("d_msg_copied", "Copié."),
 ];
 
 const VOICE_HI: Table = &[
@@ -3334,6 +3342,7 @@ const VOICE_HI: Table = &[
     ("d_voice_capped", "रिकॉर्डिंग पाँच मिनट पर रुक गई।"),
     ("d_msg_edit", "संपादित करें और फिर भेजें"),
     ("d_msg_regenerate", "फिर से बनाएँ"),
+    ("d_msg_copied", "कॉपी हो गया।"),
 ];
 
 const VOICE_ID: Table = &[
@@ -3356,6 +3365,7 @@ const VOICE_ID: Table = &[
     ("d_voice_capped", "Rekaman berhenti di menit kelima."),
     ("d_msg_edit", "Edit lalu kirim ulang"),
     ("d_msg_regenerate", "Buat ulang"),
+    ("d_msg_copied", "Disalin."),
 ];
 
 const VOICE_IT: Table = &[
@@ -3378,6 +3388,7 @@ const VOICE_IT: Table = &[
     ("d_voice_capped", "La registrazione si è fermata a cinque minuti."),
     ("d_msg_edit", "Modifica e invia di nuovo"),
     ("d_msg_regenerate", "Rigenera"),
+    ("d_msg_copied", "Copiato."),
 ];
 
 const VOICE_JA: Table = &[
@@ -3400,6 +3411,7 @@ const VOICE_JA: Table = &[
     ("d_voice_capped", "録音は5分で停止しました。"),
     ("d_msg_edit", "編集して再送信"),
     ("d_msg_regenerate", "再生成"),
+    ("d_msg_copied", "コピーしました。"),
 ];
 
 const VOICE_KO: Table = &[
@@ -3422,6 +3434,7 @@ const VOICE_KO: Table = &[
     ("d_voice_capped", "녹음이 5분에서 멈췄습니다."),
     ("d_msg_edit", "편집 후 다시 보내기"),
     ("d_msg_regenerate", "다시 생성"),
+    ("d_msg_copied", "복사했습니다."),
 ];
 
 const VOICE_MS: Table = &[
@@ -3444,6 +3457,7 @@ const VOICE_MS: Table = &[
     ("d_voice_capped", "Rakaman berhenti pada lima minit."),
     ("d_msg_edit", "Sunting dan hantar semula"),
     ("d_msg_regenerate", "Jana semula"),
+    ("d_msg_copied", "Disalin."),
 ];
 
 const VOICE_NL: Table = &[
@@ -3466,6 +3480,7 @@ const VOICE_NL: Table = &[
     ("d_voice_capped", "De opname stopte na vijf minuten."),
     ("d_msg_edit", "Bewerken en opnieuw versturen"),
     ("d_msg_regenerate", "Opnieuw genereren"),
+    ("d_msg_copied", "Gekopieerd."),
 ];
 
 const VOICE_PL: Table = &[
@@ -3488,6 +3503,7 @@ const VOICE_PL: Table = &[
     ("d_voice_capped", "Nagrywanie zatrzymało się po pięciu minutach."),
     ("d_msg_edit", "Edytuj i wyślij ponownie"),
     ("d_msg_regenerate", "Wygeneruj ponownie"),
+    ("d_msg_copied", "Skopiowano."),
 ];
 
 const VOICE_PT: Table = &[
@@ -3510,6 +3526,7 @@ const VOICE_PT: Table = &[
     ("d_voice_capped", "A gravação parou aos cinco minutos."),
     ("d_msg_edit", "Editar e reenviar"),
     ("d_msg_regenerate", "Regenerar"),
+    ("d_msg_copied", "Copiado."),
 ];
 
 const VOICE_RU: Table = &[
@@ -3532,6 +3549,7 @@ const VOICE_RU: Table = &[
     ("d_voice_capped", "Запись остановилась на пяти минутах."),
     ("d_msg_edit", "Изменить и отправить снова"),
     ("d_msg_regenerate", "Сгенерировать заново"),
+    ("d_msg_copied", "Скопировано."),
 ];
 
 const VOICE_SW: Table = &[
@@ -3554,6 +3572,7 @@ const VOICE_SW: Table = &[
     ("d_voice_capped", "Urekodi umesimama dakika tano."),
     ("d_msg_edit", "Hariri na tuma tena"),
     ("d_msg_regenerate", "Tengeneza upya"),
+    ("d_msg_copied", "Imenakiliwa."),
 ];
 
 const VOICE_TR: Table = &[
@@ -3576,6 +3595,7 @@ const VOICE_TR: Table = &[
     ("d_voice_capped", "Kayıt beş dakikada durdu."),
     ("d_msg_edit", "Düzenle ve yeniden gönder"),
     ("d_msg_regenerate", "Yeniden oluştur"),
+    ("d_msg_copied", "Kopyalandı."),
 ];
 
 const VOICE_UK: Table = &[
@@ -3598,6 +3618,7 @@ const VOICE_UK: Table = &[
     ("d_voice_capped", "Запис зупинився на п'яти хвилинах."),
     ("d_msg_edit", "Змінити й надіслати знову"),
     ("d_msg_regenerate", "Згенерувати знову"),
+    ("d_msg_copied", "Скопійовано."),
 ];
 
 const VOICE_UR: Table = &[
@@ -3620,6 +3641,7 @@ const VOICE_UR: Table = &[
     ("d_voice_capped", "ریکارڈنگ پانچ منٹ پر رک گئی۔"),
     ("d_msg_edit", "ترمیم کر کے دوبارہ بھیجیں"),
     ("d_msg_regenerate", "دوبارہ بنائیں"),
+    ("d_msg_copied", "نقل ہو گیا۔"),
 ];
 
 const VOICE_VI: Table = &[
@@ -3642,6 +3664,7 @@ const VOICE_VI: Table = &[
     ("d_voice_capped", "Bản ghi đã dừng ở phút thứ năm."),
     ("d_msg_edit", "Sửa và gửi lại"),
     ("d_msg_regenerate", "Tạo lại"),
+    ("d_msg_copied", "Đã sao chép."),
 ];
 
 const VOICE_ZH: Table = &[
@@ -3664,6 +3687,7 @@ const VOICE_ZH: Table = &[
     ("d_voice_capped", "录音在五分钟时停止。"),
     ("d_msg_edit", "编辑并重新发送"),
     ("d_msg_regenerate", "重新生成"),
+    ("d_msg_copied", "已复制。"),
 ];
 const VOICE_TABLES: &[(&str, Table)] = &[
     ("ar", VOICE_AR),
@@ -4036,6 +4060,7 @@ pub fn get(lang: &str, key: &str) -> Option<&'static str> {
 /// Every key this module is expected to cover.
 pub const KEYS: &[&str] = &[
     "d_voice_speak",
+    "d_msg_copied",
     "d_msg_edit",
     "d_msg_regenerate",
     "d_voice_capped",

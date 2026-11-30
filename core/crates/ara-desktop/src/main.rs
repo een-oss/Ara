@@ -1917,6 +1917,7 @@ fn run() -> AraResult<()> {
         let kind = match kind {
             0 => chat_actions::Kind::EditAndResend,
             1 => chat_actions::Kind::Delete,
+            3 => chat_actions::Kind::Copy,
             _ => chat_actions::Kind::Regenerate,
         };
         let index = index.max(0) as usize;
@@ -1936,6 +1937,20 @@ fn run() -> AraResult<()> {
         });
         match chat_actions::plan(&lines, index, kind) {
             chat_actions::Plan::Nothing => {}
+            chat_actions::Plan::Copy { text } => {
+                if let Some(app) = w.upgrade() {
+                    match ara_clipboard::copy_text(&text) {
+                        Ok(()) => {
+                            app.set_status(i18n::tr("d_msg_copied").into());
+                            app.set_failed_status(false);
+                        }
+                        Err(e) => {
+                            app.set_status(SharedString::from(e));
+                            app.set_failed_status(true);
+                        }
+                    }
+                }
+            }
             chat_actions::Plan::Delete { index } => {
                 let removed = with(|st| {
                     let hit = st
