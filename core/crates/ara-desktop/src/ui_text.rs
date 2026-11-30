@@ -46,6 +46,14 @@ pub fn apply_language(app: &App, pref: &str, local_server: bool) {
     t.set_order_rejected(tr("d_order_rejected").into());
     t.set_order_sending(tr("d_order_sending").into());
     t.set_order_err(tr("d_order_err").into());
+    t.set_about_title(tr("d_about_title").into());
+    t.set_about_tagline(tr("d_about_tagline").into());
+    t.set_about_version(tr("d_about_version").replace("{v}", env!("CARGO_PKG_VERSION")).into());
+    t.set_about_privacy(tr("d_about_privacy").into());
+    t.set_about_ceos(tr("d_about_ceos").into());
+    t.set_about_ceo1(tr("d_about_ceo1").into());
+    t.set_about_ceo2(tr("d_about_ceo2").into());
+    t.set_about_licenses(tr("d_about_licenses").into());
     t.set_clip_chip(tr("d_clip_chip").into());
     t.set_currency_label(tr("d_currency_label").into());
     t.set_currency_auto(tr("d_currency_auto").into());

@@ -164,6 +164,14 @@ export global Tr {
     in property <string> restore-confirm;
     in property <string> tab-tasks;
     in property <string> tab-skills;
+    in property <string> about-title;
+    in property <string> about-tagline;
+    in property <string> about-version;
+    in property <string> about-privacy;
+    in property <string> about-ceos;
+    in property <string> about-ceo1;
+    in property <string> about-ceo2;
+    in property <string> about-licenses;
     in property <string> term-title;
     in property <string> term-note;
     in property <string> term-run;
@@ -218,6 +226,7 @@ component Icon inherits Rectangle {
             : root.kind == 10 ? "M4 10H8L13 6V18L8 14H4ZM16 9A4 4 0 0 1 16 15"
             : root.kind == 11 ? "M7 7H17V17H7Z"
             : root.kind == 12 ? "M12 3A3 3 0 0 1 15 6V12A3 3 0 0 1 9 12V6A3 3 0 0 1 12 3ZM6 11A6 6 0 0 0 18 11M12 17V21"
+            : root.kind == 14 ? "M12 3A9 9 0 1 0 12 21A9 9 0 1 0 12 3ZM12 11V17M12 7V8"
             : root.kind == 13 ? "M8 4H16V7H8ZM6 6H18V20H6ZM9 12H15M9 16H13"
             : root.kind == 7 ? "M9 4H15L14 10L17 13H7L10 10ZM12 13V20"
             : root.kind == 5 ? "M5 8H19L18 20H6ZM9 8V6A3 3 0 0 1 15 6V8"
@@ -349,6 +358,7 @@ export component App inherits Window {
     in-out property <int> theme-index: 0;
     callback theme-changed(int);
     in-out property <int> page: 0;
+    callback open-link(int);
     in property <bool> strict-offline;
     in property <string> security-report;
     in property <string> settings-status;
@@ -742,6 +752,19 @@ export component App inherits Window {
             height: parent.height;
             VerticalLayout {
                 padding: 28px; spacing: 16px; alignment: start;
+                if page == 7 : Text { text: Tr.about-title; font-size: 22px; font-weight: 600; color: C.text; horizontal-alignment: Tr.align; }
+                if page == 7 : Text { text: "ARA"; font-size: 32px; font-weight: 700; color: C.primary; horizontal-alignment: Tr.align; }
+                if page == 7 : Text { text: Tr.about-tagline; font-size: 16px; color: C.text; wrap: word-wrap; horizontal-alignment: Tr.align; }
+                if page == 7 : Text { text: Tr.about-version; color: C.muted; horizontal-alignment: Tr.align; }
+                if page == 7 : Text { text: Tr.about-privacy; wrap: word-wrap; color: C.muted; horizontal-alignment: Tr.align; }
+                if page == 7 : Text { text: Tr.device-id-label; color: C.muted; horizontal-alignment: Tr.align; }
+                if page == 7 : Text { text: store-device-id; color: C.text; font-family: "DejaVu Sans Mono"; wrap: word-wrap; horizontal-alignment: Tr.align; }
+                if page == 7 : Text { text: Tr.about-ceos; color: C.muted; horizontal-alignment: Tr.align; }
+                if page == 7 : HorizontalLayout { spacing: 8px; Text { text: Tr.about-ceo1; color: C.text; vertical-alignment: center; } Btn { label: "Facebook"; width: 110px; clicked => { open-link(0); } } }
+                if page == 7 : HorizontalLayout { spacing: 8px; Text { text: Tr.about-ceo2; color: C.text; vertical-alignment: center; } Btn { label: "Facebook"; width: 110px; clicked => { open-link(1); } } }
+                if page == 7 : HorizontalLayout { spacing: 8px; Text { text: "ARA"; color: C.text; vertical-alignment: center; } Btn { label: "Facebook"; width: 110px; clicked => { open-link(2); } } }
+                if page == 7 : Text { text: Tr.about-licenses; font-size: 16px; font-weight: 600; color: C.text; horizontal-alignment: Tr.align; }
+                if page == 7 : Text { text: "llama.cpp (MIT)\nSlint\nRust crates (MIT / Apache-2.0)\nNoto Kufi Arabic (SIL OFL 1.1)\nDejaVu Sans Mono (Bitstream Vera)"; wrap: word-wrap; color: C.muted; horizontal-alignment: Tr.align; }
                 if page == 3 : Text { text: Tr.tab-tasks; font-size: 22px; font-weight: 600; color: C.text; horizontal-alignment: Tr.align; }
                 if page == 3 : Text { text: Tr.tasks-note; color: C.muted; wrap: word-wrap; horizontal-alignment: Tr.align; }
                 goal := LineEdit { visible: page == 3; placeholder-text: Tr.goal-hint; horizontal-alignment: Tr.align; }
@@ -1312,6 +1335,7 @@ export component App inherits Window {
                 RailBtn { kind: 4; label: Tr.tab-skills; selected: page == 4; clicked => { page = 4; } }
                 RailBtn { kind: 5; label: Tr.store-title; selected: page == 5; clicked => { page = 5; } }
                 RailBtn { kind: 6; label: Tr.term-title; selected: page == 6; clicked => { page = 6; } }
+                RailBtn { kind: 14; label: Tr.about-title; selected: page == 7; clicked => { page = 7; } }
             }
         }
     }

@@ -1078,6 +1078,22 @@ fn run() -> AraResult<()> {
     let tools = engine::pure_tools()?;
     refresh_skills(&app);
     let w = app.as_weak();
+    // Only these three pages can be opened, and only by the user's own click.
+    app.on_open_link(|i| {
+        let url = match i {
+            0 => "https://www.facebook.com/0XJacks",
+            1 => "https://www.facebook.com/profile.php?id=61596153127103",
+            2 => "https://www.facebook.com/profile.php?id=61596644535428",
+            _ => return,
+        };
+        #[cfg(windows)]
+        let r = std::process::Command::new("rundll32").args(["url.dll,FileProtocolHandler", url]).spawn();
+        #[cfg(target_os = "macos")]
+        let r = std::process::Command::new("open").arg(url).spawn();
+        #[cfg(all(unix, not(target_os = "macos")))]
+        let r = std::process::Command::new("xdg-open").arg(url).spawn();
+        let _ = r;
+    });
     app.on_create_task(move |goal, steps, minutes, delay, repeat, persona_index| {
         let Some(app) = w.upgrade() else { return };
         let result = (|| -> AraResult<()> {

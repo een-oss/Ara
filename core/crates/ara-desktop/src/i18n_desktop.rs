@@ -6173,6 +6173,297 @@ const PC_ZH: Table = &[
     ("d_clip_hidden", "已隐藏 {n} 处疑似机密的内容。"),
 ];
 
+const AB_AR: Table = &[
+    ("d_about_title", "حول"),
+    ("d_about_tagline", "مساعدك العربي أولاً، يعمل بدون إنترنت"),
+    ("d_about_version", "الإصدار {v}"),
+    ("d_about_privacy", "محادثاتك تبقى على هذا الكمبيوتر. تُستخدم الشبكة فقط لتنزيل النماذج والإضافات التي تختارها، ولميزات السحابة التي تشغّلها بنفسك."),
+    ("d_about_ceos", "المؤسسون المشاركون (Co-CEOs)"),
+    ("d_about_ceo1", "إبراهيم زين"),
+    ("d_about_ceo2", "علاء محمود"),
+    ("d_about_licenses", "التراخيص مفتوحة المصدر"),
+];
+
+const AB_BN: Table = &[
+    ("d_about_title", "সম্পর্কে"),
+    ("d_about_tagline", "আপনার অফলাইন, আরবি-প্রথম সহকারী"),
+    ("d_about_version", "সংস্করণ {v}"),
+    ("d_about_privacy", "আপনার চ্যাট এই কম্পিউটারেই থাকে। নেটওয়ার্ক শুধু আপনার বেছে নেওয়া মডেল ও অ্যাড-অন ডাউনলোডে এবং আপনার চালু করা ক্লাউড ফিচারে ব্যবহার হয়।"),
+    ("d_about_ceos", "Co-CEOs"),
+    ("d_about_ceo1", "Ibrahim Zein"),
+    ("d_about_ceo2", "Alaa Mahmoud"),
+    ("d_about_licenses", "ওপেন সোর্স লাইসেন্স"),
+];
+
+const AB_DE: Table = &[
+    ("d_about_title", "Über"),
+    ("d_about_tagline", "Dein Offline-Assistent mit Arabisch zuerst"),
+    ("d_about_version", "Version {v}"),
+    ("d_about_privacy", "Deine Chats bleiben auf diesem Computer. Das Netzwerk wird nur für Modelle und Add-ons genutzt, die du wählst, und für Cloud-Funktionen, die du selbst einschaltest."),
+    ("d_about_ceos", "Co-CEOs"),
+    ("d_about_ceo1", "Ibrahim Zein"),
+    ("d_about_ceo2", "Alaa Mahmoud"),
+    ("d_about_licenses", "Open-Source-Lizenzen"),
+];
+
+const AB_EL: Table = &[
+    ("d_about_title", "Σχετικά"),
+    ("d_about_tagline", "Ο εκτός σύνδεσης βοηθός σας, με προτεραιότητα στα αραβικά"),
+    ("d_about_version", "Έκδοση {v}"),
+    ("d_about_privacy", "Οι συνομιλίες σου μένουν σε αυτόν τον υπολογιστή. Το δίκτυο χρησιμοποιείται μόνο για μοντέλα και πρόσθετα που επιλέγεις και για λειτουργίες cloud που ενεργοποιείς εσύ."),
+    ("d_about_ceos", "Co-CEOs"),
+    ("d_about_ceo1", "Ibrahim Zein"),
+    ("d_about_ceo2", "Alaa Mahmoud"),
+    ("d_about_licenses", "Άδειες ανοιχτού κώδικα"),
+];
+
+const AB_EN: Table = &[
+    ("d_about_title", "About"),
+    ("d_about_tagline", "Your offline, Arabic-first assistant"),
+    ("d_about_version", "Version {v}"),
+    ("d_about_privacy", "Your chats stay on this computer. The network is used only to download models and add-ons you choose, and for cloud features you switch on yourself."),
+    ("d_about_ceos", "Co-CEOs"),
+    ("d_about_ceo1", "Ibrahim Zein"),
+    ("d_about_ceo2", "Alaa Mahmoud"),
+    ("d_about_licenses", "Open-source licenses"),
+];
+
+const AB_ES: Table = &[
+    ("d_about_title", "Acerca de"),
+    ("d_about_tagline", "Tu asistente sin conexión, con el árabe primero"),
+    ("d_about_version", "Versión {v}"),
+    ("d_about_privacy", "Tus chats se quedan en este ordenador. La red solo se usa para descargar los modelos y complementos que eliges y para las funciones en la nube que activas tú."),
+    ("d_about_ceos", "Co-CEOs"),
+    ("d_about_ceo1", "Ibrahim Zein"),
+    ("d_about_ceo2", "Alaa Mahmoud"),
+    ("d_about_licenses", "Licencias de código abierto"),
+];
+
+const AB_FA: Table = &[
+    ("d_about_title", "درباره"),
+    ("d_about_tagline", "دستیار آفلاین شما، با اولویت عربی"),
+    ("d_about_version", "نسخه {v}"),
+    ("d_about_privacy", "گفتگوهای تو روی همین رایانه می‌ماند. شبکه فقط برای دانلود مدل‌ها و افزونه‌هایی که انتخاب می‌کنی و برای قابلیت‌های ابری که خودت روشن می‌کنی استفاده می‌شود."),
+    ("d_about_ceos", "Co-CEOs"),
+    ("d_about_ceo1", "Ibrahim Zein"),
+    ("d_about_ceo2", "Alaa Mahmoud"),
+    ("d_about_licenses", "مجوزهای متن‌باز"),
+];
+
+const AB_FR: Table = &[
+    ("d_about_title", "À propos"),
+    ("d_about_tagline", "Votre assistant hors ligne, l\'arabe d\'abord"),
+    ("d_about_version", "Version {v}"),
+    ("d_about_privacy", "Vos discussions restent sur cet ordinateur. Le réseau sert uniquement à télécharger les modèles et modules que vous choisissez, et aux fonctions cloud que vous activez vous-même."),
+    ("d_about_ceos", "Co-CEOs"),
+    ("d_about_ceo1", "Ibrahim Zein"),
+    ("d_about_ceo2", "Alaa Mahmoud"),
+    ("d_about_licenses", "Licences open source"),
+];
+
+const AB_HI: Table = &[
+    ("d_about_title", "परिचय"),
+    ("d_about_tagline", "आपका ऑफ़लाइन सहायक, अरबी पहले"),
+    ("d_about_version", "संस्करण {v}"),
+    ("d_about_privacy", "आपकी चैट इसी कंप्यूटर पर रहती हैं। नेटवर्क सिर्फ़ आपके चुने मॉडल और ऐड-ऑन डाउनलोड करने और आपके चालू किए क्लाउड फ़ीचर के लिए इस्तेमाल होता है।"),
+    ("d_about_ceos", "Co-CEOs"),
+    ("d_about_ceo1", "Ibrahim Zein"),
+    ("d_about_ceo2", "Alaa Mahmoud"),
+    ("d_about_licenses", "ओपन-सोर्स लाइसेंस"),
+];
+
+const AB_ID: Table = &[
+    ("d_about_title", "Tentang"),
+    ("d_about_tagline", "Asisten offline Anda, mengutamakan bahasa Arab"),
+    ("d_about_version", "Versi {v}"),
+    ("d_about_privacy", "Obrolanmu tetap di komputer ini. Jaringan hanya dipakai untuk mengunduh model dan add-on pilihanmu, serta fitur cloud yang kamu aktifkan sendiri."),
+    ("d_about_ceos", "Co-CEOs"),
+    ("d_about_ceo1", "Ibrahim Zein"),
+    ("d_about_ceo2", "Alaa Mahmoud"),
+    ("d_about_licenses", "Lisensi sumber terbuka"),
+];
+
+const AB_IT: Table = &[
+    ("d_about_title", "Informazioni"),
+    ("d_about_tagline", "Il tuo assistente offline, prima di tutto in arabo"),
+    ("d_about_version", "Versione {v}"),
+    ("d_about_privacy", "Le tue chat restano su questo computer. La rete serve solo per scaricare i modelli e i componenti che scegli e per le funzioni cloud che attivi tu."),
+    ("d_about_ceos", "Co-CEOs"),
+    ("d_about_ceo1", "Ibrahim Zein"),
+    ("d_about_ceo2", "Alaa Mahmoud"),
+    ("d_about_licenses", "Licenze open source"),
+];
+
+const AB_JA: Table = &[
+    ("d_about_title", "このアプリについて"),
+    ("d_about_tagline", "アラビア語を第一に考えた、オフラインのアシスタント"),
+    ("d_about_version", "バージョン {v}"),
+    ("d_about_privacy", "チャットはこのパソコンに残ります。ネットワークは、あなたが選んだモデルやアドオンのダウンロードと、あなたがオンにしたクラウド機能にのみ使われます。"),
+    ("d_about_ceos", "Co-CEOs"),
+    ("d_about_ceo1", "Ibrahim Zein"),
+    ("d_about_ceo2", "Alaa Mahmoud"),
+    ("d_about_licenses", "オープンソースライセンス"),
+];
+
+const AB_KO: Table = &[
+    ("d_about_title", "정보"),
+    ("d_about_tagline", "아랍어를 우선하는 오프라인 어시스턴트"),
+    ("d_about_version", "버전 {v}"),
+    ("d_about_privacy", "대화는 이 컴퓨터에 남습니다. 네트워크는 직접 고른 모델과 애드온을 내려받을 때와 직접 켠 클라우드 기능에만 쓰입니다."),
+    ("d_about_ceos", "Co-CEOs"),
+    ("d_about_ceo1", "Ibrahim Zein"),
+    ("d_about_ceo2", "Alaa Mahmoud"),
+    ("d_about_licenses", "오픈소스 라이선스"),
+];
+
+const AB_MS: Table = &[
+    ("d_about_title", "Tentang"),
+    ("d_about_tagline", "Pembantu luar talian anda, mengutamakan bahasa Arab"),
+    ("d_about_version", "Versi {v}"),
+    ("d_about_privacy", "Sembangmu kekal pada komputer ini. Rangkaian hanya digunakan untuk memuat turun model dan add-on pilihanmu, dan untuk ciri awan yang kamu hidupkan sendiri."),
+    ("d_about_ceos", "Co-CEOs"),
+    ("d_about_ceo1", "Ibrahim Zein"),
+    ("d_about_ceo2", "Alaa Mahmoud"),
+    ("d_about_licenses", "Lesen sumber terbuka"),
+];
+
+const AB_NL: Table = &[
+    ("d_about_title", "Over"),
+    ("d_about_tagline", "Je offline assistent, eerst Arabisch"),
+    ("d_about_version", "Versie {v}"),
+    ("d_about_privacy", "Je chats blijven op deze computer. Het netwerk wordt alleen gebruikt om modellen en add-ons te downloaden die je kiest, en voor cloudfuncties die je zelf aanzet."),
+    ("d_about_ceos", "Co-CEOs"),
+    ("d_about_ceo1", "Ibrahim Zein"),
+    ("d_about_ceo2", "Alaa Mahmoud"),
+    ("d_about_licenses", "Open-sourcelicenties"),
+];
+
+const AB_PL: Table = &[
+    ("d_about_title", "O aplikacji"),
+    ("d_about_tagline", "Twój asystent offline, najpierw po arabsku"),
+    ("d_about_version", "Wersja {v}"),
+    ("d_about_privacy", "Twoje rozmowy zostają na tym komputerze. Sieć służy tylko do pobierania wybranych przez Ciebie modeli i dodatków oraz funkcji w chmurze, które sam włączysz."),
+    ("d_about_ceos", "Co-CEOs"),
+    ("d_about_ceo1", "Ibrahim Zein"),
+    ("d_about_ceo2", "Alaa Mahmoud"),
+    ("d_about_licenses", "Licencje open source"),
+];
+
+const AB_PT: Table = &[
+    ("d_about_title", "Sobre"),
+    ("d_about_tagline", "O seu assistente offline, com o árabe em primeiro lugar"),
+    ("d_about_version", "Versão {v}"),
+    ("d_about_privacy", "Suas conversas ficam neste computador. A rede só é usada para baixar os modelos e complementos que você escolhe e para os recursos na nuvem que você ativa."),
+    ("d_about_ceos", "Co-CEOs"),
+    ("d_about_ceo1", "Ibrahim Zein"),
+    ("d_about_ceo2", "Alaa Mahmoud"),
+    ("d_about_licenses", "Licenças de código aberto"),
+];
+
+const AB_RU: Table = &[
+    ("d_about_title", "О программе"),
+    ("d_about_tagline", "Ваш офлайн-ассистент с упором на арабский"),
+    ("d_about_version", "Версия {v}"),
+    ("d_about_privacy", "Твои чаты остаются на этом компьютере. Сеть используется только для загрузки выбранных тобой моделей и дополнений и для облачных функций, которые ты включаешь сам."),
+    ("d_about_ceos", "Co-CEOs"),
+    ("d_about_ceo1", "Ibrahim Zein"),
+    ("d_about_ceo2", "Alaa Mahmoud"),
+    ("d_about_licenses", "Лицензии с открытым кодом"),
+];
+
+const AB_SW: Table = &[
+    ("d_about_title", "Kuhusu"),
+    ("d_about_tagline", "Msaidizi wako wa nje ya mtandao, Kiarabu kwanza"),
+    ("d_about_version", "Toleo {v}"),
+    ("d_about_privacy", "Mazungumzo yako yanabaki kwenye kompyuta hii. Mtandao hutumika tu kupakua miundo na viongezi unavyochagua, na kwa huduma za wingu unazowasha mwenyewe."),
+    ("d_about_ceos", "Co-CEOs"),
+    ("d_about_ceo1", "Ibrahim Zein"),
+    ("d_about_ceo2", "Alaa Mahmoud"),
+    ("d_about_licenses", "Leseni za chanzo huria"),
+];
+
+const AB_TR: Table = &[
+    ("d_about_title", "Hakkında"),
+    ("d_about_tagline", "Çevrimdışı, önce Arapça asistanınız"),
+    ("d_about_version", "Sürüm {v}"),
+    ("d_about_privacy", "Sohbetlerin bu bilgisayarda kalır. Ağ yalnızca seçtiğin modelleri ve eklentileri indirmek ve kendi açtığın bulut özellikleri için kullanılır."),
+    ("d_about_ceos", "Eş CEO’lar"),
+    ("d_about_ceo1", "Ibrahim Zein"),
+    ("d_about_ceo2", "Alaa Mahmoud"),
+    ("d_about_licenses", "Açık kaynak lisansları"),
+];
+
+const AB_UK: Table = &[
+    ("d_about_title", "Про програму"),
+    ("d_about_tagline", "Ваш офлайн-асистент з пріоритетом арабської"),
+    ("d_about_version", "Версія {v}"),
+    ("d_about_privacy", "Твої чати лишаються на цьому комп'ютері. Мережа використовується лише для завантаження обраних тобою моделей і додатків та хмарних функцій, які ти вмикаєш сам."),
+    ("d_about_ceos", "Co-CEOs"),
+    ("d_about_ceo1", "Ibrahim Zein"),
+    ("d_about_ceo2", "Alaa Mahmoud"),
+    ("d_about_licenses", "Ліцензії відкритого коду"),
+];
+
+const AB_UR: Table = &[
+    ("d_about_title", "تعارف"),
+    ("d_about_tagline", "آپ کا آف لائن، عربی کو ترجیح دینے والا معاون"),
+    ("d_about_version", "ورژن {v}"),
+    ("d_about_privacy", "آپ کی چیٹس اسی کمپیوٹر پر رہتی ہیں۔ نیٹ ورک صرف آپ کے چنے ہوئے ماڈلز اور ایڈ آنز ڈاؤن لوڈ کرنے اور آپ کے آن کیے ہوئے کلاؤڈ فیچرز کے لیے استعمال ہوتا ہے۔"),
+    ("d_about_ceos", "Co-CEOs"),
+    ("d_about_ceo1", "Ibrahim Zein"),
+    ("d_about_ceo2", "Alaa Mahmoud"),
+    ("d_about_licenses", "اوپن سورس لائسنس"),
+];
+
+const AB_VI: Table = &[
+    ("d_about_title", "Giới thiệu"),
+    ("d_about_tagline", "Trợ lý ngoại tuyến của bạn, ưu tiên tiếng Ả Rập"),
+    ("d_about_version", "Phiên bản {v}"),
+    ("d_about_privacy", "Cuộc trò chuyện của bạn nằm trên máy tính này. Mạng chỉ dùng để tải mô hình và tiện ích bạn chọn, và cho tính năng đám mây do chính bạn bật."),
+    ("d_about_ceos", "Co-CEOs"),
+    ("d_about_ceo1", "Ibrahim Zein"),
+    ("d_about_ceo2", "Alaa Mahmoud"),
+    ("d_about_licenses", "Giấy phép mã nguồn mở"),
+];
+
+const AB_ZH: Table = &[
+    ("d_about_title", "关于"),
+    ("d_about_tagline", "你的离线阿拉伯语优先助手"),
+    ("d_about_version", "版本 {v}"),
+    ("d_about_privacy", "你的聊天保存在这台电脑上。网络只用于下载你选择的模型和扩展，以及你自己开启的云功能。"),
+    ("d_about_ceos", "Co-CEOs"),
+    ("d_about_ceo1", "Ibrahim Zein"),
+    ("d_about_ceo2", "Alaa Mahmoud"),
+    ("d_about_licenses", "开源许可"),
+];
+
+const AB_TABLES: &[(&str, Table)] = &[
+    ("ar", AB_AR),
+    ("bn", AB_BN),
+    ("de", AB_DE),
+    ("el", AB_EL),
+    ("en", AB_EN),
+    ("es", AB_ES),
+    ("fa", AB_FA),
+    ("fr", AB_FR),
+    ("hi", AB_HI),
+    ("id", AB_ID),
+    ("it", AB_IT),
+    ("ja", AB_JA),
+    ("ko", AB_KO),
+    ("ms", AB_MS),
+    ("nl", AB_NL),
+    ("pl", AB_PL),
+    ("pt", AB_PT),
+    ("ru", AB_RU),
+    ("sw", AB_SW),
+    ("tr", AB_TR),
+    ("uk", AB_UK),
+    ("ur", AB_UR),
+    ("vi", AB_VI),
+    ("zh", AB_ZH),
+];
+
 const PC_TABLES: &[(&str, Table)] = &[
     ("ar", PC_AR),
     ("bn", PC_BN),
@@ -6251,6 +6542,7 @@ pub fn get(lang: &str, key: &str) -> Option<&'static str> {
         .or_else(|| look(CU_TABLES))
         .or_else(|| look(EX_TABLES))
         .or_else(|| look(PC_TABLES))
+        .or_else(|| look(AB_TABLES))
 }
 
 /// Every key this module is expected to cover.
@@ -6284,6 +6576,14 @@ pub const KEYS: &[&str] = &[
     "d_tasks_need_model",
     "d_currency_label",
     "d_currency_auto",
+    "d_about_title",
+    "d_about_tagline",
+    "d_about_version",
+    "d_about_privacy",
+    "d_about_ceos",
+    "d_about_ceo1",
+    "d_about_ceo2",
+    "d_about_licenses",
     "d_clip_chip",
     "d_clip_heading",
     "d_clip_empty",
