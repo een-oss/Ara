@@ -28,6 +28,9 @@ export global Tr {
     in property <string> voice-read;
     in property <string> voice-speak;
     in property <string> voice-recording;
+    in property <string> msg-edit;
+    in property <string> msg-regenerate;
+    in property <string> msg-delete;
     in property <string> voice-packs;
     in property <string> voice-packs-note;
     in property <string> voice-install;
@@ -275,6 +278,9 @@ export component App inherits Window {
     callback retry();
     callback read-aloud();
     callback voice-tap();
+    callback message-action(int, int);
+    // Which message's buttons are open, or -1 for none.
+    in-out property <int> open-message-actions: -1;
     callback voice-install(string);
     callback terminal-run();
     callback terminal-confirm();
@@ -307,9 +313,11 @@ export component App inherits Window {
                         horizontal-alignment: center;
                         wrap: word-wrap;
                     }
-                    for m in messages : Rectangle {
+                    for m[i] in messages : VerticalLayout {
+                        spacing: 6px;
                         HorizontalLayout {
                             alignment: m.mine ? end : start;
+                            spacing: 4px;
                             Rectangle {
                                 max-width: 620px;
                                 background: m.failed ? C.error-container : m.mine ? C.container : C.variant;
@@ -324,6 +332,47 @@ export component App inherits Window {
                                         wrap: word-wrap;
                                         horizontal-alignment: Tr.align;
                                     }
+                                }
+                            }
+                            Rectangle {
+                                width: 26px;
+                                background: transparent;
+                                Text {
+                                    text: "⋯";
+                                    color: open-message-actions == i ? C.primary : C.muted;
+                                    font-size: 20px;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
+                                }
+                                TouchArea {
+                                    clicked => {
+                                        open-message-actions = open-message-actions == i ? -1 : i;
+                                    }
+                                }
+                            }
+                        }
+                        if open-message-actions == i : HorizontalLayout {
+                            alignment: m.mine ? end : start;
+                            spacing: 6px;
+                            if m.mine : Btn {
+                                label: Tr.msg-edit;
+                                clicked => {
+                                    open-message-actions = -1;
+                                    message-action(i, 0);
+                                }
+                            }
+                            if !m.mine && i == messages.length - 1 : Btn {
+                                label: Tr.msg-regenerate;
+                                clicked => {
+                                    open-message-actions = -1;
+                                    message-action(i, 2);
+                                }
+                            }
+                            Btn {
+                                label: Tr.msg-delete;
+                                clicked => {
+                                    open-message-actions = -1;
+                                    message-action(i, 1);
                                 }
                             }
                         }

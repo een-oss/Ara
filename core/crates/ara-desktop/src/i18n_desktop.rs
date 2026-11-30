@@ -3156,6 +3156,8 @@ const VOICE_AR: Table = &[
     ("d_voice_input_missing", "الإدخال الصوتي غير مبني في هذا الإصدار بعد."),
     ("d_voice_pack_missing", "ثبّت حزمة صوت من الإعدادات ← الصوت أولًا."),
     ("d_voice_capped", "توقّف التسجيل عند خمس دقائق."),
+    ("d_msg_edit", "تعديل وإعادة إرسال"),
+    ("d_msg_regenerate", "إعادة التوليد"),
 ];
 
 const VOICE_BN: Table = &[
@@ -3176,6 +3178,8 @@ const VOICE_BN: Table = &[
     ("d_voice_input_missing", "এই বিল্ডে ভয়েস ইনপুট এখনো নেই।"),
     ("d_voice_pack_missing", "আগে সেটিংস > ভয়েস থেকে একটি ভয়েস প্যাক ইনস্টল করুন।"),
     ("d_voice_capped", "রেকর্ডিং পাঁচ মিনিটে থেমে গেছে।"),
+    ("d_msg_edit", "সম্পাদনা করে আবার পাঠান"),
+    ("d_msg_regenerate", "আবার তৈরি করুন"),
 ];
 
 const VOICE_DE: Table = &[
@@ -3196,6 +3200,8 @@ const VOICE_DE: Table = &[
     ("d_voice_input_missing", "Spracheingabe ist in diesem Build noch nicht enthalten."),
     ("d_voice_pack_missing", "Installiere zuerst ein Sprachpaket unter Einstellungen > Sprache."),
     ("d_voice_capped", "Die Aufnahme endete nach fünf Minuten."),
+    ("d_msg_edit", "Bearbeiten und erneut senden"),
+    ("d_msg_regenerate", "Neu erzeugen"),
 ];
 
 const VOICE_EL: Table = &[
@@ -3216,6 +3222,8 @@ const VOICE_EL: Table = &[
     ("d_voice_input_missing", "Η φωνητική εισαγωγή δεν υπάρχει ακόμη σε αυτή τη έκδοση."),
     ("d_voice_pack_missing", "Εγκατέστησε πρώτα ένα πακέτο φωνής από Ρυθμίσεις > Φωνή."),
     ("d_voice_capped", "Η εγγραφή σταμάτησε στα πέντε λεπτά."),
+    ("d_msg_edit", "Επεξεργασία και νέα αποστολή"),
+    ("d_msg_regenerate", "Νέα παραγωγή"),
 ];
 
 const VOICE_EN: Table = &[
@@ -3236,6 +3244,8 @@ const VOICE_EN: Table = &[
     ("d_voice_input_missing", "Speech input isn't built into this build yet."),
     ("d_voice_pack_missing", "Install a voice pack in Settings > Voice first."),
     ("d_voice_capped", "Recording stopped at five minutes."),
+    ("d_msg_edit", "Edit and resend"),
+    ("d_msg_regenerate", "Regenerate"),
 ];
 
 const VOICE_ES: Table = &[
@@ -3256,6 +3266,8 @@ const VOICE_ES: Table = &[
     ("d_voice_input_missing", "La entrada de voz aún no está en esta versión."),
     ("d_voice_pack_missing", "Instala primero un paquete de voz en Ajustes > Voz."),
     ("d_voice_capped", "La grabación se detuvo a los cinco minutos."),
+    ("d_msg_edit", "Editar y reenviar"),
+    ("d_msg_regenerate", "Regenerar"),
 ];
 
 const VOICE_FA: Table = &[
@@ -3276,6 +3288,8 @@ const VOICE_FA: Table = &[
     ("d_voice_input_missing", "ورودی گفتار هنوز در این نسخه نیست."),
     ("d_voice_pack_missing", "ابتدا یک بستهٔ صدا را از تنظیمات ← صدا نصب کنید."),
     ("d_voice_capped", "ضبط در پنج دقیقه متوقف شد."),
+    ("d_msg_edit", "ویرایش و ارسال دوباره"),
+    ("d_msg_regenerate", "تولید دوباره"),
 ];
 
 const VOICE_FR: Table = &[
@@ -3296,6 +3310,8 @@ const VOICE_FR: Table = &[
     ("d_voice_input_missing", "La saisie vocale n'est pas encore dans cette version."),
     ("d_voice_pack_missing", "Installe d'abord un paquet vocal dans Réglages > Voix."),
     ("d_voice_capped", "L'enregistrement s'est arrêté à cinq minutes."),
+    ("d_msg_edit", "Modifier et renvoyer"),
+    ("d_msg_regenerate", "Régénérer"),
 ];
 
 const VOICE_HI: Table = &[
@@ -3316,6 +3332,8 @@ const VOICE_HI: Table = &[
     ("d_voice_input_missing", "इस बिल्ड में वॉइस इनपुट अभी नहीं है।"),
     ("d_voice_pack_missing", "पहले सेटिंग्स > आवाज़ में जाकर वॉइस पैक इंस्टॉल करें।"),
     ("d_voice_capped", "रिकॉर्डिंग पाँच मिनट पर रुक गई।"),
+    ("d_msg_edit", "संपादित करें और फिर भेजें"),
+    ("d_msg_regenerate", "फिर से बनाएँ"),
 ];
 
 const VOICE_ID: Table = &[
@@ -3336,6 +3354,8 @@ const VOICE_ID: Table = &[
     ("d_voice_input_missing", "Input suara belum ada di versi ini."),
     ("d_voice_pack_missing", "Pasang paket suara di Pengaturan > Suara dulu."),
     ("d_voice_capped", "Rekaman berhenti di menit kelima."),
+    ("d_msg_edit", "Edit lalu kirim ulang"),
+    ("d_msg_regenerate", "Buat ulang"),
 ];
 
 const VOICE_IT: Table = &[
@@ -3356,6 +3376,8 @@ const VOICE_IT: Table = &[
     ("d_voice_input_missing", "L'input vocale non è ancora in questa versione."),
     ("d_voice_pack_missing", "Installa prima un pacchetto voce in Impostazioni > Voce."),
     ("d_voice_capped", "La registrazione si è fermata a cinque minuti."),
+    ("d_msg_edit", "Modifica e invia di nuovo"),
+    ("d_msg_regenerate", "Rigenera"),
 ];
 
 const VOICE_JA: Table = &[
@@ -3376,6 +3398,8 @@ const VOICE_JA: Table = &[
     ("d_voice_input_missing", "このビルドには音声入力がまだ含まれていません。"),
     ("d_voice_pack_missing", "先に設定 > 音声で音声パックをインストールしてください。"),
     ("d_voice_capped", "録音は5分で停止しました。"),
+    ("d_msg_edit", "編集して再送信"),
+    ("d_msg_regenerate", "再生成"),
 ];
 
 const VOICE_KO: Table = &[
@@ -3396,6 +3420,8 @@ const VOICE_KO: Table = &[
     ("d_voice_input_missing", "이 빌드에는 음성 입력이 아직 없습니다."),
     ("d_voice_pack_missing", "먼저 설정 > 음성에서 음성 팩을 설치하세요."),
     ("d_voice_capped", "녹음이 5분에서 멈췄습니다."),
+    ("d_msg_edit", "편집 후 다시 보내기"),
+    ("d_msg_regenerate", "다시 생성"),
 ];
 
 const VOICE_MS: Table = &[
@@ -3416,6 +3442,8 @@ const VOICE_MS: Table = &[
     ("d_voice_input_missing", "Input suara belum ada dalam binaan ini."),
     ("d_voice_pack_missing", "Pasang pek suara di Tetapan > Suara dahulu."),
     ("d_voice_capped", "Rakaman berhenti pada lima minit."),
+    ("d_msg_edit", "Sunting dan hantar semula"),
+    ("d_msg_regenerate", "Jana semula"),
 ];
 
 const VOICE_NL: Table = &[
@@ -3436,6 +3464,8 @@ const VOICE_NL: Table = &[
     ("d_voice_input_missing", "Spraakinvoer zit nog niet in deze build."),
     ("d_voice_pack_missing", "Installeer eerst een spraakpakket in Instellingen > Spraak."),
     ("d_voice_capped", "De opname stopte na vijf minuten."),
+    ("d_msg_edit", "Bewerken en opnieuw versturen"),
+    ("d_msg_regenerate", "Opnieuw genereren"),
 ];
 
 const VOICE_PL: Table = &[
@@ -3456,6 +3486,8 @@ const VOICE_PL: Table = &[
     ("d_voice_input_missing", "Wprowadzanie mowy nie jest jeszcze w tej wersji."),
     ("d_voice_pack_missing", "Najpierw zainstaluj pakiet mowy w Ustawienia > Mowa."),
     ("d_voice_capped", "Nagrywanie zatrzymało się po pięciu minutach."),
+    ("d_msg_edit", "Edytuj i wyślij ponownie"),
+    ("d_msg_regenerate", "Wygeneruj ponownie"),
 ];
 
 const VOICE_PT: Table = &[
@@ -3476,6 +3508,8 @@ const VOICE_PT: Table = &[
     ("d_voice_input_missing", "A entrada de voz ainda não está nesta versão."),
     ("d_voice_pack_missing", "Instala primeiro um pacote de voz em Configurações > Voz."),
     ("d_voice_capped", "A gravação parou aos cinco minutos."),
+    ("d_msg_edit", "Editar e reenviar"),
+    ("d_msg_regenerate", "Regenerar"),
 ];
 
 const VOICE_RU: Table = &[
@@ -3496,6 +3530,8 @@ const VOICE_RU: Table = &[
     ("d_voice_input_missing", "Голосовой ввод ещё не в этой сборке."),
     ("d_voice_pack_missing", "Сначала установи голосовой пакет в Настройки > Голос."),
     ("d_voice_capped", "Запись остановилась на пяти минутах."),
+    ("d_msg_edit", "Изменить и отправить снова"),
+    ("d_msg_regenerate", "Сгенерировать заново"),
 ];
 
 const VOICE_SW: Table = &[
@@ -3516,6 +3552,8 @@ const VOICE_SW: Table = &[
     ("d_voice_input_missing", "Uingizaji wa sauti haupo kwenye toleo hili bado."),
     ("d_voice_pack_missing", "Sakinisha kifurushi cha sauti kwenye Mipangilio > Sauti kwanza."),
     ("d_voice_capped", "Urekodi umesimama dakika tano."),
+    ("d_msg_edit", "Hariri na tuma tena"),
+    ("d_msg_regenerate", "Tengeneza upya"),
 ];
 
 const VOICE_TR: Table = &[
@@ -3536,6 +3574,8 @@ const VOICE_TR: Table = &[
     ("d_voice_input_missing", "Sesli giriş henüz bu sürümde yok."),
     ("d_voice_pack_missing", "Önce Ayarlar > Ses bölümünden bir ses paketi kur."),
     ("d_voice_capped", "Kayıt beş dakikada durdu."),
+    ("d_msg_edit", "Düzenle ve yeniden gönder"),
+    ("d_msg_regenerate", "Yeniden oluştur"),
 ];
 
 const VOICE_UK: Table = &[
@@ -3556,6 +3596,8 @@ const VOICE_UK: Table = &[
     ("d_voice_input_missing", "Голосового введення ще немає в цій збірці."),
     ("d_voice_pack_missing", "Спершу встанови голосовий пакет у Налаштування > Голос."),
     ("d_voice_capped", "Запис зупинився на п'яти хвилинах."),
+    ("d_msg_edit", "Змінити й надіслати знову"),
+    ("d_msg_regenerate", "Згенерувати знову"),
 ];
 
 const VOICE_UR: Table = &[
@@ -3576,6 +3618,8 @@ const VOICE_UR: Table = &[
     ("d_voice_input_missing", "اس بلڈ میں صوتی ان پٹ ابھی نہیں ہے۔"),
     ("d_voice_pack_missing", "پہلے ترتیبات > آواز میں جا کر وائس پیک انسٹال کریں۔"),
     ("d_voice_capped", "ریکارڈنگ پانچ منٹ پر رک گئی۔"),
+    ("d_msg_edit", "ترمیم کر کے دوبارہ بھیجیں"),
+    ("d_msg_regenerate", "دوبارہ بنائیں"),
 ];
 
 const VOICE_VI: Table = &[
@@ -3596,6 +3640,8 @@ const VOICE_VI: Table = &[
     ("d_voice_input_missing", "Bản dựng này chưa có nhập giọng nói."),
     ("d_voice_pack_missing", "Hãy cài gói giọng nói trong Cài đặt > Giọng nói trước."),
     ("d_voice_capped", "Bản ghi đã dừng ở phút thứ năm."),
+    ("d_msg_edit", "Sửa và gửi lại"),
+    ("d_msg_regenerate", "Tạo lại"),
 ];
 
 const VOICE_ZH: Table = &[
@@ -3616,6 +3662,8 @@ const VOICE_ZH: Table = &[
     ("d_voice_input_missing", "此版本还没有语音输入。"),
     ("d_voice_pack_missing", "请先在设置 > 语音中安装语音包。"),
     ("d_voice_capped", "录音在五分钟时停止。"),
+    ("d_msg_edit", "编辑并重新发送"),
+    ("d_msg_regenerate", "重新生成"),
 ];
 const VOICE_TABLES: &[(&str, Table)] = &[
     ("ar", VOICE_AR),
@@ -3988,6 +4036,8 @@ pub fn get(lang: &str, key: &str) -> Option<&'static str> {
 /// Every key this module is expected to cover.
 pub const KEYS: &[&str] = &[
     "d_voice_speak",
+    "d_msg_edit",
+    "d_msg_regenerate",
     "d_voice_capped",
     "d_voice_pack_missing",
     "d_voice_recording",

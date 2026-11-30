@@ -10,6 +10,7 @@
 
 mod accounts;
 mod backup;
+mod chat_actions;
 mod consent;
 mod engine;
 mod events;
@@ -1905,6 +1906,88 @@ fn run() -> AraResult<()> {
             }
             voice_input::Action::StartRecording => start_recording(&app),
             voice_input::Action::StopAndTranscribe => stop_and_transcribe(&app),
+        }
+    });
+
+    let w = app.as_weak();
+    app.on_message_action(move |index, kind| {
+        if with(|st| st.busy) {
+            return;
+        }
+        let kind = match kind {
+            0 => chat_actions::Kind::EditAndResend,
+            1 => chat_actions::Kind::Delete,
+            _ => chat_actions::Kind::Regenerate,
+        };
+        let index = index.max(0) as usize;
+        let lines: Vec<chat_actions::Line> = with(|st| {
+            st.cur
+                .and_then(|i| st.chats.get(i))
+                .map(|c| {
+                    c.msgs
+                        .iter()
+                        .map(|m| chat_actions::Line {
+                            mine: m.role == "user",
+                            text: m.content.clone(),
+                        })
+                        .collect()
+                })
+                .unwrap_or_default()
+        });
+        match chat_actions::plan(&lines, index, kind) {
+            chat_actions::Plan::Nothing => {}
+            chat_actions::Plan::Delete { index } => {
+                let removed = with(|st| {
+                    let hit = st
+                        .cur
+                        .and_then(|i| st.chats.get_mut(i))
+                        .filter(|c| index < c.msgs.len())
+                        .map(|c| {
+                            c.msgs.remove(index);
+                        });
+                    if hit.is_some() {
+                        save(st);
+                    }
+                    hit.is_some()
+                });
+                if removed {
+                    if let Some(app) = w.upgrade() {
+                        refresh(&app, None);
+                    }
+                }
+            }
+            chat_actions::Plan::PutInInput { text, cut_from } => {
+                with(|st| {
+                    let cut = st
+                        .cur
+                        .and_then(|i| st.chats.get_mut(i))
+                        .filter(|c| cut_from <= c.msgs.len())
+                        .map(|c| c.msgs.truncate(cut_from));
+                    if cut.is_some() {
+                        save(st);
+                    }
+                });
+                if let Some(app) = w.upgrade() {
+                    app.set_input_text(SharedString::from(text));
+                    refresh(&app, None);
+                }
+            }
+            chat_actions::Plan::Resend { text, cut_from } => {
+                with(|st| {
+                    let cut = st
+                        .cur
+                        .and_then(|i| st.chats.get_mut(i))
+                        .filter(|c| cut_from <= c.msgs.len())
+                        .map(|c| c.msgs.truncate(cut_from));
+                    if cut.is_some() {
+                        save(st);
+                    }
+                });
+                if let Some(app) = w.upgrade() {
+                    refresh(&app, None);
+                    start_send(&app, text);
+                }
+            }
         }
     });
     let w = app.as_weak();
