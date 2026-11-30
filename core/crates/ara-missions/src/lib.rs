@@ -115,6 +115,9 @@ pub struct Mission {
     /// retry in progress.
     #[serde(default)]
     pub consecutive_failures: u32,
+    /// Hidden from the task list unless the user asks to see archived tasks.
+    #[serde(default)]
+    pub archived: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -296,6 +299,7 @@ impl MissionStore {
             result: None,
             plan: vec![],
             consecutive_failures: 0,
+            archived: false,
         };
         self.save(&m)?;
         self.audit(&id, now_ms, "created", &m.goal)?;
@@ -409,6 +413,37 @@ impl MissionStore {
     }
 
     /// Resolves a pending approval. Returns the call to execute when approved.
+    /// Archive or restore a mission in the list. Archiving changes nothing about
+    /// the mission itself, so it is allowed in any state.
+    pub fn set_archived(&self, id: &str, archived: bool, now_ms: u64) -> AraResult<Mission> {
+        let mut m = self.get(id)?;
+        m.archived = archived;
+        self.save(&m)?;
+        self.audit(
+            id,
+            now_ms,
+            if archived { "archived" } else { "unarchived" },
+            "",
+        )?;
+        Ok(m)
+    }
+
+    /// Retry a mission that failed or was cancelled: back to Running with a
+    /// clean failure streak. Finished missions are not retried; they are done.
+    pub fn retry(&self, id: &str, now_ms: u64) -> AraResult<Mission> {
+        let mut m = self.get(id)?;
+        if !matches!(m.status, Status::Failed | Status::Cancelled) {
+            return Err(AraError::InvalidInput(
+                "only a failed or cancelled task can be retried".into(),
+            ));
+        }
+        m.status = Status::Running;
+        m.consecutive_failures = 0;
+        self.save(&m)?;
+        self.audit(id, now_ms, "retried", "");
+        Ok(m)
+    }
+
     pub fn decide(
         &self,
         id: &str,

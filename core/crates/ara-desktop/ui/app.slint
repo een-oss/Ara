@@ -129,6 +129,9 @@ export component App inherits Window {
     callback wipe();
     in property <[TaskItem]> tasks;
     in property <bool> task-final: false;
+    in property <bool> task-archived: false;
+    in property <bool> task-retryable: false;
+    in-out property <bool> show-archived: false;
     in property <string> task-detail;
     in property <string> scheduled-tasks;
     in property <string> skills-text;
@@ -141,6 +144,7 @@ export component App inherits Window {
     private property <string> tool-c-value;
     callback create-task(string, string, string, string, bool);
     callback task-action(int);
+    callback show-archived-changed(bool);
     callback select-task(int);
     callback cancel-schedule(int);
     callback select-schedule(int);
@@ -292,6 +296,12 @@ export component App inherits Window {
                     Btn { label: Tr.resume-task; enabled: !busy && selected-task >= 0 && !task-final; clicked => { task-action(1); } }
                     Btn { label: Tr.cancel-task; enabled: selected-task >= 0 && !task-final; clicked => { task-action(2); } }
                 }
+                if page == 3 : HorizontalLayout {
+                    spacing: 8px;
+                    Btn { label: "Retry / إعادة"; enabled: !busy && selected-task >= 0 && task-retryable; clicked => { task-action(4); } }
+                    Btn { label: task-archived ? "Unarchive / إلغاء الأرشفة" : "Archive / أرشفة"; enabled: selected-task >= 0; clicked => { task-action(3); } }
+                }
+                if page == 3 : CheckBox { text: "Show archived / إظهار المؤرشفة"; checked <=> show-archived; toggled => { show-archived-changed(self.checked); } }
                 if page == 3 : Text { text: task-detail; wrap: word-wrap; color: C.text; horizontal-alignment: Tr.align; }
                 if page == 4 : Text { text: Tr.tab-skills; font-size: 26px; color: C.text; horizontal-alignment: Tr.align; }
                 if page == 4 : Text { text: "Local tools / أدوات محلية"; color: C.muted; }

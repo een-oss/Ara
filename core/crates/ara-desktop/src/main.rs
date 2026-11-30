@@ -225,7 +225,8 @@ fn refresh(app: &App, model_index: Option<usize>) {
 }
 
 fn refresh_tasks(app: &App) {
-    let result = with(|st| st.tasks.list());
+    let include_archived = app.get_show_archived();
+    let result = with(|st| st.tasks.list_visible(include_archived));
     match result {
         Ok(missions) => {
             app.set_tasks(ModelRc::new(VecModel::from(
@@ -248,6 +249,8 @@ fn refresh_tasks(app: &App) {
             if missions.is_empty() {
                 app.set_selected_task(-1);
                 app.set_task_final(true);
+                app.set_task_archived(false);
+                app.set_task_retryable(false);
                 app.set_task_detail("".into());
             } else if i >= missions.len() as i32 {
                 app.set_selected_task(0);
@@ -256,6 +259,11 @@ fn refresh_tasks(app: &App) {
             if i >= 0 {
                 if let Some(m) = missions.get(i as usize) {
                     app.set_task_final(m.status.is_final());
+                    app.set_task_archived(m.archived);
+                    app.set_task_retryable(matches!(
+                        m.status,
+                        ara_missions::Status::Failed | ara_missions::Status::Cancelled
+                    ));
                     app.set_task_detail(
                         with(|st| st.tasks.detail(&m.id))
                             .unwrap_or_else(|e| friendly_error(&e))
@@ -534,6 +542,41 @@ fn run() -> AraResult<()> {
         if index < 0 {
             return;
         }
+        if !with(|st| st.busy) && (action == 3 || action == 4) {
+            // A retry with no local model would sit in Running and lock the panel
+            // with nothing able to generate, so it lands Paused like a new task.
+            let available = selected_model(&app).is_some_and(|m| m.installed && !m.cloud);
+            let result = with(|st| {
+                let list = st.tasks.list_visible(app.get_show_archived())?;
+                let m = list
+                    .get(index as usize)
+                    .ok_or_else(|| ara_core_api::AraError::NotFound("task".into()))?;
+                if action == 4 {
+                    st.tasks.retry(&m.id)?;
+                    if !available {
+                        st.tasks.set_status(&m.id, ara_missions::Status::Paused)?;
+                    }
+                    Ok(())
+                } else {
+                    st.tasks.set_archived(&m.id, !m.archived)
+                }
+            });
+            app.set_tasks_status(
+                result
+                    .err()
+                    .map(|e| friendly_error(&e))
+                    .unwrap_or_else(|| {
+                        if action == 4 && !available {
+                            "Retried and paused: select an installed local model, then Resume. / أعيدت ومتوقفة: اختر نموذجًا محليًا مثبتًا ثم استأنف".to_string()
+                        } else {
+                            String::new()
+                        }
+                    })
+                    .into(),
+            );
+            refresh_tasks(&app);
+            return;
+        }
         if with(|st| st.busy) {
             // Stop/pause reaches the running generation; nothing else is safe mid-step.
             if action == 0 || action == 2 {
@@ -561,7 +604,7 @@ fn run() -> AraResult<()> {
             return;
         }
         let result = with(|st| {
-            let list = st.tasks.list()?;
+            let list = st.tasks.list_visible(app.get_show_archived())?;
             let m = list
                 .get(index as usize)
                 .ok_or_else(|| ara_core_api::AraError::NotFound("task".into()))?;
@@ -585,6 +628,12 @@ fn run() -> AraResult<()> {
     });
     let w = app.as_weak();
     app.on_select_schedule(|_| {});
+    let w = app.as_weak();
+    app.on_show_archived_changed(move |_| {
+        if let Some(app) = w.upgrade() {
+            refresh_tasks(&app);
+        }
+    });
     let w = app.as_weak();
     app.on_cancel_schedule(move |index| {
         if with(|st| st.busy) || index < 0 {

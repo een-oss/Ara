@@ -66,6 +66,31 @@ impl Tasks {
     pub fn list(&self) -> AraResult<Vec<Mission>> {
         self.missions.list()
     }
+    /// The task list the user sees: archived tasks only when asked for.
+    pub fn list_visible(&self, include_archived: bool) -> AraResult<Vec<Mission>> {
+        Ok(self
+            .missions
+            .list()?
+            .into_iter()
+            .filter(|m| include_archived || !m.archived)
+            .collect())
+    }
+    pub fn set_archived(&self, id: &str, archived: bool) -> AraResult<()> {
+        let _lock = self
+            .lock
+            .lock()
+            .map_err(|_| AraError::Internal("task lock".into()))?;
+        self.missions.set_archived(id, archived, now())?;
+        Ok(())
+    }
+    pub fn retry(&self, id: &str) -> AraResult<()> {
+        let _lock = self
+            .lock
+            .lock()
+            .map_err(|_| AraError::Internal("task lock".into()))?;
+        self.missions.retry(id, now())?;
+        Ok(())
+    }
     pub fn set_status(&self, id: &str, status: Status) -> AraResult<()> {
         let _lock = self
             .lock
@@ -360,6 +385,25 @@ mod tests {
         assert_eq!(tasks.list().unwrap().len(), before);
         assert!(!d.path().join("missions").join("a.json").exists());
         assert!(!d.path().parent().unwrap().join("escape.json").exists());
+    }
+
+    #[test]
+    fn archived_tasks_hide_until_asked_and_failed_tasks_retry() {
+        let d = tempfile::tempdir().unwrap();
+        let tasks = Tasks::open(d.path()).unwrap();
+        tasks.create("archive me", 20, 30, 0, false).unwrap();
+        let m = tasks.list().unwrap().remove(0);
+        assert_eq!(tasks.list_visible(false).unwrap().len(), 1);
+        tasks.set_archived(&m.id, true).unwrap();
+        assert!(tasks.list_visible(false).unwrap().is_empty());
+        assert_eq!(tasks.list_visible(true).unwrap().len(), 1);
+        tasks.set_archived(&m.id, false).unwrap();
+        assert_eq!(tasks.list_visible(false).unwrap().len(), 1);
+        // A cancelled mission can be retried; a running one cannot.
+        tasks.set_status(&m.id, Status::Cancelled).unwrap();
+        tasks.retry(&m.id).unwrap();
+        assert_eq!(tasks.list().unwrap()[0].status, Status::Running);
+        assert!(tasks.retry(&m.id).is_err());
     }
 
     #[test]
