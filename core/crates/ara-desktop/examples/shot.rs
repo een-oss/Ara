@@ -70,7 +70,7 @@ fn main() {
 
     // 3. error bubble + failed status
     app.set_busy(false);
-    app.set_messages(msgs(&[("مرحبا", true, false), ("تعذّر الرد: ara_cloud:user_quota", false, true)]));
+    app.set_messages(msgs(&[("مرحبا", true, false), ("استخدمت إجابات اليوم عبر الإنترنت. جرّب غدًا أو استخدم نموذجًا على جهازك.", false, true)]));
     app.set_status("فشل التنزيل: لا يوجد اتصال بالإنترنت".into());
     app.set_failed_status(true);
     snap(&win, &format!("{out}/3-error.png"));
@@ -81,6 +81,7 @@ fn main() {
     app.set_model_installed(false);
     snap(&win, &format!("{out}/4-download.png"));
     app.set_model_installed(true);
+    app.set_model_index(1);
     app.set_model_cloud(true);
     app.set_status("".into());
     app.set_show_consent(true);
@@ -88,6 +89,7 @@ fn main() {
 
     // 6. empty state
     app.set_show_consent(false);
+    app.set_model_index(0);
     app.set_model_cloud(false);
     app.set_messages(msgs(&[]));
     snap(&win, &format!("{out}/6-empty.png"));

@@ -12,6 +12,7 @@ const CATALOG: &str = include_str!("../../../catalog/models.json");
 /// Default ARA Cloud endpoint (override with ARA_CLOUD_URL; https only).
 const CLOUD_URL: &str = "https://ara-proxy.zeroxjacks.workers.dev";
 pub const CLOUD_ID: &str = "ara-cloud";
+pub const CONSENT_REQUIRED: &str = "consent_required";
 
 #[derive(Clone, Debug)]
 pub struct ModelInfo {
@@ -81,7 +82,18 @@ impl Engine {
     }
 
     /// Streams the reply through `on_text`. `msgs` are (role, content).
-    pub fn chat(&self, id: &str, msgs: &[(String, String)], on_text: &mut dyn FnMut(&str)) -> AraResult<()> {
+    pub fn chat(
+        &self,
+        id: &str,
+        msgs: &[(String, String)],
+        cloud_consent: bool,
+        on_text: &mut dyn FnMut(&str),
+    ) -> AraResult<()> {
+        // Defense in depth: even if the UI is wrong, no online request is
+        // built or sent without consent.
+        if id == CLOUD_ID && !cloud_consent {
+            return Err(AraError::Unsupported(CONSENT_REQUIRED.into()));
+        }
         let _one_at_a_time = self.busy.lock().map_err(|_| AraError::Internal("lock".into()))?;
         let chat: Vec<ChatMessage> = msgs
             .iter()
@@ -148,4 +160,76 @@ fn install_id(dir: &Path) -> AraResult<String> {
     let id: String = k.iter().take(16).map(|b| format!("{b:02x}")).collect();
     std::fs::write(&p, &id)?;
     Ok(id)
+}
+
+/// Arabic text for an error, same wording as the phone app for ARA Cloud
+/// (`ara_cloud:<code>`, see OnlineSection.kt and values-ar/strings.xml).
+pub fn friendly_error(e: &AraError) -> String {
+    let raw = e.to_string();
+    if raw.contains(CONSENT_REQUIRED) {
+        return "لم يتم إرسال أي شيء: وضع الأونلاين يحتاج موافقتك أولاً.".into();
+    }
+    if let Some(i) = raw.find("ara_cloud:") {
+        let code: String = raw[i + "ara_cloud:".len()..]
+            .chars()
+            .take_while(|c| c.is_alphabetic() || *c == '_')
+            .collect();
+        return match code.as_str() {
+            "user_quota" => "استخدمت إجابات اليوم عبر الإنترنت. جرّب غدًا أو استخدم نموذجًا على جهازك.",
+            "slow_down" | "ip_limit" | "registration_closed" | "busy" => "طلبات كثيرة. انتظر دقيقة وجرّب تاني.",
+            "global_cap" => "سعة الإجابات عبر الإنترنت لليوم خلصت. جرّب بكرة أو استخدم نموذجًا على جهازك.",
+            "disabled" => "ARA Cloud متوقف حاليًا. استخدم نموذجًا على جهازك.",
+            "too_long" => "الرسالة طويلة جدًا على ARA Cloud. اختصرها وجرّب تاني.",
+            _ => "ARA Cloud ما قدرش يرد دلوقتي. جرّب كمان شوية.",
+        }
+        .into();
+    }
+    if raw.contains("strict offline") {
+        return "وضع عدم الاتصال الصارم مفعّل.".into();
+    }
+    format!("حدث خطأ: {raw}")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn engine() -> (Engine, std::path::PathBuf) {
+        let dir = std::env::temp_dir().join(format!("ara-eng-{}-{:?}", std::process::id(), std::thread::current().id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        (Engine::open(&dir).unwrap(), dir)
+    }
+
+    #[test]
+    fn cloud_without_consent_fails_before_any_network_use() {
+        let (mut e, dir) = engine();
+        // Unroutable on purpose: if a request were attempted the error would
+        // be a network error, not the consent error.
+        e.cloud_url = "https://127.0.0.1:1".into();
+        let mut got = String::new();
+        let r = e.chat(CLOUD_ID, &[("user".into(), "hi".into())], false, &mut |t| got.push_str(t));
+        let err = r.unwrap_err().to_string();
+        assert!(err.contains(CONSENT_REQUIRED), "{err}");
+        assert!(got.is_empty());
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn cloud_with_consent_reaches_the_network_layer() {
+        let (mut e, dir) = engine();
+        e.cloud_url = "https://127.0.0.1:1".into();
+        let r = e.chat(CLOUD_ID, &[("user".into(), "hi".into())], true, &mut |_| {});
+        let err = r.unwrap_err().to_string();
+        assert!(!err.contains(CONSENT_REQUIRED), "{err}");
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn friendly_errors_are_arabic_not_codes() {
+        let q = friendly_error(&AraError::InsufficientResources("ara_cloud:user_quota".into()));
+        assert!(q.contains("إجابات اليوم") && !q.contains("ara_cloud"));
+        let o = friendly_error(&AraError::Io("ara_cloud:upstream_failed".into()));
+        assert!(!o.contains("ara_cloud"));
+        assert!(friendly_error(&AraError::Unsupported(CONSENT_REQUIRED.into())).contains("موافقتك"));
+    }
 }

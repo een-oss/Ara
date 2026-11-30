@@ -169,12 +169,17 @@ export component App inherits Window {
             VerticalLayout {
                 padding: 14px;
                 spacing: 8px;
-                Text {
-                    text: "ARA آرا";
-                    color: C.primary;
-                    font-size: 24px;
-                    font-weight: 700;
-                    horizontal-alignment: right;
+                HorizontalLayout {
+                    spacing: 10px;
+                    alignment: end;
+                    Text {
+                        text: "ARA آرا";
+                        color: C.primary;
+                        font-size: 24px;
+                        font-weight: 700;
+                        vertical-alignment: center;
+                    }
+                    Image { source: @image-url("logo.png"); width: 40px; height: 40px; image-fit: contain; }
                 }
                 Btn { label: "+ محادثة جديدة"; primary: true; clicked => { new-chat(); } }
                 ComboBox {
@@ -232,21 +237,21 @@ export component App inherits Window {
         TouchArea { }
         Rectangle {
             width: min(520px, parent.width - 40px);
-            height: 260px;
+            height: 330px;
             background: C.bg;
             border-radius: 20px;
             VerticalLayout {
                 padding: 22px;
                 spacing: 12px;
                 Text {
-                    text: "وضع أونلاين (ARA Cloud)";
+                    text: "تشغيل ARA Cloud؟";
                     font-size: 20px;
                     font-weight: 700;
                     color: C.text;
                     horizontal-alignment: right;
                 }
                 Text {
-                    text: "ستُرسل رسائلك إلى خادم ARA ثم إلى مزوّد نماذج خارجي (Groq أو OpenRouter أو Gemini). لا يكون خاصاً. تُحجب الأسماء والأرقام والإيميلات تلقائياً لكن بلا ضمان كامل. لا تكتب فيه أسراراً.";
+                    text: "عند تشغيل ARA Cloud تخرج رسائل المحادثة من هذا الكمبيوتر عبر الإنترنت. تمر عبر وسيط ARA إلى مزوّدي ذكاء اصطناعي خارجيين. يُرسَل نص المحادثة فقط، وتُخفى الإيميلات وأرقام الهاتف قدر الإمكان. بعض المزوّدين قد تستخدم ما تكتبه لأغراضها، منها التدريب. لا ترسل أسرارًا أو معلومات حساسة. يوجد حد يومي صغير لكل تثبيت.";
                     font-size: 15px;
                     color: C.muted;
                     wrap: word-wrap;
@@ -256,7 +261,7 @@ export component App inherits Window {
                     spacing: 10px;
                     alignment: end;
                     Btn { label: "إلغاء"; width: 110px; clicked => { consent-answer(false); } }
-                    Btn { label: "أوافق"; primary: true; width: 110px; clicked => { consent-answer(true); } }
+                    Btn { label: "فهمت، شغّله"; primary: true; width: 150px; clicked => { consent-answer(true); } }
                 }
             }
         }

@@ -8,12 +8,14 @@
 
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
+mod consent;
 mod engine;
 mod history;
 mod keystore;
 
 use ara_core_api::AraResult;
-use engine::{Engine, CLOUD_ID};
+use consent::{ConsentGate, Decision};
+use engine::{friendly_error, Engine};
 use serde_json::{json, Value};
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 use std::cell::RefCell;
@@ -39,7 +41,7 @@ struct State {
     history: history::History,
     chats: Vec<Chat>,
     cur: Option<usize>,
-    cloud_consent: bool,
+    gate: ConsentGate,
     busy: bool,
     status: String,
     status_failed: bool,
@@ -170,12 +172,14 @@ fn start_send(app: &App, text: String) {
         return;
     }
     let Some(model) = selected_model(app) else { return };
-    if model.cloud && !with(|st| st.cloud_consent) {
-        app.set_show_consent(true);
-        // The text stays in the box: nothing is sent before the answer.
-        PENDING.with(|p| *p.borrow_mut() = Some(text));
-        return;
-    }
+    let text = match with(|st| st.gate.request(text, model.cloud)) {
+        Decision::Send(t) => t,
+        Decision::AskConsent => {
+            // Held in the gate, not sent. Nothing leaves the PC before the answer.
+            app.set_show_consent(true);
+            return;
+        }
+    };
     let (engine, history_msgs) = with(|st| {
         if st.cur.is_none() {
             st.chats.insert(0, Chat { title: String::new(), msgs: vec![] });
@@ -198,8 +202,9 @@ fn start_send(app: &App, text: String) {
     refresh(app, None);
     let chat_idx = with(|st| st.cur).unwrap();
     let id = model.id.clone();
+    let consent = with(|st| st.gate.granted());
     std::thread::spawn(move || {
-        let res = engine.chat(&id, &history_msgs, &mut |chunk| {
+        let res = engine.chat(&id, &history_msgs, consent, &mut |chunk| {
             let chunk = chunk.to_string();
             ui(move |app| {
                 with(|st| {
@@ -219,9 +224,9 @@ fn start_send(app: &App, text: String) {
                             if let Some(m) = c.msgs.last_mut() {
                                 if m.content.is_empty() {
                                     m.failed = true;
-                                    m.content = format!("تعذّر الرد: {e}");
+                                    m.content = friendly_error(&e);
                                 } else {
-                                    m.content.push_str(&format!("\n[توقف: {e}]"));
+                                    m.content.push_str(&format!("\n[توقف: {}]", friendly_error(&e)));
                                 }
                             }
                         }
@@ -233,10 +238,6 @@ fn start_send(app: &App, text: String) {
             refresh(app, None);
         });
     });
-}
-
-thread_local! {
-    static PENDING: RefCell<Option<String>> = const { RefCell::new(None) };
 }
 
 fn run() -> AraResult<()> {
@@ -253,7 +254,7 @@ fn run() -> AraResult<()> {
             history,
             chats,
             cur,
-            cloud_consent: false,
+            gate: ConsentGate::default(),
             busy: false,
             status: String::new(),
             status_failed: false,
@@ -273,7 +274,10 @@ fn run() -> AraResult<()> {
     });
     let w = app.as_weak();
     app.on_new_chat(move || {
-        with(|st| st.cur = None);
+        with(|st| {
+            st.gate.abandon();
+            st.cur = None;
+        });
         if let Some(app) = w.upgrade() {
             refresh(&app, None);
         }
@@ -300,6 +304,7 @@ fn run() -> AraResult<()> {
     });
     let w = app.as_weak();
     app.on_model_changed(move |i| {
+        with(|st| st.gate.abandon());
         if let Some(app) = w.upgrade() {
             refresh(&app, Some(i.max(0) as usize));
         }
@@ -308,12 +313,10 @@ fn run() -> AraResult<()> {
     app.on_consent_answer(move |yes| {
         let Some(app) = w.upgrade() else { return };
         app.set_show_consent(false);
-        let pending = PENDING.with(|p| p.borrow_mut().take());
-        if yes {
-            with(|st| st.cloud_consent = true);
-            if let Some(t) = pending {
-                start_send(&app, t);
-            }
+        // Accepting sends the held text; cancelling sends nothing.
+        let held = with(|st| st.gate.answer(yes));
+        if let Some(t) = held {
+            start_send(&app, t);
         }
     });
     let w = app.as_weak();
@@ -344,7 +347,7 @@ fn run() -> AraResult<()> {
                             st.status_failed = false;
                         }
                         Err(e) => {
-                            st.status = format!("فشل التنزيل: {e}");
+                            st.status = format!("فشل التنزيل: {}", friendly_error(&e));
                             st.status_failed = true;
                         }
                     }
@@ -353,7 +356,6 @@ fn run() -> AraResult<()> {
             });
         });
     });
-    let _ = CLOUD_ID;
     app.run().map_err(|e| ara_core_api::AraError::Internal(e.to_string()))
 }
 
