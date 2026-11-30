@@ -47,3 +47,4 @@ jobs:
         with:
           name: ara-desktop-smoke
           path: smoke/
+# smoke rerun on voice-note head
