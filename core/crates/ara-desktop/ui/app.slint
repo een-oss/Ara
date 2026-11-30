@@ -188,6 +188,7 @@ component Icon inherits Rectangle {
 component RailBtn inherits Rectangle {
     in property <int> kind;
     in property <bool> selected: false;
+    in property <string> label;
     callback clicked();
     height: 40px;
     border-radius: 10px;
@@ -199,6 +200,16 @@ component RailBtn inherits Rectangle {
         y: (parent.height - self.height) / 2;
     }
     ta := TouchArea { clicked => { root.clicked(); } }
+    // Name of the place, shown beside the icon on hover.
+    if ta.has-hover : Rectangle {
+        y: (parent.height - self.height) / 2;
+        x: Tr.rtl ? -self.width - 6px : parent.width + 14px;
+        width: tip.preferred-width + 20px;
+        height: 30px;
+        border-radius: 8px;
+        background: C.text;
+        tip := Text { text: root.label; color: #FFFFFF; font-size: 13px; horizontal-alignment: center; vertical-alignment: center; }
+    }
 }
 
 component Btn inherits Rectangle {
@@ -1000,25 +1011,6 @@ export component App inherits Window {
             }
         }
         Rectangle { x: Tr.rtl ? parent.width - 271px : 270px; width: 1px; height: parent.height; background: C.line; }
-        // The places to go: a narrow rail of icons, like the current assistant apps.
-        Rectangle {
-            x: Tr.rtl ? parent.width - 56px : 0px;
-            width: 56px;
-            height: parent.height;
-            background: C.variant;
-            VerticalLayout {
-                padding: 8px;
-                spacing: 4px;
-                alignment: start;
-                RailBtn { kind: 0; selected: page == 0; clicked => { page = 0; } }
-                RailBtn { kind: 1; selected: page == 1; clicked => { page = 1; } }
-                RailBtn { kind: 2; selected: page == 2; clicked => { page = 2; } }
-                RailBtn { kind: 3; selected: page == 3; clicked => { page = 3; } }
-                RailBtn { kind: 4; selected: page == 4; clicked => { page = 4; } }
-                RailBtn { kind: 5; selected: page == 5; clicked => { page = 5; } }
-                RailBtn { kind: 6; selected: page == 6; clicked => { page = 6; } }
-            }
-        }
         Rectangle {
             x: Tr.rtl ? parent.width - 270px : 56px;
             width: 214px;
@@ -1113,6 +1105,25 @@ export component App inherits Window {
                     font-size: 12px;
                     horizontal-alignment: Tr.align;
                 }
+            }
+        }
+        // The places to go: a narrow rail of icons, like the current assistant apps.
+        Rectangle {
+            x: Tr.rtl ? parent.width - 56px : 0px;
+            width: 56px;
+            height: parent.height;
+            background: C.variant;
+            VerticalLayout {
+                padding: 8px;
+                spacing: 4px;
+                alignment: start;
+                RailBtn { kind: 0; label: Tr.tab-chat; selected: page == 0; clicked => { page = 0; } }
+                RailBtn { kind: 1; label: Tr.tab-security; selected: page == 1; clicked => { page = 1; } }
+                RailBtn { kind: 2; label: Tr.tab-settings; selected: page == 2; clicked => { page = 2; } }
+                RailBtn { kind: 3; label: Tr.tab-tasks; selected: page == 3; clicked => { page = 3; } }
+                RailBtn { kind: 4; label: Tr.tab-skills; selected: page == 4; clicked => { page = 4; } }
+                RailBtn { kind: 5; label: Tr.store-title; selected: page == 5; clicked => { page = 5; } }
+                RailBtn { kind: 6; label: Tr.term-title; selected: page == 6; clicked => { page = 6; } }
             }
         }
     }
