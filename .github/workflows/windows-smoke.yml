@@ -48,3 +48,4 @@ jobs:
           name: ara-desktop-smoke
           path: smoke/
 # smoke rerun on voice-note head
+# smoke rerun on voice-packs-ui head
