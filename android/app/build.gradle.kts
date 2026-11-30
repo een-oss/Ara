@@ -7,6 +7,7 @@ plugins {
 }
 
 val rustJniLibs = layout.buildDirectory.dir("rust/jniLibs")
+val toyboxJniLibs = layout.buildDirectory.dir("toybox/jniLibs")
 val rustKotlin = layout.buildDirectory.dir("rust/kotlin")
 val rustHostLib = layout.buildDirectory.dir("rust/host")
 // Lowered 2026-11-27 from 29.0.14206865 to a widely-available LTS NDK.
@@ -79,6 +80,7 @@ android {
 
     sourceSets.getByName("main") {
         jniLibs.srcDir(rustJniLibs.get().asFile.path)
+        jniLibs.srcDir(toyboxJniLibs.get().asFile.path)
         java.srcDir(rustKotlin.get().asFile.path)
         // Bundled add-on catalog (see bundleAddonsManifest below).
         assets.srcDir(layout.buildDirectory.dir("bundledAssets").get().asFile.path)
@@ -156,6 +158,17 @@ val checkRustToolchain = tasks.register("checkRustToolchain") {
         }
     }
 }
+
+// ARA Terminal: builds toybox (0BSD) for arm64 as libtoybox.so. It ships as a
+// native library so Android lets the app run it from nativeLibraryDir.
+val buildToybox = tasks.register<Exec>("buildToybox") {
+    val script = rootProject.file("../scripts/build-toybox.sh")
+    inputs.file(script)
+    outputs.dir(toyboxJniLibs)
+    environment("ANDROID_NDK_HOME", "$androidSdkDir/ndk/$araNdkVersion")
+    commandLine(script.path, toyboxJniLibs.get().asFile.path)
+}
+tasks.named("preBuild") { dependsOn(buildToybox) }
 
 // Builds the Rust core (all ABIs + host) and generates UniFFI Kotlin bindings.
 val buildRustCore = tasks.register<Exec>("buildRustCore") {
