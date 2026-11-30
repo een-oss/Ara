@@ -9,6 +9,7 @@
 //! (24+ chars); chat text is never logged or stored.
 
 mod quota;
+mod secrets;
 
 use quota::{Deny, Limits, Quota};
 use ring::hmac;
@@ -309,23 +310,18 @@ fn random_hex(n: usize) -> String {
     hex(&b)
 }
 
-fn write_private(p: &std::path::Path, text: &str) {
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::OpenOptionsExt;
-        use std::io::Write;
-        if let Ok(mut f) = std::fs::OpenOptions::new().write(true).create(true).truncate(true).mode(0o600).open(p) {
-            let _ = f.write_all(text.as_bytes());
-        }
-    }
-    #[cfg(not(unix))]
-    {
-        // Windows: the file lives in the user's own profile folder by default.
-        let _ = std::fs::write(p, text);
-    }
-}
-
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some("--show-admin-token") {
+        let state = env("ARA_STATE").unwrap_or_else(|| "ara-server-state.json".into());
+        match secrets::load(std::path::Path::new(&format!("{state}.secrets"))).and_then(|t| t.lines().next().map(String::from)) {
+            Some(t) => println!("{t}"),
+            None => {
+                eprintln!("No generated admin token found (it is only created for a local bind).");
+                std::process::exit(1);
+            }
+        }
+        return;
+    }
     let bind = env("ARA_BIND").unwrap_or_else(|| "127.0.0.1:8787".into());
     let state = env("ARA_STATE").unwrap_or_else(|| "ara-server-state.json".into());
     let mut admin_token = env("ARA_ADMIN_TOKEN").unwrap_or_default();
@@ -339,7 +335,7 @@ fn main() {
             std::process::exit(2);
         }
         let f = std::path::PathBuf::from(format!("{state}.secrets"));
-        let saved = std::fs::read_to_string(&f).unwrap_or_default();
+        let saved = secrets::load(&f).unwrap_or_default();
         let mut it = saved.lines();
         match (it.next(), it.next()) {
             (Some(a), Some(r)) if a.len() >= 24 && r.len() >= 24 => {
@@ -349,8 +345,11 @@ fn main() {
             _ => {
                 admin_token = random_hex(24);
                 reg_secret = random_hex(24);
-                write_private(&f, &format!("{admin_token}\n{reg_secret}\n"));
-                eprintln!("First run: admin token saved in {}", f.display());
+                if !secrets::save(&f, &format!("{admin_token}\n{reg_secret}\n")) {
+                    eprintln!("Could not store the generated secrets safely. Set ARA_ADMIN_TOKEN and ARA_REG_SECRET instead.");
+                    std::process::exit(2);
+                }
+                eprintln!("First run: secrets created in {} (protected for this user)", f.display());
             }
         }
     }

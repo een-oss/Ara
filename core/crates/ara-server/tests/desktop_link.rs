@@ -72,3 +72,31 @@ fn desktop_client_chats_through_local_server() {
     assert!(!upstream.contains("a.b@example.com"), "shield should mask the email before it leaves the app: {upstream}");
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn local_client_does_not_follow_redirects() {
+    // A "local server" that redirects to another loopback port. The client
+    // must not follow it (a real attack would redirect off the machine).
+    let hit = Arc::new(Mutex::new(false));
+    let target_port = free_port();
+    let target = tiny_http::Server::http(format!("127.0.0.1:{target_port}")).unwrap();
+    let hit2 = hit.clone();
+    std::thread::spawn(move || {
+        for r in target.incoming_requests() {
+            *hit2.lock().unwrap() = true;
+            let _ = r.respond(tiny_http::Response::from_string(r#"{"text":"followed"}"#));
+        }
+    });
+    let port = free_port();
+    let srv = tiny_http::Server::http(format!("127.0.0.1:{port}")).unwrap();
+    std::thread::spawn(move || {
+        for r in srv.incoming_requests() {
+            let h = tiny_http::Header::from_bytes(&b"Location"[..], format!("http://127.0.0.1:{target_port}/").as_bytes()).unwrap();
+            let _ = r.respond(tiny_http::Response::empty(307).with_header(h));
+        }
+    });
+    let mut m = ProxyModel::new_local(&format!("http://127.0.0.1:{port}"), "0123456789abcdef", NetworkPolicy::Online, Default::default()).unwrap();
+    let r = m.generate_chat(&[ChatMessage::new(Role::User, "hi")], &GenerationParams::default(), &CancellationToken::new(), &mut |_| {});
+    assert!(r.is_err());
+    assert!(!*hit.lock().unwrap(), "redirect was followed");
+}

@@ -20,3 +20,6 @@ ring = "=0.17.14"
 ara-cloud = { path = "../ara-cloud", default-features = false }
 ara-inference = { path = "../ara-inference", default-features = false }
 ara-core-api.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_Security_Cryptography"] }

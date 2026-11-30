@@ -416,6 +416,7 @@ dependencies = [
  "serde_json",
  "tiny_http",
  "ureq",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]

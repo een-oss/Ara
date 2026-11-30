@@ -98,7 +98,7 @@ fn net(e: impl std::fmt::Display) -> AraError {
 }
 
 fn get_challenge(base: &str) -> AraResult<(String, u32)> {
-    let resp = proxy_agent().get(&format!("{base}/challenge")).call().map_err(net)?;
+    let resp = proxy_agent(false).get(&format!("{base}/challenge")).call().map_err(net)?;
     let status = resp.status().as_u16();
     let text = resp.into_body().read_to_string().map_err(net)?;
     if status != 200 {
@@ -135,7 +135,7 @@ pub fn submit_order(
             "c": c,
             "nonce": nonce,
         });
-        let resp = proxy_agent()
+        let resp = proxy_agent(false)
             .post(&format!("{base}/order"))
             .header("Content-Type", "application/json")
             .send(body.to_string())
@@ -171,7 +171,7 @@ pub fn order_status(
         return Err(bad("bad_request"));
     }
     let base = crate::validate_base_url(base_url)?;
-    let resp = proxy_agent()
+    let resp = proxy_agent(false)
         .get(&format!("{base}/order/status?device_id={device_id}&order_id={order_id}"))
         .call()
         .map_err(net)?;
