@@ -26,7 +26,13 @@ data class Addon(
     val priceUsdLow: String,
     val priceUsdMid: String,
     val priceUsdHigh: String,
+    val free: Boolean = false,
+    /** Percent off when renewing; 0 = no discount (manifest field renewal_discount_percent). */
+    val renewalDiscountPercent: Int = 0,
 ) {
+    /** Paid add-ons are monthly subscriptions: 30 days unless the manifest says otherwise. */
+    val billingDays: Int? get() = if (free) null else (durationDays ?: 30)
+    val isMonthly: Boolean get() = billingDays == 30
     val available: Boolean get() = status == "available"
     fun name(arabic: Boolean) = if (arabic) nameAr else nameEn
     fun desc(arabic: Boolean) = if (arabic) descAr else descEn
@@ -39,6 +45,9 @@ data class AddonCatalog(
     /** Ids (or reasons) of entries skipped as invalid - surfaced in logs. */
     val skipped: Int,
 )
+
+/** Add-ons that need no license: their pack ships in the APK or downloads without a code. */
+val FREE_ADDON_IDS = setOf("arabic-proofreader", "arabic-voice")
 
 object AddonParser {
     private const val TAG = "AddonParser"
@@ -95,6 +104,10 @@ object AddonParser {
             priceUsdLow = o.optString("price_usd_low", ""),
             priceUsdMid = o.optString("price_usd_mid", ""),
             priceUsdHigh = o.optString("price_usd_high", ""),
+            // The Arabic proofreader and the voice pack are free. The id list
+            // covers a cached or older manifest that lacks the flag.
+            free = o.optBoolean("free", false) || id in FREE_ADDON_IDS,
+            renewalDiscountPercent = o.optInt("renewal_discount_percent", 0).coerceIn(0, 100),
         )
     }
 }

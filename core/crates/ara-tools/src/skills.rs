@@ -226,6 +226,46 @@ For building a business: structure the conversation (idea, target customer, cost
             "Use smarthome_list_devices to see what's connected and its current state before acting — never guess an entity id. Use smarthome_control_device to act on exactly one device per call (e.g. domain=light, service=turn_on, entity_id=light.kitchen); every call is confirmed by the user before it runs, so don't ask for confirmation yourself in text, just call the tool. Never invent a device that wasn't in the list.",
             &["smarthome_list_devices", "smarthome_control_device"],
         ),
+        skill(
+            "writing",
+            "Writing and editing",
+            "الكتابة والتحرير",
+            "Write, rewrite and proofread text: emails, letters, posts, summaries.",
+            "Write or edit in the user's language and tone. Keep their meaning, fix spelling and grammar, and offer one short alternative only when asked. Do not add facts the user did not give.",
+            &["copy_to_clipboard", "text_stats"],
+        ),
+        skill(
+            "translation",
+            "Translation",
+            "الترجمة",
+            "Translate text between languages and explain word choices.",
+            "Translate faithfully into the language the user asks for. Keep names, numbers and formatting. For Arabic, use clear Modern Standard Arabic unless the user asks for a dialect. Say so when a phrase has no exact equivalent.",
+            &["copy_to_clipboard"],
+        ),
+        skill(
+            "study",
+            "Explain and study",
+            "الشرح والمذاكرة",
+            "Explain topics step by step, make summaries, quizzes and study plans.",
+            "Explain simply first, then add detail. Use short steps and one example. For quizzes, ask one question at a time and wait for the answer. If unsure of a fact, say so.",
+            &["copy_to_clipboard"],
+        ),
+        skill(
+            "coding",
+            "Coding help",
+            "مساعد البرمجة",
+            "Explain, write and debug code in common languages.",
+            "Give working, minimal code in a fenced block with the language name, then a short explanation. Ask for the error message when debugging. Do not claim you ran the code.",
+            &["copy_to_clipboard"],
+        ),
+        skill(
+            "terminal",
+            "Workspace terminal (read-only)",
+            "الطرفية (قراءة فقط)",
+            "Look at files in ARA's own workspace folder with a few read-only commands. Not a shell.",
+            "Use the terminal tool for ONE command per call (ls, cat, head, tail, wc, grep, find, echo, pwd). Paths are relative to the workspace folder. It cannot write, delete, run programs, use pipes or redirects, or leave the folder; do not try. The user approves each command, so just call the tool. Never claim output you did not get.",
+            &["terminal"],
+        ),
     ]
 }
 
@@ -447,6 +487,32 @@ const TRIGGERS: &[(&str, &[&str])] = &[
             "thermostat",
         ],
     ),
+    (
+        "writing",
+        &["اكتب لي", "اكتبلي", "صياغة", "صيغ لي", "حرر", "راجع النص", "proofread", "rewrite", "write an email", "draft a", "عدل النص"],
+    ),
+    (
+        "translation",
+        &["ترجم", "ترجمة", "translate", "translation", "بالانجليزي", "بالعربي"],
+    ),
+    (
+        "study",
+        &["اشرح", "اشرحلي", "explain", "ذاكر", "مذاكرة", "اختبرني", "quiz me", "study plan", "خطة مذاكرة"],
+    ),
+    (
+        "coding",
+        &["كود", "برمجة", "code", "python", "javascript", "kotlin", "rust", "bug", "function", "دالة", "سكريبت"],
+    ),
+    (
+        "terminal",
+        &[
+            "الطرفية",
+            "التيرمنال",
+            "=terminal",
+            "workspace folder",
+            "مجلد العمل",
+        ],
+    ),
 ];
 
 /// Picks the skills relevant to a user message, so only their tools are put
@@ -459,6 +525,7 @@ pub fn route(message: &str, available: &[SkillManifest]) -> Vec<String> {
         .split(|c: char| !c.is_alphanumeric() && c != '%' && c != '٪')
         .filter(|t| !t.is_empty())
         .collect();
+    // At most 3 skills per message: a smaller prompt is faster on phones.
     TRIGGERS
         .iter()
         .filter(|(id, words)| {
@@ -467,6 +534,7 @@ pub fn route(message: &str, available: &[SkillManifest]) -> Vec<String> {
                     || (*id == "math" && has_math))
         })
         .map(|(id, _)| id.to_string())
+        .take(3)
         .collect()
 }
 

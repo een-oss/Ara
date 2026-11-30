@@ -38,8 +38,8 @@ android {
         applicationId = "ai.ara.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 5
-        versionName = "0.5.0"
+        versionCode = 7
+        versionName = "v1"
         // armeabi-v7a: older/budget 32-bit-only devices (e.g. Samsung
         // Galaxy Tab A6, 2016) have no 64-bit ABI at all — without this,
         // the app installs but crashes immediately on launch because the
@@ -109,7 +109,15 @@ val bundleAddonsManifest = tasks.register<Copy>("bundleAddonsManifest") {
     from(manifest) { rename("manifest.json", "addons_manifest.json") }
     into(layout.buildDirectory.dir("bundledAssets"))
 }
-tasks.named("preBuild") { dependsOn(bundleAddonsManifest) }
+// Free add-on packs (plain role packs, no license) ship inside the APK.
+val bundleFreePacks = tasks.register<Copy>("bundleFreePacks") {
+    val pack = rootProject.file("../addons/packs/arabic-proofreader.json")
+    inputs.file(pack)
+    outputs.dir(layout.buildDirectory.dir("bundledAssets/packs"))
+    from(pack)
+    into(layout.buildDirectory.dir("bundledAssets/packs"))
+}
+tasks.named("preBuild") { dependsOn(bundleAddonsManifest, bundleFreePacks) }
 
 // Pre-flight check: lists every missing piece of the Rust toolchain in
 // ONE clear message, instead of the user chasing them one by one through

@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package ai.ara.app
 
 import android.text.format.Formatter
@@ -10,6 +12,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -142,7 +145,7 @@ fun SkillsScreen(bridge: CoreBridge) {
                         val p = perms.getString(i)
                         val current = grants.optString(p, "denied")
                         Text(permissionLabel(p), style = MaterialTheme.typography.labelLarge)
-                        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                             GRANTS.forEach { (g, label) ->
                                 FilterChip(selected = current == g, onClick = {
                                     scope.launch { bridge.io { setPermission(p, g) }; reload++ }
@@ -230,5 +233,6 @@ private fun permissionLabel(p: String): String = stringResource(when (p) {
     "open_web" -> R.string.perm_web
     "memory" -> R.string.perm_memory
     "smart_home" -> R.string.perm_smart_home
+    "terminal" -> R.string.perm_terminal
     else -> R.string.perm_files
 })

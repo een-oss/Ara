@@ -10,6 +10,7 @@
 //!   Together presets, or any compatible endpoint.
 
 pub mod image_gen;
+pub mod orders;
 pub mod proxy;
 pub mod shield;
 

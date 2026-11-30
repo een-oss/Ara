@@ -12,7 +12,7 @@
       "order": 1,
       "version": 1,
       "status": "coming_soon",
-      "duration_days": null,
+      "duration_days": 30,
       "min_ram_gb": 3,
       "min_free_mb": 50,
       "device": "any",
@@ -21,7 +21,10 @@
       "price_usd_mid": "4.99",
       "price_usd_high": "7.99",
       "pack_url": null,
-      "pack_bytes": null
+      "pack_bytes": null,
+      "free": false,
+      "billing": "monthly",
+      "renewal_discount_percent": 20
     },
     {
       "id": "arabic-proofreader",
@@ -33,7 +36,7 @@
       "icon": "ic_addon_proof",
       "order": 2,
       "version": 1,
-      "status": "coming_soon",
+      "status": "available",
       "duration_days": null,
       "min_ram_gb": 3,
       "min_free_mb": 30,
@@ -43,7 +46,8 @@
       "price_usd_mid": "4.99",
       "price_usd_high": "7.99",
       "pack_url": null,
-      "pack_bytes": null
+      "pack_bytes": null,
+      "free": true
     },
     {
       "id": "formal-writer",
@@ -56,7 +60,7 @@
       "order": 3,
       "version": 1,
       "status": "coming_soon",
-      "duration_days": null,
+      "duration_days": 30,
       "min_ram_gb": 3,
       "min_free_mb": 30,
       "device": "any",
@@ -65,7 +69,10 @@
       "price_usd_mid": "4.99",
       "price_usd_high": "7.99",
       "pack_url": null,
-      "pack_bytes": null
+      "pack_bytes": null,
+      "free": false,
+      "billing": "monthly",
+      "renewal_discount_percent": 20
     },
     {
       "id": "personal-assistant",
@@ -78,7 +85,7 @@
       "order": 4,
       "version": 1,
       "status": "coming_soon",
-      "duration_days": null,
+      "duration_days": 30,
       "min_ram_gb": 3,
       "min_free_mb": 50,
       "device": "any",
@@ -87,7 +94,10 @@
       "price_usd_mid": "4.99",
       "price_usd_high": "7.99",
       "pack_url": null,
-      "pack_bytes": null
+      "pack_bytes": null,
+      "free": false,
+      "billing": "monthly",
+      "renewal_discount_percent": 20
     },
     {
       "id": "marketing-suite",
@@ -100,7 +110,7 @@
       "order": 5,
       "version": 1,
       "status": "coming_soon",
-      "duration_days": null,
+      "duration_days": 30,
       "min_ram_gb": 3,
       "min_free_mb": 40,
       "device": "any",
@@ -109,7 +119,10 @@
       "price_usd_mid": "4.99",
       "price_usd_high": "7.99",
       "pack_url": null,
-      "pack_bytes": null
+      "pack_bytes": null,
+      "free": false,
+      "billing": "monthly",
+      "renewal_discount_percent": 20
     },
     {
       "id": "images-suite",
@@ -122,7 +135,7 @@
       "order": 6,
       "version": 1,
       "status": "coming_soon",
-      "duration_days": null,
+      "duration_days": 30,
       "min_ram_gb": 3,
       "min_free_mb": 500,
       "device": "any",
@@ -131,7 +144,10 @@
       "price_usd_mid": "4.99",
       "price_usd_high": "7.99",
       "pack_url": null,
-      "pack_bytes": null
+      "pack_bytes": null,
+      "free": false,
+      "billing": "monthly",
+      "renewal_discount_percent": 20
     },
     {
       "id": "arabic-voice",
@@ -143,17 +159,18 @@
       "icon": "ic_addon_voice",
       "order": 7,
       "version": 1,
-      "status": "coming_soon",
+      "status": "available",
       "duration_days": null,
-      "min_ram_gb": 5,
-      "min_free_mb": 800,
+      "min_ram_gb": 3,
+      "min_free_mb": 100,
       "device": "any",
       "price_egp_eg": 50,
       "price_usd_low": "2.99",
       "price_usd_mid": "4.99",
       "price_usd_high": "7.99",
       "pack_url": null,
-      "pack_bytes": null
+      "pack_bytes": null,
+      "free": true
     },
     {
       "id": "business-assistant",
@@ -166,7 +183,7 @@
       "order": 8,
       "version": 1,
       "status": "coming_soon",
-      "duration_days": null,
+      "duration_days": 30,
       "min_ram_gb": 5,
       "min_free_mb": 300,
       "device": "any",
@@ -175,20 +192,23 @@
       "price_usd_mid": "4.99",
       "price_usd_high": "7.99",
       "pack_url": null,
-      "pack_bytes": null
+      "pack_bytes": null,
+      "free": false,
+      "billing": "monthly",
+      "renewal_discount_percent": 20
     },
     {
       "id": "knowledge-law-eg",
       "kind": "knowledge",
       "name_ar": "مكتبة القانون المصري",
       "name_en": "Egyptian Law Library",
-      "desc_ar": "حزمة معرفة قانونية منتقاة بالمصادر تعمل دون إنترنت وتُحدَّث دوريًا — ترخيص سنة ثم تجديد بنصف السعر.",
-      "desc_en": "A curated offline legal knowledge pack with sources, updated periodically - one-year license, half-price renewal.",
+      "desc_ar": "حزمة معرفة قانونية منتقاة بالمصادر تعمل دون إنترنت وتُحدَّث دوريًا. اشتراك شهري.",
+      "desc_en": "A curated offline legal knowledge pack with sources, updated periodically. Monthly subscription.",
       "icon": "ic_addon_law",
       "order": 9,
       "version": 1,
       "status": "coming_soon",
-      "duration_days": 365,
+      "duration_days": 30,
       "min_ram_gb": 5,
       "min_free_mb": 300,
       "device": "any",
@@ -197,7 +217,10 @@
       "price_usd_mid": "4.99",
       "price_usd_high": "7.99",
       "pack_url": null,
-      "pack_bytes": null
+      "pack_bytes": null,
+      "free": false,
+      "billing": "monthly",
+      "renewal_discount_percent": 20
     },
     {
       "id": "pro-model",
@@ -210,7 +233,7 @@
       "order": 10,
       "version": 1,
       "status": "coming_soon",
-      "duration_days": null,
+      "duration_days": 30,
       "min_ram_gb": 7,
       "min_free_mb": 5000,
       "device": "any",
@@ -219,7 +242,10 @@
       "price_usd_mid": "4.99",
       "price_usd_high": "7.99",
       "pack_url": null,
-      "pack_bytes": null
+      "pack_bytes": null,
+      "free": false,
+      "billing": "monthly",
+      "renewal_discount_percent": 20
     }
   ]
 }

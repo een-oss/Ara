@@ -51,7 +51,6 @@ fun OnlineSection(bridge: CoreBridge, strictOffline: Boolean) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     var on by remember { mutableStateOf(false) }
-    var asking by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(strictOffline) { on = runCatching { bridge.io { onlineReady() } }.getOrDefault(false) }
 
@@ -67,7 +66,13 @@ fun OnlineSection(bridge: CoreBridge, strictOffline: Boolean) {
                     enabled = !strictOffline,
                     onCheckedChange = { want ->
                         error = null
-                        if (want) asking = true else {
+                        if (want) {
+                            scope.launch {
+                                runCatching { bridge.io { setOnlineMode(true, araCloudInstallId(ctx)) } }
+                                    .onSuccess { on = true }
+                                    .onFailure { error = it.message }
+                            }
+                        } else {
                             on = false
                             scope.launch { runCatching { bridge.io { setOnlineMode(false, "") } } }
                         }
@@ -79,27 +84,6 @@ fun OnlineSection(bridge: CoreBridge, strictOffline: Boolean) {
             }
             error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
         }
-    }
-
-    if (asking) {
-        AlertDialog(
-            onDismissRequest = { asking = false },
-            title = { Text(stringResource(R.string.online_consent_title)) },
-            text = { Text(stringResource(R.string.online_consent_body)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    asking = false
-                    scope.launch {
-                        runCatching { bridge.io { setOnlineMode(true, araCloudInstallId(ctx)) } }
-                            .onSuccess { on = true }
-                            .onFailure { error = it.message }
-                    }
-                }) { Text(stringResource(R.string.online_consent_accept)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { asking = false }) { Text(stringResource(R.string.online_consent_cancel)) }
-            },
-        )
     }
 }
 

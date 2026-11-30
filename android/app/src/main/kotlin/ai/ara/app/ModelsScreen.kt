@@ -269,6 +269,13 @@ fun ModelsScreen(bridge: CoreBridge) {
                                                 style = MaterialTheme.typography.bodySmall,
                                                 color = MaterialTheme.colorScheme.error,
                                             )
+                                            val ex = m.getJSONObject("excluded")
+                                            // Slightly too big for the memory rule (up to 25% over): allow it with a warning.
+                                            if (ex.getString("reason") == "insufficient_memory" &&
+                                                ex.getLong("required") <= (ex.getLong("budget") * 1.25).toLong()
+                                            ) {
+                                                StretchAction(m, bridge, downloads, busy, bytes = ::bytes, act = ::act)
+                                            }
                                         }
                                     }
                                 }
@@ -383,7 +390,7 @@ private fun ModelCard(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(m.getString("display_name"), style = MaterialTheme.typography.titleMedium)
-                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                         if (m.optBoolean("recommended")) {
                             Text(stringResource(R.string.recommended),
                                 style = MaterialTheme.typography.bodySmall,
@@ -589,6 +596,10 @@ private fun VoicePacksCard(
         Column(Modifier.padding(Spacing.lg), verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
             Text(stringResource(R.string.voice_section_title), style = MaterialTheme.typography.titleMedium)
             Text(stringResource(R.string.voice_section_note), style = MaterialTheme.typography.bodySmall)
+            Text(
+                stringResource(R.string.voice_device_lang, java.util.Locale.getDefault().displayLanguage),
+                style = MaterialTheme.typography.bodySmall,
+            )
             voiceStates.forEach { s ->
                 val p = s.pack
                 val dl = voiceDl[p.id]
@@ -606,7 +617,7 @@ private fun VoicePacksCard(
                                 progress = { if (dl.second > 0) dl.first.toFloat() / dl.second else 0f },
                                 modifier = Modifier.fillMaxWidth(),
                             )
-                            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                                 Text("${bytes(dl.first)} / ${bytes(dl.second)}",
                                     style = MaterialTheme.typography.bodySmall)
                                 TextButton({ voiceCancel[p.id] = true }) {
@@ -615,7 +626,7 @@ private fun VoicePacksCard(
                             }
                         }
                         s.installed -> {
-                            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                                 Text(
                                     if (s.verified) stringResource(R.string.voice_downloaded_verified)
                                     else stringResource(R.string.voice_installed),
@@ -634,7 +645,7 @@ private fun VoicePacksCard(
                                 Text(packError, style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.error)
                             }
-                            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                                 OutlinedButton({
                                     voiceCancel[p.id] = false
                                     voiceErrors.remove(p.id)
@@ -697,6 +708,49 @@ private fun VoicePacksCard(
             dismissButton = {
                 TextButton({ voiceDeleteTarget = null }) { Text(stringResource(R.string.cancel)) }
             },
+        )
+    }
+}
+
+/** A model up to 25% over the memory rule: download or use it only after a
+ *  clear warning (slow, may close the app). Far larger ones stay blocked. */
+@Composable
+private fun StretchAction(
+    m: JSONObject,
+    bridge: CoreBridge,
+    downloads: ModelDownloads,
+    busy: String?,
+    bytes: (Long) -> String,
+    act: (String, suspend () -> Unit) -> Unit,
+) {
+    val id = m.getString("id")
+    val ctx = LocalContext.current
+    val installed = m.getJSONObject("install").getString("state") == "installed"
+    val partial = m.getJSONObject("install").optLong("bytes", 0)
+    val size = m.getLong("file_size_bytes")
+    val dl = downloads.active[id]
+    var ask by remember { mutableStateOf(false) }
+    Text(stringResource(R.string.stretch_note), style = MaterialTheme.typography.bodySmall)
+    when {
+        dl != null -> OutlinedButton({ downloads.cancel(id) }) { Text(stringResource(R.string.cancel)) }
+        installed && !m.optBoolean("loaded") ->
+            OutlinedButton(enabled = busy == null, onClick = { ask = true }) { Text(stringResource(R.string.stretch_use)) }
+        !installed -> OutlinedButton(onClick = { ask = true }) { Text(stringResource(R.string.stretch_download)) }
+        else -> {}
+    }
+    if (ask) {
+        AlertDialog(
+            onDismissRequest = { ask = false },
+            title = { Text(stringResource(R.string.stretch_title)) },
+            text = { Text(stringResource(R.string.stretch_body, bytes(size))) },
+            confirmButton = {
+                TextButton(onClick = {
+                    ask = false
+                    if (installed) act(id) { bridge.io { loadModel(id) } }
+                    else downloads.start(ctx, id, partial, size)
+                }) { Text(stringResource(R.string.stretch_confirm)) }
+            },
+            dismissButton = { TextButton(onClick = { ask = false }) { Text(stringResource(R.string.cancel)) } },
         )
     }
 }

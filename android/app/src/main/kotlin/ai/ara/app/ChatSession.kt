@@ -81,6 +81,11 @@ class ChatSession private constructor(private val app: Context) {
                 }
             }
             if (id != null && !id.startsWith("cloud:")) modelPrefs.edit().putString("last_model", id).apply()
+            // ARA Cloud counts as a ready model: with no local model loaded
+            // the core answers through it, so the composer must stay enabled.
+            if (id == null && runCatching { bridge.io { onlineReady() } }.getOrDefault(false)) {
+                id = "cloud:ara-online/proxy"
+            }
             loaded = id
         }
     }

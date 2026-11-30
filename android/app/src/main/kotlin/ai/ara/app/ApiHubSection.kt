@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package ai.ara.app
 
 import androidx.compose.animation.AnimatedVisibility
@@ -7,6 +9,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -63,6 +66,9 @@ fun ApiHubSection(bridge: CoreBridge, strictOffline: Boolean) {
     var providers by remember { mutableStateOf(emptyList<JSONObject>()) }
     var adding by remember { mutableStateOf<JSONObject?>(null) } // preset being added
     var model by remember { mutableStateOf("") }
+    var editing by remember { mutableStateOf(false) }
+    var modelChoices by remember { mutableStateOf(emptyList<String>()) }
+    var activeModel by remember { mutableStateOf<String?>(null) }
     var key by remember { mutableStateOf("") }
     var shield by remember { mutableStateOf(true) }
     var status by remember { mutableStateOf<String?>(null) }
@@ -89,6 +95,7 @@ fun ApiHubSection(bridge: CoreBridge, strictOffline: Boolean) {
     LaunchedEffect(reload) {
         status = try {
             providers = JSONArray(bridge.io { providers() }).objects()
+            activeModel = bridge.io { loadedModel() }
             tokenSaving = bridge.io { tokenSaving() }
             autoRouter = bridge.io { autoRouter() }
             routerModel = bridge.io { routerCloudModel() }
@@ -109,6 +116,9 @@ fun ApiHubSection(bridge: CoreBridge, strictOffline: Boolean) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(p.getString("name"))
+                        if (activeModel?.startsWith("cloud:$id/") == true) {
+                            Text(stringResource(R.string.provider_in_use), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
+                        }
                         Text(
                             "${p.getString("model")} · " + stringResource(
                                 if (p.optBoolean("shield", true)) R.string.shield_on else R.string.shield_off,
@@ -133,6 +143,14 @@ fun ApiHubSection(bridge: CoreBridge, strictOffline: Boolean) {
                             busy = false
                         }
                     }) { Text(stringResource(R.string.use_provider)) }
+                    TextButton(enabled = !busy, onClick = {
+                        adding = JSONObject().put("id", id).put("name", p.getString("name")).put("base_url", p.getString("base_url"))
+                        model = p.getString("model")
+                        key = ""
+                        shield = p.optBoolean("shield", true)
+                        editing = true
+                        modelChoices = emptyList()
+                    }) { Text(stringResource(R.string.provider_edit)) }
                     TextButton(enabled = !busy, onClick = { confirmDelete = p }) {
                         Text(stringResource(R.string.delete))
                     }
@@ -204,6 +222,8 @@ fun ApiHubSection(bridge: CoreBridge, strictOffline: Boolean) {
                                     },
                                     onClick = {
                                         adding = pr
+                                        editing = false
+                                        modelChoices = emptyList()
                                         model = ""
                                         key = ""
                                         shield = true
@@ -222,6 +242,18 @@ fun ApiHubSection(bridge: CoreBridge, strictOffline: Boolean) {
                     placeholder = { Text(stringResource(R.string.model_id_hint)) },
                     singleLine = true,
                 )
+                if (modelChoices.isNotEmpty()) {
+                    var pick by remember { mutableStateOf(false) }
+                    Box {
+                        OutlinedButton(onClick = { pick = true }) { Text(stringResource(R.string.pick_model)) }
+                        DropdownMenu(pick, { pick = false }) {
+                            modelChoices.forEach { mid ->
+                                DropdownMenuItem(text = { Text(mid) }, onClick = { model = mid; pick = false })
+                            }
+                        }
+                    }
+                }
+                if (editing) Text(stringResource(R.string.key_blank_keeps), style = MaterialTheme.typography.bodySmall)
                 OutlinedTextField(
                     key, { key = it }, Modifier.fillMaxWidth(),
                     label = { Text(stringResource(R.string.api_key)) },
@@ -234,16 +266,18 @@ fun ApiHubSection(bridge: CoreBridge, strictOffline: Boolean) {
                     }
                     Switch(shield, { shield = it })
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(enabled = !busy && key.isNotBlank(), onClick = {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(enabled = !busy && (key.isNotBlank() || editing), onClick = {
                         scope.launch {
                             busy = true
                             ok = null
                             status = try {
-                                val count = bridge.io {
-                                    cloudModels(preset.getString("base_url"), key.trim()).size
+                                val useKey = key.trim().ifBlank { vault.get("apihub_${preset.getString("id")}").orEmpty() }
+                                val list = bridge.io {
+                                    cloudModels(preset.getString("base_url"), useKey)
                                 }
-                                ok = String.format(connectionOkTemplate, count)
+                                modelChoices = list.sorted().take(60)
+                                ok = String.format(connectionOkTemplate, list.size)
                                 null
                             } catch (e: Exception) {
                                 e.rethrowIfCancellation().message
@@ -251,10 +285,38 @@ fun ApiHubSection(bridge: CoreBridge, strictOffline: Boolean) {
                             busy = false
                         }
                     }) { Text(stringResource(R.string.test_connection)) }
-                    Button(enabled = !busy && model.isNotBlank() && key.isNotBlank(), onClick = {
-                        consentFor = preset
+                    Button(enabled = !busy && model.isNotBlank() && (key.isNotBlank() || editing), onClick = {
+                        if (!editing) consentFor = preset else {
+                            // Editing an existing provider: same address keeps its saved consent.
+                            scope.launch {
+                                busy = true
+                                ok = null
+                                status = try {
+                                    bridge.io {
+                                        saveProvider(
+                                            JSONObject()
+                                                .put("id", preset.getString("id"))
+                                                .put("name", preset.getString("name"))
+                                                .put("base_url", preset.getString("base_url"))
+                                                .put("model", model.trim())
+                                                .put("shield", shield)
+                                                .toString(),
+                                        )
+                                    }
+                                    if (key.isNotBlank()) vault.put("apihub_${preset.getString("id")}", key.trim())
+                                    adding = null
+                                    editing = false
+                                    key = ""
+                                    reload++
+                                    null
+                                } catch (e: Exception) {
+                                    e.rethrowIfCancellation().message
+                                }
+                                busy = false
+                            }
+                        }
                     }) { Text(stringResource(R.string.save)) }
-                    TextButton(onClick = { adding = null }) { Text(stringResource(R.string.cancel)) }
+                    TextButton(onClick = { adding = null; editing = false }) { Text(stringResource(R.string.cancel)) }
                 }
             }
 

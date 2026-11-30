@@ -206,7 +206,7 @@ fun ChatScreen(
     // core (default "general"); the store is reachable from More.
     LaunchedEffect(Unit) { session.refreshLoaded(bridge) }
     LaunchedEffect(Unit) { ensureRouterReady(ctx, bridge) }
-    LaunchedEffect(Unit) { ensureOnlineReady(ctx, bridge) }
+    LaunchedEffect(Unit) { ensureOnlineReady(ctx, bridge); session.refreshLoaded(bridge) }
     // An "Ask Ara" text-selection prefills the input for review (never
     // sent). Item 13: the nonce re-applies an identical repeated
     // selection, and the text is cleared once consumed so it never
@@ -273,6 +273,29 @@ fun ChatScreen(
                         style = MaterialTheme.typography.labelSmall,
                         modifier = Modifier.padding(start = Spacing.sm),
                     )
+                }
+            }
+        }
+
+        // One-time announcement for the Facebook page. The X (or the back
+        // button) closes it for good.
+        val fbPrefs = remember { ctx.getSharedPreferences("ara_ui", android.content.Context.MODE_PRIVATE) }
+        var fbCardOpen by remember { mutableStateOf(!fbPrefs.getBoolean("fb_card_seen", false)) }
+        if (fbCardOpen) {
+            val closeFb = { fbCardOpen = false; fbPrefs.edit().putBoolean("fb_card_seen", true).apply() }
+            androidx.activity.compose.BackHandler(onBack = closeFb)
+            val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
+            androidx.compose.material3.Card(
+                Modifier.fillMaxWidth().padding(horizontal = Spacing.lg, vertical = Spacing.sm),
+            ) {
+                Row(Modifier.padding(Spacing.md), verticalAlignment = Alignment.CenterVertically) {
+                    androidx.compose.material3.TextButton(
+                        onClick = { uriHandler.openUri("https://www.facebook.com/profile.php?id=61596644535428") },
+                        modifier = Modifier.weight(1f),
+                    ) { Text(stringResource(R.string.fb_card_title)) }
+                    androidx.compose.material3.IconButton(onClick = closeFb) {
+                        Text("\u2715", style = MaterialTheme.typography.titleMedium)
+                    }
                 }
             }
         }

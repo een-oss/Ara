@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package ai.ara.app
 
 import android.Manifest
@@ -23,6 +25,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.Spacer
@@ -267,7 +270,7 @@ class MainActivity : ComponentActivity() {
                     Text(failure.message, style = MaterialTheme.typography.bodySmall)
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = {
                     val clip = ctx.getSystemService(ClipboardManager::class.java)
                     clip?.setPrimaryClip(ClipData.newPlainText("Ara crash", failure.message))
@@ -354,22 +357,9 @@ private fun AraApp(
 ) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     val ctx = LocalContext.current
-    // Item 19: Terms + Privacy on first run with an explicit Accept; the
-    // dialog cannot be dismissed without choosing. Declining closes the
-    // app (no acceptance, no service) and the choice is asked again on
-    // the next launch.
-    var termsAccepted by remember { mutableStateOf(readTermsAcceptedPref(ctx)) }
-    if (!termsAccepted) {
-        TermsDialog(
-            onDismiss = { findActivity(ctx)?.finishAffinity() },
-            requireAcceptance = true,
-            onAccept = {
-                writeTermsAcceptedPref(ctx, true)
-                termsAccepted = true
-            },
-        )
-        return
-    }
+    // The Terms & Conditions page opens ONLY when the user taps the terms
+    // link in Settings. Nothing blocks or covers the app at launch (user
+    // instruction, 2026-11-28 5:09 PM, repeated 2026-11-29).
     var reduceMotionPref by remember { mutableStateOf(readReduceMotionPref(ctx)) }
     var speakRepliesPref by remember { mutableStateOf(readSpeakRepliesPref(ctx)) }
     var enterSendsPref by remember { mutableStateOf(readEnterSendsPref(ctx)) }
@@ -462,7 +452,7 @@ private fun AraApp(
                                 style = MaterialTheme.typography.titleSmall,
                                 color = MaterialTheme.colorScheme.error,
                             )
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 TextButton(onClick = {
                                     val clip = ctx.getSystemService(ClipboardManager::class.java)
                                     clip?.setPrimaryClip(ClipData.newPlainText("Ara crash", report))

@@ -60,6 +60,9 @@ pub struct Coordinator<'a> {
     pub persona: Option<&'a Persona>,
 }
 
+/// Always appended to the system prompt (Terms clause 10).
+const CONTENT_RULE: &str = "\n\n# Content rule\nDo not write songs, lyrics or music, and do not write sexual or pornographic content. Refuse that part politely in one sentence. You may still discuss the topic in general, for example explain a ruling or give facts.";
+
 impl Coordinator<'_> {
     /// Runs one user turn. `history` excludes the system prompt.
     pub fn run_turn(
@@ -92,6 +95,9 @@ impl Coordinator<'_> {
         if let Some(p) = self.persona.filter(|p| p.id != "general") {
             sys.push_str(&format!("\n\n# Mode: {}\n{}", p.name_en, p.instructions));
         }
+        // App rule: no songs/music and no sexual or pornographic content.
+        // Discussing the topic (e.g. the ruling) stays allowed.
+        sys.push_str(CONTENT_RULE);
         if !self.extra_system.is_empty() {
             sys.push_str("\n\n");
             sys.push_str(self.extra_system);

@@ -42,4 +42,29 @@ class AddonParserTest {
         assertEquals(99, c.addons[0].order)
         assertEquals(3.0, c.addons[0].minRamGb, 0.001)
     }
+
+    @Test fun freeAddonsAndMonthlyBilling() {
+        val c = AddonParser.parse("""{"version":3,"addons":[
+            {"id":"arabic-proofreader","name_en":"P"},
+            {"id":"x","name_en":"X","free":true},
+            {"id":"study-assistant","name_en":"S"},
+            {"id":"y","name_en":"Y","duration_days":30}
+        ]}""")
+        assertTrue(c.addons[0].free)          // free by id even without the flag
+        assertTrue(c.addons[1].free)
+        assertEquals(null, c.addons[0].billingDays)
+        assertEquals(30, c.addons[2].billingDays) // paid default: monthly
+        assertTrue(c.addons[3].isMonthly)
+    }
+
+    @Test fun renewalDiscountParsesAndClamps() {
+        val c = AddonParser.parse("""{"version":3,"addons":[
+            {"id":"a","name_en":"A","renewal_discount_percent":20},
+            {"id":"b","name_en":"B"},
+            {"id":"c","name_en":"C","renewal_discount_percent":500}
+        ]}""")
+        assertEquals(20, c.addons[0].renewalDiscountPercent)
+        assertEquals(0, c.addons[1].renewalDiscountPercent)
+        assertEquals(100, c.addons[2].renewalDiscountPercent)
+    }
 }

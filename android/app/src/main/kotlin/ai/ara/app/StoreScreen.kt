@@ -1,4 +1,4 @@
-@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class, androidx.compose.material3.ExperimentalMaterial3Api::class)
 package ai.ara.app
 
 import androidx.compose.foundation.rememberScrollState
@@ -12,6 +12,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
@@ -174,6 +175,25 @@ fun StoreScreen(bridge: CoreBridge) {
     }
     val arabic = isArabicLocale()
 
+    // Free add-ons: the pack ships in the APK as plain JSON, no code and no
+    // license; the core only accepts ids on its free list.
+    fun installFree(id: String) {
+        scope.launch {
+            busy = true
+            status = try {
+                val bytes = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    ctx.assets.open("packs/$id.json").use { it.readBytes() }
+                }
+                bridge.io { installFreePack(id, bytes) }
+                reload++
+                null
+            } catch (e: Exception) {
+                e.rethrowIfCancellation().message
+            }
+            busy = false
+        }
+    }
+
     // Device fit: show only add-ons this device can actually run (RAM + free
     // storage; CPU/device-class fields reserved in the manifest for later).
     val ramGiB = remember {
@@ -225,10 +245,10 @@ fun StoreScreen(bridge: CoreBridge) {
             }
             catalogAgeSec = bridge.io { addonsCatalogAgeSeconds() }
             activated = JSONArray(bridge.io { activatedAddons() }).objects()
-            packsInstalled = activated.mapNotNull { a ->
-                val aid = a.getString("addon_id")
-                if (bridge.io { addonPackInstalled(aid) }) aid else null
-            }.toSet()
+            packsInstalled = (activated.map { it.getString("addon_id") } + FREE_ADDON_IDS)
+                .distinct()
+                .mapNotNull { aid -> if (bridge.io { addonPackInstalled(aid) }) aid else null }
+                .toSet()
             null
         } catch (e: Exception) {
             e.rethrowIfCancellation().message
@@ -352,12 +372,16 @@ fun StoreScreen(bridge: CoreBridge) {
                                     } else {
                                         val daysLeft = ((exp - System.currentTimeMillis() / 1000) / 86400)
                                             .coerceAtLeast(0)
-                                        stringResource(R.string.store_expires_in, daysLeft)
+                                        if (exp <= System.currentTimeMillis() / 1000) {
+                                            stringResource(R.string.store_expired)
+                                        } else {
+                                            stringResource(R.string.store_expires_in, daysLeft)
+                                        }
                                     },
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     if (packsInstalled.contains(aid)) {
                                         Text(stringResource(R.string.store_pack_installed),
                                             color = LocalAraColors.current.success,
@@ -369,6 +393,13 @@ fun StoreScreen(bridge: CoreBridge) {
                                         ) { Text(stringResource(R.string.store_install_pack)) }
                                     }
                                     if (exp != null && entry != null) {
+                                        renewalPrice(ctx, entry)?.let { rp ->
+                                            Text(
+                                                stringResource(R.string.store_renewal_price, rp, entry.renewalDiscountPercent),
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.primary,
+                                            )
+                                        }
                                         // Renew: same buy sheet; the half-price
                                         // rule is the owner's side of the flow.
                                         TextButton(
@@ -430,7 +461,13 @@ fun StoreScreen(bridge: CoreBridge) {
                     Text(a.desc(arabic), style = MaterialTheme.typography.bodySmall)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text(
+                            if (a.free) {
+                                Text(
+                                    stringResource(R.string.store_free),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                            } else Text(
                                 regionalPrice(ctx, a),
                                 style = MaterialTheme.typography.titleSmall,
                                 color = MaterialTheme.colorScheme.primary,
@@ -440,13 +477,27 @@ fun StoreScreen(bridge: CoreBridge) {
                                     )
                                 },
                             )
-                            Text(
-                                stringResource(R.string.store_price_tier_note),
+                            if (!a.free) Text(
+                                stringResource(
+                                    if (a.isMonthly) R.string.store_price_monthly_note
+                                    else R.string.store_price_tier_note,
+                                ),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                         when {
+                            a.free && a.kind == "voice" ->
+                                Text(stringResource(R.string.store_free_voice_note),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    modifier = Modifier.weight(1.2f, fill = false))
+                            a.free && packsInstalled.contains(id) ->
+                                Text(stringResource(R.string.store_pack_installed), color = MaterialTheme.colorScheme.primary)
+                            a.free ->
+                                Button(
+                                    enabled = !busy,
+                                    onClick = { installFree(id) },
+                                ) { Text(stringResource(R.string.store_free_get)) }
                             isActivated && packsInstalled.contains(id) ->
                                 Text(stringResource(R.string.store_pack_installed), color = MaterialTheme.colorScheme.primary)
                             isActivated ->
@@ -471,9 +522,9 @@ fun StoreScreen(bridge: CoreBridge) {
                             ) { Text(stringResource(R.string.store_buy)) }
                         }
                     }
-                    a.durationDays?.let {
+                    (if (a.free) null else a.billingDays)?.let {
                         Text(
-                            stringResource(R.string.store_duration_year),
+                            stringResource(if (a.isMonthly) R.string.store_duration_month else R.string.store_duration_year),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -544,6 +595,15 @@ fun StoreScreen(bridge: CoreBridge) {
                     style = MaterialTheme.typography.titleMedium)
                 Text(stringResource(R.string.store_buy_steps, regionalPrice(ctx, a)),
                     style = MaterialTheme.typography.bodySmall)
+                if (activated.any { it.getString("addon_id") == id }) {
+                    renewalPrice(ctx, a)?.let { rp ->
+                        Text(
+                            stringResource(R.string.store_renewal_price, rp, a.renewalDiscountPercent),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                }
 
                 // Payment methods by region (B10): Egypt wallets for Egypt,
                 // Binance Pay otherwise. Handles ship in the signed manifest
@@ -555,6 +615,12 @@ fun StoreScreen(bridge: CoreBridge) {
                     ),
                     style = MaterialTheme.typography.bodySmall,
                 )
+
+                // Automatic online payment (Paymob): test placeholder only.
+                // Disabled; no network call, no keys, no payment flow.
+                OutlinedButton(onClick = {}, enabled = false, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.store_paymob_test))
+                }
 
                 Text(stringResource(R.string.store_your_device_id), style = MaterialTheme.typography.titleSmall)
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -579,11 +645,7 @@ fun StoreScreen(bridge: CoreBridge) {
                 // real bot handle exists (it will arrive inside the SIGNED
                 // manifest, A2), the order step is an honest coming-soon
                 // state. orderPayload() stays tested and ready.
-                Text(
-                    stringResource(R.string.store_order_coming_soon),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                OrderSection(bridge, a, onApproved = { code = it })
 
                 var showCode by remember { mutableStateOf(false) }
                 OutlinedTextField(
@@ -609,7 +671,7 @@ fun StoreScreen(bridge: CoreBridge) {
                     Text(it, color = MaterialTheme.colorScheme.error,
                         style = MaterialTheme.typography.bodySmall)
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(enabled = !busy && code.isNotBlank(), onClick = {
                         scope.launch {
                             busy = true
@@ -678,6 +740,27 @@ private fun regionalPrice(ctx: android.content.Context, a: Addon): String {
         region in MID_INCOME -> bidi.unicodeWrap("$" + a.priceUsdMid)
         region.isNotEmpty() -> bidi.unicodeWrap("$" + a.priceUsdLow)
         else -> bidi.unicodeWrap("$" + a.priceUsdHigh)
+    }
+}
+
+/**
+ * Renewal price text for an add-on with a renewal discount, in the same
+ * regional tier as [regionalPrice]. Null when there is no discount.
+ */
+private fun renewalPrice(ctx: android.content.Context, a: Addon): String? {
+    val pct = a.renewalDiscountPercent
+    if (pct <= 0 || a.free) return null
+    val bidi = android.text.BidiFormatter.getInstance()
+    val region = java.util.Locale.getDefault().country.uppercase()
+    fun usd(v: String): String? = v.toDoubleOrNull()?.let {
+        bidi.unicodeWrap("$" + String.format(java.util.Locale.US, "%.2f", it * (100 - pct) / 100.0))
+    }
+    return when {
+        isEgyptRegion() -> bidi.unicodeWrap("${Math.round(a.priceEgpEg * (100 - pct) / 100.0)} ${ctx.getString(R.string.egp)}")
+        region in HIGH_INCOME -> usd(a.priceUsdHigh)
+        region in MID_INCOME -> usd(a.priceUsdMid)
+        region.isNotEmpty() -> usd(a.priceUsdLow)
+        else -> usd(a.priceUsdHigh)
     }
 }
 

@@ -17,6 +17,7 @@ pub mod content_policy;
 pub mod parse;
 pub mod personas;
 pub mod policy;
+pub mod sandbox_shell;
 pub mod schema;
 pub mod skills;
 
@@ -57,6 +58,9 @@ pub enum Permission {
     /// in `precheck` first, regardless of this permission's grant — a
     /// refused prompt never reaches the network at all.
     MediaGeneration,
+    /// Run read-only commands in ARA's own workspace folder through the
+    /// confined terminal (`sandbox_shell`). Off until the user grants it.
+    Terminal,
 }
 
 /// What happens to the world when the tool runs.
@@ -402,6 +406,26 @@ mod tests {
         g.set(Permission::SmartHome, Grant::Always);
         let d = r.dispatch(&call("smarthome_list_devices", json!({})), &g, false);
         assert!(matches!(d, Dispatch::RunService { .. }), "{d:?}");
+    }
+
+    #[test]
+    fn terminal_is_denied_by_default_and_asks_when_enabled() {
+        let r = ToolRegistry::with_builtins();
+        let c = call("terminal", json!({"command": "ls"}));
+        // No grant recorded = denied.
+        let d = r.dispatch(&c, &PermissionStore::default(), false);
+        assert!(matches!(d, Dispatch::Denied { .. }), "{d:?}");
+        // "Ask every time" shows the command to the user first.
+        let mut g = PermissionStore::default();
+        g.set(Permission::Terminal, Grant::AskEveryTime);
+        let d = r.dispatch(&c, &g, false);
+        assert!(matches!(d, Dispatch::NeedsConfirmation { .. }), "{d:?}");
+        // Missing or oversized command is refused before anything runs.
+        assert!(matches!(r.dispatch(&call("terminal", json!({})), &g, true), Dispatch::Denied { .. }));
+        let long = "a".repeat(500);
+        assert!(matches!(r.dispatch(&call("terminal", json!({"command": long})), &g, true), Dispatch::Denied { .. }));
+        // There is still no generic shell tool.
+        assert!(r.get("shell").is_none() && r.get("exec").is_none());
     }
 
     #[test]
