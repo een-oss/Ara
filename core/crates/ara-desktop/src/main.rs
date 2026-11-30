@@ -858,6 +858,33 @@ fn start_send(app: &App, text: String) {
     });
 }
 
+/// The Skills page text and the persona list, in the language that is chosen now.
+fn refresh_skills(app: &App) {
+    let tools = match engine::pure_tools() {
+        Ok(t) => t,
+        Err(_) => return,
+    };
+    let skill_text = engine::local_skills()
+        .iter()
+        .map(|s| {
+            format!(
+                "{}\n{}\n{}\n",
+                if i18n::current().starts_with("ar") { &s.name_ar } else { &s.name_en },
+                s.description,
+                s.tools.join(", ")
+            )
+        })
+        .collect::<Vec<_>>()
+        .join("\n");
+    app.set_personas(ModelRc::new(VecModel::from(
+        ara_tools::personas::builtin_personas()
+            .iter()
+            .map(|p| slint::SharedString::from(if i18n::current().starts_with("ar") { p.name_ar.clone() } else { p.name_en.clone() }))
+            .collect::<Vec<_>>(),
+    )));
+    app.set_skills_text(format!("{}\n\n{}\n\n{}", i18n::tr("d_skills_intro"), tools.manifests().map(|m| format!("{}: {}", m.id, m.description)).collect::<Vec<_>>().join("\n"), skill_text).into());
+}
+
 fn run() -> AraResult<()> {
     let dir = data_dir();
     std::fs::create_dir_all(&dir)?;
@@ -911,26 +938,7 @@ fn run() -> AraResult<()> {
     app.set_privacy_log(privacy_text().into());
     refresh_tasks(&app);
     let tools = engine::pure_tools()?;
-    let skill_text = engine::local_skills()
-        .iter()
-        .map(|s| {
-            format!(
-                "{} / {}\n{}\nTools: {}\n",
-                s.name_ar,
-                s.name_en,
-                s.description,
-                s.tools.join(", ")
-            )
-        })
-        .collect::<Vec<_>>()
-        .join("\n");
-    app.set_personas(ModelRc::new(VecModel::from(
-        ara_tools::personas::builtin_personas()
-            .iter()
-            .map(|p| slint::SharedString::from(format!("{} / {}", p.name_en, p.name_ar)))
-            .collect::<Vec<_>>(),
-    )));
-    app.set_skills_text(format!("Local pure tools only. Android host actions, imported skills, licenses and service tools are not yet available on Windows.\n\n{}\n\n{}", tools.manifests().map(|m| format!("{}: {}", m.id, m.description)).collect::<Vec<_>>().join("\n"), skill_text).into());
+    refresh_skills(&app);
     let w = app.as_weak();
     app.on_create_task(move |goal, steps, minutes, delay, repeat, persona_index| {
         let Some(app) = w.upgrade() else { return };
@@ -1770,6 +1778,7 @@ fn run() -> AraResult<()> {
         }
         if let Some(app) = w.upgrade() {
             apply_language(&app, &pref, with(|st| st.engine.cloud_is_local()));
+            refresh_skills(&app);
             refresh(&app, None);
         }
     });

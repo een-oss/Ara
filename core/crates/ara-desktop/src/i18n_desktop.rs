@@ -4172,6 +4172,102 @@ const TOOLS_ZH: Table = &[
     ("d_tool_run", "运行本地工具"),
 ];
 
+const SK_AR: Table = &[
+    ("d_skills_intro", "أدوات محلية بحتة فقط. إجراءات أندرويد والمهارات المستوردة والتراخيص وأدوات الخدمات غير متاحة بعد على ويندوز."),
+];
+
+const SK_BN: Table = &[
+    ("d_skills_intro", "শুধু স্থানীয় বিশুদ্ধ সরঞ্জাম। অ্যান্ড্রয়েড হোস্ট অ্যাকশন, আমদানি করা দক্ষতা, লাইসেন্স ও সেবা-সরঞ্জাম এখনো উইন্ডোজে নেই।"),
+];
+
+const SK_DE: Table = &[
+    ("d_skills_intro", "Nur lokale, reine Werkzeuge. Android-Host-Aktionen, importierte Fähigkeiten, Lizenzen und Dienst-Werkzeuge gibt es unter Windows noch nicht."),
+];
+
+const SK_EL: Table = &[
+    ("d_skills_intro", "Μόνο τοπικά, καθαρά εργαλεία. Οι ενέργειες υπολογιστή Android, οι εισαγόμενες δεξιότητες, οι άδειες και τα εργαλεία υπηρεσιών δεν είναι ακόμη διαθέσιμα στα Windows."),
+];
+
+const SK_EN: Table = &[
+    ("d_skills_intro", "Local pure tools only. Android host actions, imported skills, licenses and service tools are not yet available on Windows."),
+];
+
+const SK_ES: Table = &[
+    ("d_skills_intro", "Solo herramientas locales puras. Las acciones de host de Android, las habilidades importadas, las licencias y las herramientas de servicios aún no están disponibles en Windows."),
+];
+
+const SK_FA: Table = &[
+    ("d_skills_intro", "فقط ابزارهای محلی ساده. اقدام‌های میزبان اندروید، مهارت‌های واردشده، مجوزها و ابزارهای خدماتی هنوز در ویندوز در دسترس نیستند."),
+];
+
+const SK_FR: Table = &[
+    ("d_skills_intro", "Outils locaux simples uniquement. Les actions hôte Android, les compétences importées, les licences et les outils de service ne sont pas encore disponibles sous Windows."),
+];
+
+const SK_HI: Table = &[
+    ("d_skills_intro", "केवल स्थानीय सरल टूल। Android होस्ट कार्रवाइयाँ, आयात किए कौशल, लाइसेंस और सेवा टूल अभी Windows पर उपलब्ध नहीं हैं।"),
+];
+
+const SK_ID: Table = &[
+    ("d_skills_intro", "Hanya alat lokal murni. Aksi host Android, keahlian impor, lisensi, dan alat layanan belum tersedia di Windows."),
+];
+
+const SK_IT: Table = &[
+    ("d_skills_intro", "Solo strumenti locali semplici. Le azioni host Android, le abilità importate, le licenze e gli strumenti di servizio non sono ancora disponibili su Windows."),
+];
+
+const SK_JA: Table = &[
+    ("d_skills_intro", "ローカルの純粋なツールのみです。Android のホスト操作、インポートしたスキル、ライセンス、サービスツールは Windows ではまだ使えません。"),
+];
+
+const SK_KO: Table = &[
+    ("d_skills_intro", "로컬 순수 도구만 제공합니다. Android 호스트 동작, 가져온 스킬, 라이선스, 서비스 도구는 아직 Windows에서 사용할 수 없습니다."),
+];
+
+const SK_MS: Table = &[
+    ("d_skills_intro", "Alat setempat tulen sahaja. Tindakan hos Android, kemahiran diimport, lesen dan alat perkhidmatan belum tersedia di Windows."),
+];
+
+const SK_NL: Table = &[
+    ("d_skills_intro", "Alleen lokale, pure hulpmiddelen. Android-hostacties, geïmporteerde vaardigheden, licenties en servicehulpmiddelen zijn nog niet beschikbaar op Windows."),
+];
+
+const SK_PL: Table = &[
+    ("d_skills_intro", "Tylko lokalne, czyste narzędzia. Akcje hosta Androida, zaimportowane umiejętności, licencje i narzędzia usługowe nie są jeszcze dostępne w systemie Windows."),
+];
+
+const SK_PT: Table = &[
+    ("d_skills_intro", "Apenas ferramentas locais simples. Ações de host do Android, habilidades importadas, licenças e ferramentas de serviço ainda não estão disponíveis no Windows."),
+];
+
+const SK_RU: Table = &[
+    ("d_skills_intro", "Только локальные простые инструменты. Действия хоста Android, импортированные навыки, лицензии и сервисные инструменты пока недоступны в Windows."),
+];
+
+const SK_SW: Table = &[
+    ("d_skills_intro", "Zana za ndani za kawaida pekee. Vitendo vya mwenyeji wa Android, ujuzi ulioingizwa, leseni na zana za huduma bado hazipatikani kwenye Windows."),
+];
+
+const SK_TR: Table = &[
+    ("d_skills_intro", "Yalnızca yerel, saf araçlar. Android ana makine eylemleri, içe aktarılan beceriler, lisanslar ve hizmet araçları Windows'ta henüz yok."),
+];
+
+const SK_UK: Table = &[
+    ("d_skills_intro", "Лише локальні прості інструменти. Дії хоста Android, імпортовані навички, ліцензії та сервісні інструменти ще недоступні у Windows."),
+];
+
+const SK_UR: Table = &[
+    ("d_skills_intro", "صرف مقامی سادہ اوزار۔ اینڈرائیڈ ہوسٹ کارروائیاں، درآمد شدہ مہارتیں، لائسنس اور سروس ٹولز ابھی ونڈوز پر دستیاب نہیں ہیں۔"),
+];
+
+const SK_VI: Table = &[
+    ("d_skills_intro", "Chỉ có công cụ cục bộ thuần. Hành động máy chủ Android, kỹ năng nhập, giấy phép và công cụ dịch vụ chưa có trên Windows."),
+];
+
+const SK_ZH: Table = &[
+    ("d_skills_intro", "仅限本地纯工具。Android 主机操作、导入的技能、许可证和服务工具在 Windows 上暂不可用。"),
+];
+
 const TERM_AR: Table = &[
     ("d_term_title", "الطرفية"),
     ("d_term_note", "طرفية للقراءة فقط: عشرة أوامر تقرأ الملفات داخل مجلد آرا الخاص. لا يشغّل أي شيء هنا برنامجًا ولا يتصل بالشبكة."),
@@ -4415,6 +4511,33 @@ const TOOLS_TABLES: &[(&str, Table)] = &[
     ("zh", TOOLS_ZH),
 ];
 
+const SK_TABLES: &[(&str, Table)] = &[
+    ("ar", SK_AR),
+    ("bn", SK_BN),
+    ("de", SK_DE),
+    ("el", SK_EL),
+    ("en", SK_EN),
+    ("es", SK_ES),
+    ("fa", SK_FA),
+    ("fr", SK_FR),
+    ("hi", SK_HI),
+    ("id", SK_ID),
+    ("it", SK_IT),
+    ("ja", SK_JA),
+    ("ko", SK_KO),
+    ("ms", SK_MS),
+    ("nl", SK_NL),
+    ("pl", SK_PL),
+    ("pt", SK_PT),
+    ("ru", SK_RU),
+    ("sw", SK_SW),
+    ("tr", SK_TR),
+    ("uk", SK_UK),
+    ("ur", SK_UR),
+    ("vi", SK_VI),
+    ("zh", SK_ZH),
+];
+
 const TERM_TABLES: &[(&str, Table)] = &[
     ("ar", TERM_AR),
     ("bn", TERM_BN),
@@ -4539,10 +4662,12 @@ pub fn get(lang: &str, key: &str) -> Option<&'static str> {
         .or_else(|| look(VOICE_TABLES))
         .or_else(|| look(TERM_TABLES))
         .or_else(|| look(TOOLS_TABLES))
+        .or_else(|| look(SK_TABLES))
 }
 
 /// Every key this module is expected to cover.
 pub const KEYS: &[&str] = &[
+    "d_skills_intro",
     "d_tools_title",
     "d_tool_calc",
     "d_tool_units",
