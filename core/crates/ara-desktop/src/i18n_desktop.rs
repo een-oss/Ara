@@ -5810,6 +5810,177 @@ const CU_TABLES: &[(&str, Table)] = &[
     ("zh", CU_ZH),
 ];
 
+const EX_AR: Table = &[
+    ("d_store_until", "مملوك حتى"),
+    ("d_store_expired", "انتهى في"),
+    ("d_store_code_expired", "انتهت صلاحية هذا الكود. اطلب كودًا جديدًا."),
+];
+
+const EX_BN: Table = &[
+    ("d_store_until", "মেয়াদ শেষ"),
+    ("d_store_expired", "মেয়াদ শেষ হয়েছে"),
+    ("d_store_code_expired", "এই কোডের মেয়াদ ইতিমধ্যে শেষ। নতুন অর্ডার করুন।"),
+];
+
+const EX_DE: Table = &[
+    ("d_store_until", "Gültig bis"),
+    ("d_store_expired", "Abgelaufen am"),
+    ("d_store_code_expired", "Dieser Code ist bereits abgelaufen. Bestelle einen neuen."),
+];
+
+const EX_EL: Table = &[
+    ("d_store_until", "Ισχύει έως"),
+    ("d_store_expired", "Έληξε στις"),
+    ("d_store_code_expired", "Αυτός ο κωδικός έχει ήδη λήξει. Παραγγείλτε νέο."),
+];
+
+const EX_EN: Table = &[
+    ("d_store_until", "Owned until"),
+    ("d_store_expired", "Expired on"),
+    ("d_store_code_expired", "This code has already expired. Order a new one."),
+];
+
+const EX_ES: Table = &[
+    ("d_store_until", "Válido hasta"),
+    ("d_store_expired", "Caducó el"),
+    ("d_store_code_expired", "Este código ya caducó. Pide uno nuevo."),
+];
+
+const EX_FA: Table = &[
+    ("d_store_until", "معتبر تا"),
+    ("d_store_expired", "منقضی شد در"),
+    ("d_store_code_expired", "این کد قبلاً منقضی شده است. کد جدید سفارش دهید."),
+];
+
+const EX_FR: Table = &[
+    ("d_store_until", "Valable jusqu'au"),
+    ("d_store_expired", "Expiré le"),
+    ("d_store_code_expired", "Ce code a déjà expiré. Commandez-en un nouveau."),
+];
+
+const EX_HI: Table = &[
+    ("d_store_until", "इस तारीख तक मान्य"),
+    ("d_store_expired", "समाप्त हुआ"),
+    ("d_store_code_expired", "यह कोड पहले ही समाप्त हो चुका है। नया ऑर्डर करें।"),
+];
+
+const EX_ID: Table = &[
+    ("d_store_until", "Berlaku sampai"),
+    ("d_store_expired", "Kedaluwarsa pada"),
+    ("d_store_code_expired", "Kode ini sudah kedaluwarsa. Pesan kode baru."),
+];
+
+const EX_IT: Table = &[
+    ("d_store_until", "Valido fino al"),
+    ("d_store_expired", "Scaduto il"),
+    ("d_store_code_expired", "Questo codice è già scaduto. Ordinane uno nuovo."),
+];
+
+const EX_JA: Table = &[
+    ("d_store_until", "有効期限"),
+    ("d_store_expired", "期限切れ:"),
+    ("d_store_code_expired", "このコードは既に期限切れです。新しく注文してください。"),
+];
+
+const EX_KO: Table = &[
+    ("d_store_until", "만료일"),
+    ("d_store_expired", "만료일:"),
+    ("d_store_code_expired", "이 코드는 이미 만료되었습니다. 새로 주문하세요."),
+];
+
+const EX_MS: Table = &[
+    ("d_store_until", "Sah sehingga"),
+    ("d_store_expired", "Tamat tempoh pada"),
+    ("d_store_code_expired", "Kod ini sudah tamat tempoh. Buat pesanan baru."),
+];
+
+const EX_NL: Table = &[
+    ("d_store_until", "Geldig tot"),
+    ("d_store_expired", "Verlopen op"),
+    ("d_store_code_expired", "Deze code is al verlopen. Bestel een nieuwe."),
+];
+
+const EX_PL: Table = &[
+    ("d_store_until", "Ważne do"),
+    ("d_store_expired", "Wygasło"),
+    ("d_store_code_expired", "Ten kod już wygasł. Zamów nowy."),
+];
+
+const EX_PT: Table = &[
+    ("d_store_until", "Válido até"),
+    ("d_store_expired", "Expirou em"),
+    ("d_store_code_expired", "Este código já expirou. Peça um novo."),
+];
+
+const EX_RU: Table = &[
+    ("d_store_until", "Действует до"),
+    ("d_store_expired", "Истекло"),
+    ("d_store_code_expired", "Срок действия этого кода уже истёк. Закажите новый."),
+];
+
+const EX_SW: Table = &[
+    ("d_store_until", "Inatumika hadi"),
+    ("d_store_expired", "Ilikwisha tarehe"),
+    ("d_store_code_expired", "Msimbo huu umeisha muda. Agiza mpya."),
+];
+
+const EX_TR: Table = &[
+    ("d_store_until", "Geçerlilik sonu"),
+    ("d_store_expired", "Süresi doldu:"),
+    ("d_store_code_expired", "Bu kodun süresi zaten dolmuş. Yenisini sipariş edin."),
+];
+
+const EX_UK: Table = &[
+    ("d_store_until", "Діє до"),
+    ("d_store_expired", "Закінчилося"),
+    ("d_store_code_expired", "Термін дії цього коду вже минув. Замовте новий."),
+];
+
+const EX_UR: Table = &[
+    ("d_store_until", "میعاد تک"),
+    ("d_store_expired", "میعاد ختم ہوئی"),
+    ("d_store_code_expired", "اس کوڈ کی میعاد پہلے ہی ختم ہو چکی ہے۔ نیا آرڈر کریں۔"),
+];
+
+const EX_VI: Table = &[
+    ("d_store_until", "Có hiệu lực đến"),
+    ("d_store_expired", "Đã hết hạn vào"),
+    ("d_store_code_expired", "Mã này đã hết hạn. Hãy đặt mã mới."),
+];
+
+const EX_ZH: Table = &[
+    ("d_store_until", "有效期至"),
+    ("d_store_expired", "已于以下日期到期"),
+    ("d_store_code_expired", "此代码已过期。请重新订购。"),
+];
+
+const EX_TABLES: &[(&str, Table)] = &[
+    ("ar", EX_AR),
+    ("bn", EX_BN),
+    ("de", EX_DE),
+    ("el", EX_EL),
+    ("en", EX_EN),
+    ("es", EX_ES),
+    ("fa", EX_FA),
+    ("fr", EX_FR),
+    ("hi", EX_HI),
+    ("id", EX_ID),
+    ("it", EX_IT),
+    ("ja", EX_JA),
+    ("ko", EX_KO),
+    ("ms", EX_MS),
+    ("nl", EX_NL),
+    ("pl", EX_PL),
+    ("pt", EX_PT),
+    ("ru", EX_RU),
+    ("sw", EX_SW),
+    ("tr", EX_TR),
+    ("uk", EX_UK),
+    ("ur", EX_UR),
+    ("vi", EX_VI),
+    ("zh", EX_ZH),
+];
+
 const CL_TABLES: &[(&str, Table)] = &[
     ("ar", CL_AR),
     ("bn", CL_BN),
@@ -5859,6 +6030,7 @@ pub fn get(lang: &str, key: &str) -> Option<&'static str> {
         .or_else(|| look(TN_TABLES))
         .or_else(|| look(ST_TABLES))
         .or_else(|| look(CU_TABLES))
+        .or_else(|| look(EX_TABLES))
 }
 
 /// Every key this module is expected to cover.
@@ -5892,6 +6064,9 @@ pub const KEYS: &[&str] = &[
     "d_tasks_need_model",
     "d_currency_label",
     "d_currency_auto",
+    "d_store_until",
+    "d_store_expired",
+    "d_store_code_expired",
     "d_buy_title",
     "d_device_id",
     "d_copy_id",

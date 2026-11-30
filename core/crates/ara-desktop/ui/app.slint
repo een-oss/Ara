@@ -807,7 +807,7 @@ export component App inherits Window {
                 if page == 5 : VerticalLayout {
                     spacing: 4px;
                     for it in store-items : Text {
-                        text: it.label + (it.owned ? " · " + Tr.store-owned : "");
+                        text: it.label;
                         color: it.owned ? C.primary : C.text;
                         wrap: word-wrap;
                         horizontal-alignment: Tr.align;

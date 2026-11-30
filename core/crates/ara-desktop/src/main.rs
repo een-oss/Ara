@@ -402,10 +402,7 @@ fn refresh_store(app: &App) {
     let dir = data_dir();
     let catalog = store::cached(&dir);
     let list = store::licenses(&dir);
-    let now = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_secs())
-        .unwrap_or(0);
+    let now = store::trusted_now(&dir);
     let arabic = i18n::current() == "ar";
     let (items, names) = match &catalog {
         Some(m) => {
@@ -420,10 +417,20 @@ fn refresh_store(app: &App) {
                         } else {
                             format!(" · {}", i18n::tr("d_store_soon"))
                         };
+                        let state = match r.standing {
+                            store::Standing::Active(None) => format!(" · {}", i18n::tr("d_store_owned")),
+                            store::Standing::Active(Some(t)) => {
+                                format!(" · {} {}", i18n::tr("d_store_until"), store::date_text(t))
+                            }
+                            store::Standing::Expired(t) => {
+                                format!(" · {} {}", i18n::tr("d_store_expired"), store::date_text(t))
+                            }
+                            store::Standing::None => String::new(),
+                        };
                         if r.price.is_empty() {
-                            format!("{}{} — {}", r.name, soon, r.desc).as_str().into()
+                            format!("{}{}{} — {}", r.name, soon, state, r.desc).as_str().into()
                         } else {
-                            format!("{} · {}{} — {}", r.name, r.price, soon, r.desc)
+                            format!("{} · {}{}{} — {}", r.name, r.price, soon, state, r.desc)
                                 .as_str()
                                 .into()
                         }
@@ -1509,6 +1516,9 @@ fn run() -> AraResult<()> {
                 app.set_store_status(format!("{}: {}", i18n::tr("d_store_refresh"), m.addons.len()).into());
                 audit("store_catalog_refreshed");
             }
+            Err(e) if format!("{e}").contains(store::CODE_EXPIRED) => {
+                app.set_store_status(i18n::tr("d_store_code_expired").into())
+            }
             Err(e) => app.set_store_status(format!("{e}").into()),
         }
         refresh_store(&app);
@@ -1626,6 +1636,9 @@ fn run() -> AraResult<()> {
                                 store::clear_order(&dir);
                                 audit("licence_activated");
                                 i18n::tr("d_order_approved")
+                            }
+                            Err(e) if format!("{e}").contains(store::CODE_EXPIRED) => {
+                                i18n::tr("d_store_code_expired")
                             }
                             Err(e) => order_error_text(&e),
                         },

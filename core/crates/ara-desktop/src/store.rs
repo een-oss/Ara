@@ -58,10 +58,79 @@ pub fn owned(list: &[License], addon_id: &str, now_unix: u64) -> bool {
         .any(|l| l.addon_id == addon_id && !l.expired(now_unix))
 }
 
-/// Activate a code with the build's own key.
+/// Where a licence stands for one add-on.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Standing {
+    None,
+    /// Active; `None` is a lifetime licence, `Some(t)` the end time.
+    Active(Option<u64>),
+    Expired(u64),
+}
+
+pub fn standing(list: &[License], addon_id: &str, now_unix: u64) -> Standing {
+    let mut best = Standing::None;
+    for l in list.iter().filter(|l| l.addon_id == addon_id) {
+        match (l.expired(now_unix), l.expires_unix) {
+            (false, e) => return Standing::Active(e),
+            (true, Some(e)) => best = Standing::Expired(e),
+            _ => {}
+        }
+    }
+    best
+}
+
+/// UTC date "YYYY-MM-DD" of a unix time.
+pub fn date_text(unix: u64) -> String {
+    let z = (unix / 86_400) as i64 + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z.rem_euclid(146_097);
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    let y = yoe + era * 400 + i64::from(m <= 2);
+    format!("{y:04}-{m:02}-{d:02}")
+}
+
+/// "Now" for licence checks: the system clock, but never earlier than the
+/// latest time this app has seen. Winding the clock back therefore does not
+/// bring an expired add-on back. This is a soft guard: the marker is a plain
+/// file the user can edit, so it stops casual rollback, not a determined one.
+pub fn trusted_now(dir: &Path) -> u64 {
+    let sys = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+    trusted_now_at(dir, sys)
+}
+
+pub fn trusted_now_at(dir: &Path, sys: u64) -> u64 {
+    let path = dir.join("clock.json");
+    let seen = std::fs::read_to_string(&path)
+        .ok()
+        .and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok())
+        .and_then(|v| v["seen"].as_u64())
+        .unwrap_or(0);
+    if sys > seen {
+        // Write only on a real step forward, not on every refresh.
+        if sys > seen + 3600 {
+            let _ = std::fs::create_dir_all(dir);
+            let _ = std::fs::write(&path, format!("{{\"seen\":{sys}}}"));
+        }
+        sys
+    } else {
+        seen
+    }
+}
+
+/// Activate a code with the build's own key. A code that has already expired
+/// is refused (the caller shows the translated reason).
 pub fn activate(dir: &Path, device_id: &str, addon_id: &str, code: &str) -> AraResult<License> {
     activate_with(dir, &LICENSE_PUBLIC_KEY, device_id, addon_id, code)
 }
+
+pub const CODE_EXPIRED: &str = "licence code expired";
 
 /// The same, with an explicit key (used by the tests).
 pub fn activate_with(
@@ -76,6 +145,9 @@ pub fn activate_with(
         return Err(AraError::InvalidInput("invalid license code".into()));
     }
     let lic = ara_licenses::verify(public_key, code, device_id, addon_id)?;
+    if lic.expired(trusted_now(dir)) {
+        return Err(AraError::InvalidInput(CODE_EXPIRED.into()));
+    }
     let mut list = licenses(dir);
     list.retain(|l| l.addon_id != addon_id);
     list.push(lic.clone());
@@ -102,6 +174,7 @@ pub struct Row {
     pub price: String,
     pub available: bool,
     pub owned: bool,
+    pub standing: Standing,
 }
 
 /// The catalog as rows in the user's language, cheapest first as the manifest
@@ -116,6 +189,7 @@ pub fn rows(m: &Manifest, list: &[License], now_unix: u64, arabic: bool, pricing
             price: pricing.text(a),
             available: a.status == "available" && a.pack_url.is_some(),
             owned: owned(list, &a.id, now_unix),
+            standing: standing(list, &a.id, now_unix),
         })
         .collect()
 }
@@ -299,13 +373,48 @@ mod tests {
     fn an_expired_licence_is_not_owned() {
         let dir = temp("expired");
         let (sk, pk) = ara_crypto::generate_keypair().unwrap();
+        let t = trusted_now(&dir);
         let code =
-            ara_licenses::issue(&sk, "dev-1", "study-assistant", 100, "n", Some(200)).unwrap();
+            ara_licenses::issue(&sk, "dev-1", "study-assistant", t, "n", Some(t + 100)).unwrap();
         activate_with(&dir, &pk, "dev-1", "study-assistant", &code).unwrap();
         let list = licenses(&dir);
-        assert!(owned(&list, "study-assistant", 150));
-        assert!(!owned(&list, "study-assistant", 200));
+        assert!(owned(&list, "study-assistant", t + 50));
+        assert!(!owned(&list, "study-assistant", t + 100));
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn standing_dates_rollback_and_an_expired_code_is_refused() {
+        let dir = temp("standing");
+        let (sk, pk) = ara_crypto::generate_keypair().unwrap();
+        let now = trusted_now(&dir);
+        // An already-expired code is refused, and nothing is stored.
+        let old = ara_licenses::issue(&sk, "dev-1", "study-assistant", 100, "n", Some(200)).unwrap();
+        let e = activate_with(&dir, &pk, "dev-1", "study-assistant", &old).unwrap_err();
+        assert!(format!("{e}").contains(CODE_EXPIRED));
+        assert!(licenses(&dir).is_empty());
+        // A live monthly code activates and reports its end date.
+        let end = now + 30 * 86_400;
+        let code = ara_licenses::issue(&sk, "dev-1", "study-assistant", now, "n2", Some(end)).unwrap();
+        activate_with(&dir, &pk, "dev-1", "study-assistant", &code).unwrap();
+        let list = licenses(&dir);
+        assert_eq!(standing(&list, "study-assistant", now), Standing::Active(Some(end)));
+        assert_eq!(standing(&list, "study-assistant", end), Standing::Expired(end));
+        assert_eq!(standing(&list, "other", now), Standing::None);
+        // A lifetime licence has no end.
+        let life = ara_licenses::issue(&sk, "dev-1", "pro", 1, "n3", None).unwrap();
+        activate_with(&dir, &pk, "dev-1", "pro", &life).unwrap();
+        assert_eq!(standing(&licenses(&dir), "pro", now), Standing::Active(None));
+        assert_eq!(date_text(0), "1970-01-01");
+        assert_eq!(date_text(1_700_000_000), "2023-11-14");
+        assert_eq!(date_text(1_782_864_000), "2026-07-01");
+        // Clock rollback: the latest time seen wins over an earlier system clock.
+        let d2 = temp("clock");
+        assert_eq!(trusted_now_at(&d2, 10_000_000), 10_000_000);
+        assert_eq!(trusted_now_at(&d2, 5_000_000), 10_000_000);
+        assert_eq!(trusted_now_at(&d2, 10_000_000 + 7200), 10_000_000 + 7200);
+        let _ = std::fs::remove_dir_all(&dir);
+        let _ = std::fs::remove_dir_all(&d2);
     }
 
     #[test]
