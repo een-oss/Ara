@@ -85,10 +85,16 @@ fn inside_root(root: &Path, arg: &str) -> AraResult<String> {
         }
     }
     let full = root.join(path);
-    // The parent must not escape through a symlink either.
+    // Compare real paths on both sides. On Windows a canonical path carries a
+    // \\?\ prefix and may be in a different short/long form than the folder the
+    // app holds, so comparing a canonical parent against a plain root would
+    // refuse every command; comparing two canonical paths is also what keeps the
+    // confinement honest, because a parent that resolves outside is refused even
+    // when the text of the path looks fine.
+    let real_root = root.canonicalize().unwrap_or_else(|_| root.to_path_buf());
     if let Some(parent) = full.parent() {
         if let Ok(real_parent) = parent.canonicalize() {
-            if !real_parent.starts_with(root) {
+            if !real_parent.starts_with(&real_root) {
                 return Err(invalid("path must stay inside the workspace folder"));
             }
         }
@@ -196,6 +202,30 @@ mod tests {
         assert!(root.join("b.txt").exists());
         execute(&plan("rm a.txt", &root).expect("plan")).expect("rm");
         assert!(!root.join("a.txt").exists());
+    }
+
+    #[test]
+    fn a_non_canonical_root_still_plans() {
+        // Windows hands out short and long forms of the same folder, and a
+        // canonical path carries a \\?\ prefix; the confinement must compare real
+        // paths so an equivalent root is accepted rather than refused.
+        let root = temp_root();
+        let odd_root = root.join(".");
+        let p = plan("touch a.txt", &odd_root).expect("an equivalent root is accepted");
+        assert!(p.argv[1].contains("a.txt"));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_symlinked_parent_cannot_escape_the_root() {
+        let root = temp_root();
+        let outside = std::env::temp_dir().join(format!("ara-term-outside-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&outside);
+        fs::create_dir_all(&outside).expect("outside dir");
+        let link = root.join("escape");
+        let _ = fs::remove_file(&link);
+        std::os::unix::fs::symlink(&outside, &link).expect("symlink");
+        assert!(plan("touch escape/planted.txt", &root).is_err());
     }
 
     #[test]
