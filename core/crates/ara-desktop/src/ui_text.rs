@@ -55,11 +55,11 @@ pub fn apply_language(app: &App, pref: &str, local_server: bool) {
     t.set_backup_path(tr("d_backup_path").into());
     t.set_export_data(tr("export_data").into());
     t.set_import_data(tr("import_data").into());
-    t.set_delete_data(tr("delete_all_data").into());
-    t.set_wipe_title(tr("wipe_confirm_title").into());
+    t.set_delete_data(tr("d_delete_scope").into());
+    t.set_wipe_title(tr("d_delete_scope").into());
     t.set_wipe_body(tr("d_wipe_body").into());
     t.set_wipe_cancel(tr("cancel").into());
-    t.set_wipe_accept(tr("delete_all_data").into());
+    t.set_wipe_accept(tr("d_delete_scope").into());
     t.set_privacy_title(tr("privacy_log_title").into());
     t.set_privacy_note(tr("d_privacy_note").into());
     t.set_restore_confirm(tr("d_restore_confirm").into());

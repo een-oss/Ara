@@ -234,21 +234,28 @@ export component App inherits Window {
                 if page == 1 : Text { text: Tr.privacy-note; wrap: word-wrap; color: C.muted; }
                 if page == 1 : Text { text: privacy-log; wrap: word-wrap; color: C.text; }
                 if page == 2 : Text { text: Tr.tab-settings; font-size: 26px; font-weight: 700; color: C.text; horizontal-alignment: Tr.align; }
-                if page == 2 : Text { text: Tr.language-title; color: C.text; }
+                if page == 2 : Text { text: Tr.language-title; color: C.text; horizontal-alignment: Tr.align; }
                 if page == 2 : ComboBox { model: lang-names; current-index <=> lang-index; selected => { lang-changed(lang-index); } }
-                if page == 2 : CheckBox { text: Tr.strict-title; checked: strict-offline; enabled: !busy; toggled => { strict-changed(self.checked); } }
-                if page == 2 : Text { text: Tr.strict-note; wrap: word-wrap; color: C.muted; }
-                if page == 2 : Text { text: Tr.backup-title; font-size: 20px; color: C.primary; }
-                if page == 2 : Text { text: Tr.backup-note; wrap: word-wrap; color: C.muted; }
-                archive := LineEdit { visible: page == 2; placeholder-text: Tr.backup-path; }
-                pass := LineEdit { visible: page == 2; placeholder-text: Tr.backup-title; input-type: password; }
-                confirm-restore := CheckBox { visible: page == 2; text: Tr.restore-confirm; }
+                if page == 2 : HorizontalLayout {
+                    alignment: Tr.rtl ? end : start;
+                    CheckBox { text: Tr.strict-title; checked: strict-offline; enabled: !busy; toggled => { strict-changed(self.checked); } }
+                }
+                if page == 2 : Text { text: Tr.strict-note; horizontal-alignment: Tr.align; wrap: word-wrap; color: C.muted; }
+                if page == 2 : Text { text: Tr.backup-title; horizontal-alignment: Tr.align; font-size: 20px; color: C.primary; }
+                if page == 2 : Text { text: Tr.backup-note; horizontal-alignment: Tr.align; wrap: word-wrap; color: C.muted; }
+                archive := LineEdit { visible: page == 2; placeholder-text: Tr.backup-path; horizontal-alignment: Tr.align; }
+                pass := LineEdit { visible: page == 2; placeholder-text: Tr.backup-title; horizontal-alignment: Tr.align; input-type: password; }
+                HorizontalLayout {
+                    visible: page == 2;
+                    alignment: Tr.rtl ? end : start;
+                    confirm-restore := CheckBox { text: Tr.restore-confirm; }
+                }
                 if page == 2 : HorizontalLayout {
                     spacing: 12px;
                     Btn { label: Tr.export-data; enabled: !busy; clicked => { backup(false, archive.text, pass.text); pass.text = ""; } }
-                    Btn { label: Tr.import-data; enabled: !busy && confirm-restore.checked; clicked => { backup(true, archive.text, pass.text); pass.text = ""; } }
+                    Btn { label: Tr.import-data; enabled: !busy && confirm-restore.checked; clicked => { backup(true, archive.text, pass.text); pass.text = ""; confirm-restore.checked = false; } }
                 }
-                if page == 2 : Text { text: settings-status; wrap: word-wrap; color: C.text; }
+                if page == 2 : Text { text: settings-status; horizontal-alignment: Tr.align; wrap: word-wrap; color: C.text; }
                 if page == 2 : Btn { label: Tr.delete-data; enabled: !busy; clicked => { show-wipe = true; } }
             }
         }

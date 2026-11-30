@@ -508,7 +508,7 @@ fn run() -> AraResult<()> {
                                     format!("Chats restored, settings write failed: {e}").into(),
                                 );
                             } else {
-                                app.set_settings_status(i18n::tr("import_done_restart").into());
+                                app.set_settings_status(i18n::tr("d_restore_done").into());
                             }
                             audit("backup_restored");
                         } else {

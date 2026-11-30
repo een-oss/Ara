@@ -170,6 +170,20 @@ fn desktop(lang: &str, key: &str) -> Option<&'static str> {
                 "I confirm replacing my current chats and settings with this backup"
             }
         }
+        "d_delete_scope" => {
+            if ar {
+                "حذف المحادثات والإعدادات"
+            } else {
+                "Delete chats and settings"
+            }
+        }
+        "d_restore_done" => {
+            if ar {
+                "تمت استعادة المحادثات والإعدادات."
+            } else {
+                "Chats and settings restored."
+            }
+        }
         "d_title" => "ARA",
         "d_empty" => {
             if ar {

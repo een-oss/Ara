@@ -100,6 +100,14 @@ pub fn scan(home: &Path, arabic: bool) -> AraResult<String> {
             &[&report.checks_run.join(", ")]
         )
     );
+    out.insert_str(
+        0,
+        if arabic {
+            "نتيجة تقديرية محدودة\n"
+        } else {
+            "Limited heuristic score\n"
+        },
+    );
     if report.findings.is_empty() {
         out.push_str(&crate::i18n::tr("security_no_findings"));
     }
