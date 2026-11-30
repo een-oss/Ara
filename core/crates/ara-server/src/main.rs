@@ -779,6 +779,18 @@ mod tests {
             app.check_pow("1.deadbeef", id, &nonce),
             Err("bad_challenge")
         );
-        assert_eq!(app.check_pow(&c, id, "zzzzzzzzzz"), Err("bad_pow"));
+        // A nonce that provably fails the work factor. A fixed string could
+        // happen to satisfy it (one chance in 256), which made this test fail
+        // occasionally on Windows.
+        let weak = (0u64..)
+            .map(|n| n.to_string())
+            .find(|n| {
+                zero_bits(
+                    ring::digest::digest(&ring::digest::SHA256, format!("{c}:{id}:{n}").as_bytes())
+                        .as_ref(),
+                ) < 8
+            })
+            .expect("a nonce below the work factor");
+        assert_eq!(app.check_pow(&c, id, &weak), Err("bad_pow"));
     }
 }
