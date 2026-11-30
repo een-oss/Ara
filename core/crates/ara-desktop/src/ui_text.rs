@@ -63,6 +63,10 @@ pub fn apply_language(app: &App, pref: &str, local_server: bool) {
     t.set_privacy_title(tr("privacy_log_title").into());
     t.set_privacy_note(tr("d_privacy_note").into());
     t.set_restore_confirm(tr("d_restore_confirm").into());
+    t.set_max_steps(tr("mission_max_steps").into());
+    t.set_max_minutes(tr("d_max_minutes").into());
+    t.set_delay_minutes(tr("d_delay_minutes").into());
+    t.set_daily_repeat(tr("mission_schedule_repeat_daily").into());
     t.set_tab_tasks(tr("tab_missions").into());
     t.set_tab_skills(tr("skills_title").into());
     t.set_tasks_note(tr("d_tasks_note").into());

@@ -212,6 +212,20 @@ fn desktop(lang: &str, key: &str) -> Option<&'static str> {
                 "Resume"
             }
         }
+        "d_max_minutes" => {
+            if ar {
+                "أقصى الدقائق"
+            } else {
+                "Max minutes"
+            }
+        }
+        "d_delay_minutes" => {
+            if ar {
+                "التأخير بالدقائق (0 الآن)"
+            } else {
+                "Delay minutes (0 now)"
+            }
+        }
         "d_title" => "ARA",
         "d_empty" => {
             if ar {

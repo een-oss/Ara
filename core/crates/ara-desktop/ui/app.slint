@@ -63,6 +63,10 @@ export global Tr {
     in property <string> pause-task;
     in property <string> resume-task;
     in property <string> cancel-task;
+    in property <string> max-steps;
+    in property <string> max-minutes;
+    in property <string> delay-minutes;
+    in property <string> daily-repeat;
 
 }
 
@@ -132,12 +136,15 @@ export component App inherits Window {
     private property <string> task-steps: "20";
     private property <string> task-minutes: "30";
     private property <string> task-delay: "0";
+    private property <string> tool-b-value;
+    private property <string> tool-c-value;
     callback create-task(string, string, string, string, bool);
     callback task-action(int);
     callback select-task(int);
     callback cancel-schedule(string);
     in property <string> tool-result;
-    callback run-tool(string);
+    in-out property <int> tool-index: 0;
+    callback run-tool(int, string, string, string);
 
     callback send(string);
     callback new-chat();
@@ -255,11 +262,11 @@ export component App inherits Window {
                 goal := LineEdit { visible: page == 3; placeholder-text: Tr.goal-hint; horizontal-alignment: Tr.align; }
                 if page == 3 : HorizontalLayout {
                     spacing: 8px;
-                    steps := LineEdit { text <=> task-steps; placeholder-text: "Max steps"; }
-                    minutes := LineEdit { text <=> task-minutes; placeholder-text: "Minutes"; }
-                    delay := LineEdit { text <=> task-delay; placeholder-text: "Start in minutes"; }
+                    VerticalLayout { Text { text: Tr.max-steps; color: C.muted; } LineEdit { text <=> task-steps; } }
+                    VerticalLayout { Text { text: Tr.max-minutes; color: C.muted; } LineEdit { text <=> task-minutes; } }
+                    VerticalLayout { Text { text: Tr.delay-minutes; color: C.muted; } LineEdit { text <=> task-delay; } }
                 }
-                daily := CheckBox { visible: page == 3; text: "Repeat daily (start delay must be > 0)"; }
+                daily := CheckBox { visible: page == 3; text: Tr.daily-repeat; }
                 if page == 3 : Btn { label: Tr.create-task; enabled: !busy; primary: true; clicked => { create-task(goal.text, task-steps, task-minutes, task-delay, daily.checked); } }
                 if page == 3 : Text { text: tasks-status; color: C.error; wrap: word-wrap; }
                 schedule-id := LineEdit { visible: page == 3; placeholder-text: "Scheduled task ID to cancel"; }
@@ -277,8 +284,16 @@ export component App inherits Window {
                 }
                 if page == 3 : Text { text: task-detail; wrap: word-wrap; color: C.text; horizontal-alignment: Tr.align; }
                 if page == 4 : Text { text: Tr.tab-skills; font-size: 26px; color: C.text; horizontal-alignment: Tr.align; }
-                tool-call := LineEdit { visible: page == 4; placeholder-text: "Tool call JSON"; text: "{\"tool\":\"calculator\",\"arguments\":{\"expression\":\"2+2\"}}"; }
-                if page == 4 : Btn { label: "Run local tool"; clicked => { run-tool(tool-call.text); } }
+                if page == 4 : Text { text: "Local tools / أدوات محلية"; color: C.muted; }
+                if page == 4 : ComboBox { model: ["Calculator / آلة حاسبة", "Unit conversion / تحويل وحدات", "Date calculation / حساب التاريخ", "Text statistics / إحصائيات النص"]; current-index <=> tool-index; }
+                if page == 4 : Text { text: tool-index == 0 ? "Expression / التعبير الحسابي" : tool-index == 1 ? "Value / القيمة" : tool-index == 2 ? "Date YYYY-MM-DD / التاريخ" : "Text / النص"; color: C.muted; }
+                tool-a := LineEdit { visible: page == 4; text: "2+2"; }
+                if page == 4 && tool-index == 1 : Text { text: "From unit (e.g. km) / من وحدة"; color: C.muted; }
+                if page == 4 && tool-index == 1 : LineEdit { text <=> tool-b-value; placeholder-text: "km"; }
+                if page == 4 && tool-index == 1 : Text { text: "To unit (e.g. m) / إلى وحدة"; color: C.muted; }
+                if page == 4 && tool-index == 1 : LineEdit { text <=> tool-c-value; placeholder-text: "m"; }
+                if page == 4 && tool-index == 2 : Text { text: "Shows weekday. Use YYYY-MM-DD. / يعرض يوم الأسبوع"; color: C.muted; }
+                if page == 4 : Btn { label: "Run local tool / تشغيل الأداة"; clicked => { run-tool(tool-index, tool-a.text, tool-b-value, tool-c-value); } }
                 if page == 4 : Text { text: tool-result; color: C.text; wrap: word-wrap; }
                 if page == 4 : Text { text: skills-text; color: C.text; wrap: word-wrap; horizontal-alignment: Tr.align; }
                 if page == 1 : Text { text: Tr.security-title; font-size: 26px; font-weight: 700; color: C.text; horizontal-alignment: Tr.align; }

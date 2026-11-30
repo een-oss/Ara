@@ -469,8 +469,18 @@ fn run() -> AraResult<()> {
                     "daily recurrence needs a start delay".into(),
                 ));
             }
-            with(|st| st.tasks.create(&goal, steps, minutes, delay, repeat))
+            let available = selected_model(&app).is_some_and(|m| m.installed && !m.cloud);
+            with(|st| {
+                st.tasks.create(&goal, steps, minutes, delay, repeat)?;
+                if delay == 0 && !available {
+                    if let Some(m) = st.tasks.list()?.first() {
+                        st.tasks.set_status(&m.id, ara_missions::Status::Paused)?;
+                    }
+                }
+                Ok(())
+            })
         })();
+        app.set_selected_task(0);
         app.set_tasks_status(
             result
                 .err()
@@ -479,6 +489,9 @@ fn run() -> AraResult<()> {
                 .into(),
         );
         refresh_tasks(&app);
+        if !selected_model(&app).is_some_and(|m| m.installed && !m.cloud) {
+            app.set_tasks_status("Paused until you select an installed local model, then Resume. / متوقفة حتى تختار نموذجًا محليًا ثم تستأنف".into());
+        }
     });
     let w = app.as_weak();
     app.on_select_task(move |_| {
@@ -491,6 +504,12 @@ fn run() -> AraResult<()> {
         let Some(app) = w.upgrade() else { return };
         let index = app.get_selected_task();
         if index < 0 || with(|st| st.busy) {
+            return;
+        }
+        if action == 1 && !selected_model(&app).is_some_and(|m| m.installed && !m.cloud) {
+            app.set_tasks_status(
+                "Select an installed local model first. / اختر نموذجًا محليًا مثبتًا أولًا".into(),
+            );
             return;
         }
         let result = with(|st| {
@@ -530,10 +549,16 @@ fn run() -> AraResult<()> {
         }
     });
     let w = app.as_weak();
-    app.on_run_tool(move |input| {
+    app.on_run_tool(move |index, a, b, c| {
         let result = (|| -> AraResult<String> {
-            let call: ara_tools::ToolCall = serde_json::from_str(&input)
-                .map_err(|e| ara_core_api::AraError::InvalidInput(e.to_string()))?;
+            let (id, arguments) = match index {
+                0 => ("calculator", json!({"expression": a.as_str()})),
+                1 => ("unit_convert", json!({"value": a.parse::<f64>().map_err(|_| ara_core_api::AraError::InvalidInput("Enter a number / أدخل رقمًا".into()))?, "from":b.as_str(), "to": c.as_str()})),
+                2 => ("date_calc", json!({"op":"weekday", "date":a.as_str()})),
+                3 => ("text_stats", json!({"text":a.as_str()})),
+                _ => return Err(ara_core_api::AraError::InvalidInput("tool selection".into())),
+            };
+            let call = ara_tools::ToolCall { tool: id.into(), arguments };
             let tools = engine::pure_tools()?;
             Ok(serde_json::to_string_pretty(&tools.dispatch(
                 &call,
@@ -560,6 +585,9 @@ fn run() -> AraResult<()> {
                 return;
             }
             let Some(model) = selected_model(&app).filter(|m| m.installed && !m.cloud) else {
+                let _ = with(|st| st.tasks.pause_without_model());
+                refresh_tasks(&app);
+                app.set_tasks_status("Tasks need an installed local model. Select one, then Resume. / اختر نموذجًا محليًا ثم استأنف المهمة".into());
                 return;
             };
             let has_work = with(|st| {

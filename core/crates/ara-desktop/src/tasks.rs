@@ -103,6 +103,21 @@ impl Tasks {
         }
         Ok(s)
     }
+    pub fn pause_without_model(&self) -> AraResult<()> {
+        let _lock = self
+            .lock
+            .lock()
+            .map_err(|_| AraError::Internal("task lock".into()))?;
+        for m in self
+            .missions
+            .list()?
+            .into_iter()
+            .filter(|m| m.status == Status::Running)
+        {
+            self.missions.set_status(&m.id, Status::Paused, now())?;
+        }
+        Ok(())
+    }
     pub fn tick(&self, engine: &Engine, model: &str) -> AraResult<()> {
         let _lock = self
             .lock
