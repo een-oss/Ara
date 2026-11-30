@@ -310,12 +310,40 @@ export component App inherits Window {
                     padding: 18px;
                     spacing: 10px;
                     alignment: start;
-                    if messages.length == 0 : Text {
-                        text: Tr.empty;
-                        color: C.muted;
-                        font-size: 15px;
-                        horizontal-alignment: center;
-                        wrap: word-wrap;
+                    // The starting state: what this page is for and the one thing
+                    // to press, instead of a lone line in an empty sheet.
+                    if messages.length == 0 : Rectangle {
+                        height: 380px;
+                        background: transparent;
+                        VerticalLayout {
+                            width: parent.width;
+                            alignment: center;
+                            spacing: 14px;
+                            Text {
+                                text: Tr.window-title;
+                                color: C.primary;
+                                font-size: 30px;
+                                font-weight: 700;
+                                horizontal-alignment: center;
+                            }
+                            Text {
+                                text: Tr.empty;
+                                color: C.muted;
+                                font-size: 15px;
+                                horizontal-alignment: center;
+                                wrap: word-wrap;
+                                max-width: 420px;
+                            }
+                            HorizontalLayout {
+                                alignment: center;
+                                Btn {
+                                    label: Tr.new-chat;
+                                    primary: true;
+                                    width: 180px;
+                                    clicked => { new-chat(); }
+                                }
+                            }
+                        }
                     }
                     for m[i] in messages : VerticalLayout {
                         spacing: 6px;
