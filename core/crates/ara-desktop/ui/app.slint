@@ -194,12 +194,14 @@ component Btn inherits Rectangle {
     in property <bool> enabled: true;
     callback clicked();
     height: 40px;
+    // Never narrower than its own label, whatever the language.
+    min-width: lbl.preferred-width + 28px;
     border-radius: 12px;
     background: !enabled ? C.variant : primary ? C.primary : quiet ? transparent : C.bg;
     border-width: primary || quiet ? 0px : 1px;
     border-color: C.line;
     opacity: enabled ? 1.0 : 0.5;
-    Text {
+    lbl := Text {
         text: root.label;
         color: !root.enabled ? C.muted : root.primary ? #FFFFFF : quiet ? C.muted : C.text;
         font-size: 15px;
