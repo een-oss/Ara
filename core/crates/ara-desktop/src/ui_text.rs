@@ -60,6 +60,14 @@ pub fn apply_language(app: &App, pref: &str, local_server: bool) {
     t.set_wipe_body(tr("d_wipe_body").into());
     t.set_wipe_cancel(tr("cancel").into());
     t.set_wipe_accept(tr("d_delete_scope").into());
+    t.set_store_title(tr("d_store_title").into());
+    t.set_store_note(tr("d_store_note").into());
+    t.set_store_refresh(tr("d_store_refresh").into());
+    t.set_store_activate(tr("d_store_activate").into());
+    t.set_store_code(tr("d_store_code").into());
+    t.set_store_addon(tr("d_store_addon").into());
+    t.set_store_owned(tr("d_store_owned").into());
+    t.set_store_empty(tr("d_store_empty").into());
     t.set_hub_title(tr("d_hub_title").into());
     t.set_hub_note(tr("d_hub_note").into());
     t.set_hub_name(tr("d_hub_name").into());

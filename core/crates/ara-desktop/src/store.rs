@@ -1,0 +1,212 @@
+//! Store catalog and licences.
+//!
+//! Read-only in this build: it shows the signed add-ons catalog, lets the user
+//! activate a licence code the owner issued for this device, and lists what is
+//! owned. There is no purchase path here and nothing in this module spends
+//! money; a purchase happens outside the app and arrives as a code.
+
+use ara_core_api::{AraError, AraResult};
+use ara_licenses::{AddonEntry, License, Manifest};
+use std::path::Path;
+
+/// The catalog lives in the public repo and is fetched over https.
+pub const MANIFEST_URL: &str =
+    "https://raw.githubusercontent.com/een-oss/Ara/main/addons/manifest.json";
+
+/// The owner's licence signing key (same one the phone build uses). A code is
+/// only accepted when its signature verifies against this key and it names
+/// this device and add-on.
+const LICENSE_PUBLIC_KEY: [u8; 32] = [
+    209, 16, 47, 28, 189, 35, 166, 147, 161, 51, 72, 172, 53, 247, 23, 225, 148, 51, 215, 1, 36,
+    237, 117, 204, 6, 245, 137, 136, 242, 123, 31, 241,
+];
+
+/// The catalog as last fetched, if it was ever fetched.
+pub fn cached(dir: &Path) -> Option<Manifest> {
+    let text = std::fs::read_to_string(dir.join("addons.json")).ok()?;
+    ara_licenses::parse_manifest(&text).ok()
+}
+
+/// Fetch the catalog and keep a copy. Strict offline refuses before any socket
+/// is opened, inside the licences crate.
+pub fn refresh(dir: &Path, policy: ara_cloud::NetworkPolicy) -> AraResult<Manifest> {
+    let m = ara_licenses::fetch_manifest(MANIFEST_URL, policy, &LICENSE_PUBLIC_KEY)?;
+    let path = dir.join("addons.json");
+    std::fs::write(path.with_extension("tmp"), serde_json::to_string(&m).map_err(|e| AraError::Internal(e.to_string()))?)?;
+    std::fs::rename(path.with_extension("tmp"), path)?;
+    Ok(m)
+}
+
+/// Licences saved on this device.
+pub fn licenses(dir: &Path) -> Vec<License> {
+    std::fs::read_to_string(dir.join("licenses.json"))
+        .ok()
+        .and_then(|t| serde_json::from_str::<Vec<License>>(&t).ok())
+        .unwrap_or_default()
+}
+
+fn save_licenses(dir: &Path, list: &[License]) -> AraResult<()> {
+    let path = dir.join("licenses.json");
+    std::fs::write(path.with_extension("tmp"), serde_json::to_string(list).map_err(|e| AraError::Internal(e.to_string()))?)?;
+    std::fs::rename(path.with_extension("tmp"), path)?;
+    Ok(())
+}
+
+/// True when a licence for this add-on is present and not expired.
+pub fn owned(list: &[License], addon_id: &str, now_unix: u64) -> bool {
+    list.iter()
+        .any(|l| l.addon_id == addon_id && !l.expired(now_unix))
+}
+
+/// Activate a code with the build's own key.
+pub fn activate(dir: &Path, device_id: &str, addon_id: &str, code: &str) -> AraResult<License> {
+    activate_with(dir, &LICENSE_PUBLIC_KEY, device_id, addon_id, code)
+}
+
+/// The same, with an explicit key (used by the tests).
+pub fn activate_with(
+    dir: &Path,
+    public_key: &[u8],
+    device_id: &str,
+    addon_id: &str,
+    code: &str,
+) -> AraResult<License> {
+    let code = code.trim();
+    if code.is_empty() {
+        return Err(AraError::InvalidInput("invalid license code".into()));
+    }
+    let lic = ara_licenses::verify(public_key, code, device_id, addon_id)?;
+    let mut list = licenses(dir);
+    list.retain(|l| l.addon_id != addon_id);
+    list.push(lic.clone());
+    save_licenses(dir, &list)?;
+    // The code is the pack key material, so it is sealed like other secrets and
+    // never kept in licenses.json.
+    let secrets = dir.join("licenses");
+    std::fs::create_dir_all(&secrets)?;
+    crate::keystore::save_secret(&secrets.join(format!("{addon_id}.key")), code)?;
+    Ok(lic)
+}
+
+/// The stored code for an add-on, when the user activated it here.
+pub fn code_for(dir: &Path, addon_id: &str) -> AraResult<Option<String>> {
+    crate::keystore::load_secret(&dir.join("licenses").join(format!("{addon_id}.key")))
+}
+
+/// One row for the store list.
+#[derive(Clone, Debug)]
+pub struct Row {
+    pub id: String,
+    pub name: String,
+    pub desc: String,
+    pub price: String,
+    pub available: bool,
+    pub owned: bool,
+}
+
+/// The catalog as rows in the user's language, cheapest first as the manifest
+/// orders them.
+pub fn rows(m: &Manifest, list: &[License], now_unix: u64, arabic: bool) -> Vec<Row> {
+    m.addons
+        .iter()
+        .map(|a: &AddonEntry| Row {
+            id: a.id.clone(),
+            name: if arabic { a.name_ar.clone() } else { a.name_en.clone() },
+            desc: if arabic { a.desc_ar.clone() } else { a.desc_en.clone() },
+            price: price_text(a),
+            available: a.status == "available" && a.pack_url.is_some(),
+            owned: owned(list, &a.id, now_unix),
+        })
+        .collect()
+}
+
+fn price_text(a: &AddonEntry) -> String {
+    if a.price_egp_eg == 0 && a.price_usd_low.is_empty() {
+        return String::new();
+    }
+    // EGP for Egypt, the low USD tier elsewhere; both are in the manifest.
+    format!("{} EGP · ${}", a.price_egp_eg, a.price_usd_low)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn temp(name: &str) -> std::path::PathBuf {
+        let d = std::env::temp_dir().join(format!("ara-store-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        d
+    }
+
+    #[test]
+    fn a_code_for_this_device_and_addon_activates_and_is_kept_sealed() {
+        let dir = temp("activate");
+        let (sk, pk) = ara_crypto::generate_keypair().unwrap();
+        let code = ara_licenses::issue(&sk, "dev-1", "study-assistant", 1_700_000_000, "n1", None)
+            .unwrap();
+        let lic = activate_with(&dir, &pk, "dev-1", "study-assistant", &code).unwrap();
+        assert_eq!(lic.addon_id, "study-assistant");
+        assert!(owned(&licenses(&dir), "study-assistant", 1_700_000_001));
+        // The code itself is not in licenses.json, only the licence facts.
+        let text = std::fs::read_to_string(dir.join("licenses.json")).unwrap();
+        assert!(!text.contains(&code));
+        assert_eq!(code_for(&dir, "study-assistant").unwrap().as_deref(), Some(code.as_str()));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_code_for_another_device_or_addon_is_refused() {
+        let dir = temp("refuse");
+        let (sk, pk) = ara_crypto::generate_keypair().unwrap();
+        let code = ara_licenses::issue(&sk, "dev-1", "study-assistant", 1, "n", None).unwrap();
+        assert!(activate_with(&dir, &pk, "dev-2", "study-assistant", &code).is_err());
+        assert!(activate_with(&dir, &pk, "dev-1", "pro-model", &code).is_err());
+        assert!(activate_with(&dir, &pk, "dev-1", "study-assistant", "not-a-code").is_err());
+        assert!(licenses(&dir).is_empty());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn an_expired_licence_is_not_owned() {
+        let dir = temp("expired");
+        let (sk, pk) = ara_crypto::generate_keypair().unwrap();
+        let code =
+            ara_licenses::issue(&sk, "dev-1", "study-assistant", 100, "n", Some(200)).unwrap();
+        activate_with(&dir, &pk, "dev-1", "study-assistant", &code).unwrap();
+        let list = licenses(&dir);
+        assert!(owned(&list, "study-assistant", 150));
+        assert!(!owned(&list, "study-assistant", 200));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn the_builds_own_key_rejects_a_code_signed_by_someone_else() {
+        let dir = temp("wrongkey");
+        let (sk, _pk) = ara_crypto::generate_keypair().unwrap();
+        let code = ara_licenses::issue(&sk, "dev-1", "study-assistant", 1, "n", None).unwrap();
+        assert!(activate(&dir, "dev-1", "study-assistant", &code).is_err());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn rows_carry_price_and_owned_state() {
+        let json = r#"{"version":3,"addons":[
+            {"id":"a1","kind":"roles","name_ar":"دور","name_en":"Role","desc_ar":"و","desc_en":"D",
+             "version":1,"status":"available","price_egp_eg":199,"price_usd_low":"5",
+             "price_usd_mid":"9","price_usd_high":"19","pack_url":"https://x/y.pack"},
+            {"id":"a2","kind":"roles","name_ar":"ب","name_en":"B","desc_ar":"و","desc_en":"D",
+             "version":1,"status":"coming_soon","price_egp_eg":99,"price_usd_low":"3",
+             "price_usd_mid":"5","price_usd_high":"9"}]}"#;
+        let m = ara_licenses::parse_manifest(json).unwrap();
+        let list = rows(&m, &[], 0, false);
+        assert_eq!(list[0].name, "Role");
+        assert_eq!(list[0].price, "199 EGP · $5");
+        assert!(list[0].available);
+        assert!(!list[1].available);
+        // A coming-soon add-on still shows its price.
+        assert_eq!(list[1].price, "99 EGP · $3");
+        let ar = rows(&m, &[], 0, true);
+        assert_eq!(ar[0].name, "دور");
+    }
+}

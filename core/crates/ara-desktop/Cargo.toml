@@ -26,6 +26,7 @@ ara-tools = { path = "../ara-tools" }
 ara-coordinator = { path = "../ara-coordinator" }
 ara-sentinel = { path = "../ara-sentinel" }
 ara-crypto = { path = "../ara-crypto" }
+ara-licenses = { path = "../ara-licenses" }
 ara-cloud = { path = "../ara-cloud" }
 ara-inference = { path = "../ara-inference", default-features = false }
 serde.workspace = true

@@ -18,6 +18,7 @@ mod keystore;
 mod locale_files;
 mod md;
 mod providers;
+mod store;
 mod security;
 mod tasks;
 mod ui_text;
@@ -251,6 +252,56 @@ fn refresh(app: &App, model_index: Option<usize>) {
         }
     });
     refresh_hub(app);
+    refresh_store(app);
+}
+
+/// The store page: catalog rows and the add-on picker for activation.
+fn engine_install_id(dir: &std::path::Path) -> String {
+    std::fs::read_to_string(dir.join("install_id"))
+        .map(|s| s.trim().to_string())
+        .unwrap_or_default()
+}
+
+fn refresh_store(app: &App) {
+    let dir = data_dir();
+    let catalog = store::cached(&dir);
+    let list = store::licenses(&dir);
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+    let arabic = i18n::current() == "ar";
+    let (items, names) = match &catalog {
+        Some(m) => {
+            let rows = store::rows(m, &list, now, arabic);
+            let items: Vec<StoreItem> = rows
+                .iter()
+                .map(|r| StoreItem {
+                    id: r.id.as_str().into(),
+                    label: {
+                        let soon = if r.available {
+                            String::new()
+                        } else {
+                            format!(" · {}", i18n::tr("d_store_soon"))
+                        };
+                        if r.price.is_empty() {
+                            format!("{}{} — {}", r.name, soon, r.desc).as_str().into()
+                        } else {
+                            format!("{} · {}{} — {}", r.name, r.price, soon, r.desc)
+                                .as_str()
+                                .into()
+                        }
+                    },
+                    owned: r.owned,
+                })
+                .collect();
+            let names: Vec<SharedString> = rows.iter().map(|r| SharedString::from(r.name.as_str())).collect();
+            (items, names)
+        }
+        None => (Vec::new(), Vec::new()),
+    };
+    app.set_store_items(ModelRc::new(VecModel::from(items)));
+    app.set_store_addon_names(ModelRc::new(VecModel::from(names)));
 }
 
 /// The API Hub list: providers the user added, with whether a key is stored.
@@ -982,6 +1033,47 @@ fn run() -> AraResult<()> {
             });
         });
     });
+    let w_store = app.as_weak();
+    app.on_store_refresh(move || {
+        let Some(app) = w_store.upgrade() else { return };
+        let policy = if app.get_strict_offline() {
+            ara_cloud::NetworkPolicy::StrictOffline
+        } else {
+            ara_cloud::NetworkPolicy::Online
+        };
+        match store::refresh(&data_dir(), policy) {
+            Ok(m) => {
+                app.set_store_status(format!("{}: {}", i18n::tr("d_store_refresh"), m.addons.len()).into());
+                audit("store_catalog_refreshed");
+            }
+            Err(e) => app.set_store_status(format!("{e}").into()),
+        }
+        refresh_store(&app);
+    });
+
+    let w_activate = app.as_weak();
+    app.on_store_activate(move |index, code| {
+        let Some(app) = w_activate.upgrade() else { return };
+        let dir = data_dir();
+        let Some(catalog) = store::cached(&dir) else {
+            app.set_store_status(i18n::tr("d_store_empty").into());
+            return;
+        };
+        let Some(addon) = catalog.addons.get(index.max(0) as usize) else {
+            return;
+        };
+        let device = engine_install_id(&dir);
+        match store::activate(&dir, &device, &addon.id, &code) {
+            Ok(lic) => {
+                let _ = lic;
+                app.set_store_status(i18n::tr("d_store_activated").into());
+                audit("licence_activated");
+            }
+            Err(e) => app.set_store_status(format!("{e}").into()),
+        }
+        refresh_store(&app);
+    });
+
     let w = app.as_weak();
     let w_allow = w.clone();
     let w_remove = w.clone();

@@ -235,6 +235,7 @@ dependencies = [
  "ara-core-api",
  "ara-crypto",
  "ara-inference",
+ "ara-licenses",
  "ara-missions",
  "ara-model-manager",
  "ara-model-registry",

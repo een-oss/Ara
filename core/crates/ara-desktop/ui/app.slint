@@ -52,6 +52,14 @@ export global Tr {
     in property <string> wipe-body;
     in property <string> wipe-cancel;
     in property <string> wipe-accept;
+    in property <string> store-title;
+    in property <string> store-note;
+    in property <string> store-refresh;
+    in property <string> store-activate;
+    in property <string> store-code;
+    in property <string> store-addon;
+    in property <string> store-owned;
+    in property <string> store-empty;
     in property <string> hub-title;
     in property <string> hub-note;
     in property <string> hub-name;
@@ -83,6 +91,7 @@ export struct ChatItem { title: string, selected: bool }
 export struct TaskItem { id: string, title: string }
 export struct MsgItem { text: string, mine: bool, failed: bool, mono: bool }
 export struct HubItem { id: string, label: string, allowed: bool }
+export struct StoreItem { id: string, label: string, owned: bool }
 
 component Btn inherits Rectangle {
     in property <string> label;
@@ -132,6 +141,12 @@ export component App inherits Window {
     in property <string> security-report;
     in property <string> settings-status;
     in property <string> privacy-log;
+    in property <[StoreItem]> store-items;
+    in property <[string]> store-addon-names;
+    in-out property <int> store-addon-index: 0;
+    in property <string> store-status;
+    callback store-refresh();
+    callback store-activate(int, string);
     in property <[HubItem]> hub-providers;
     in property <string> hub-status;
     callback hub-add(string, string, string, string);
@@ -346,6 +361,36 @@ export component App inherits Window {
                 if page == 4 : Btn { label: "Run local tool / تشغيل الأداة"; clicked => { run-tool(tool-index, tool-a.text, tool-b-value, tool-c-value); } }
                 if page == 4 : Text { text: tool-result; color: C.text; wrap: word-wrap; }
                 if page == 4 : Text { text: skills-text; color: C.text; wrap: word-wrap; horizontal-alignment: Tr.align; }
+                if page == 5 : Text { text: Tr.store-title; font-size: 26px; font-weight: 700; color: C.text; horizontal-alignment: Tr.align; }
+                if page == 5 : Text { text: Tr.store-note; wrap: word-wrap; color: C.muted; horizontal-alignment: Tr.align; }
+                if page == 5 : HorizontalLayout {
+                    spacing: 12px;
+                    alignment: Tr.rtl ? end : start;
+                    Btn { label: Tr.store-refresh; enabled: !busy; clicked => { store-refresh(); } }
+                }
+                if page == 5 : VerticalLayout {
+                    spacing: 4px;
+                    for it in store-items : Text {
+                        text: it.label + (it.owned ? " · " + Tr.store-owned : "");
+                        color: it.owned ? C.primary : C.text;
+                        wrap: word-wrap;
+                        horizontal-alignment: Tr.align;
+                    }
+                }
+                if page == 5 && store-items.length == 0 : Text { text: Tr.store-empty; color: C.muted; wrap: word-wrap; horizontal-alignment: Tr.align; }
+                if page == 5 : Text { text: Tr.store-addon; color: C.text; horizontal-alignment: Tr.align; }
+                if page == 5 : ComboBox { model: store-addon-names; current-index <=> store-addon-index; }
+                store-code := LineEdit { visible: page == 5; placeholder-text: Tr.store-code; horizontal-alignment: Tr.align; }
+                if page == 5 : HorizontalLayout {
+                    spacing: 12px;
+                    alignment: Tr.rtl ? end : start;
+                    Btn {
+                        label: Tr.store-activate;
+                        enabled: !busy && store-addon-names.length > 0;
+                        clicked => { store-activate(store-addon-index, store-code.text); store-code.text = ""; }
+                    }
+                }
+                if page == 5 : Text { text: store-status; color: C.text; wrap: word-wrap; horizontal-alignment: Tr.align; }
                 if page == 1 : Text { text: Tr.security-title; font-size: 26px; font-weight: 700; color: C.text; horizontal-alignment: Tr.align; }
                 if page == 1 : Text { text: Tr.security-note; wrap: word-wrap; color: C.muted; horizontal-alignment: Tr.align; }
                 if page == 1 : Btn { label: Tr.run-scan; primary: true; enabled: !busy; clicked => { scan(); } }
@@ -437,6 +482,7 @@ export component App inherits Window {
                     Btn { label: Tr.tab-settings; clicked => { page = 2; } }
                     Btn { label: Tr.tab-tasks; clicked => { page = 3; } }
                     Btn { label: Tr.tab-skills; clicked => { page = 4; } }
+                    Btn { label: Tr.store-title; clicked => { page = 5; } }
                 }
                 Btn { label: "+ " + Tr.new-chat; primary: true; enabled: !busy; clicked => { new-chat(); } }
                 ComboBox {

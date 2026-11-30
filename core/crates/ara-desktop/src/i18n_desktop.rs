@@ -1572,6 +1572,345 @@ const HUB_EN: Table = &[
     ("d_hub_saved", "Saved."),
 ];
 
+const STORE_EN: Table = &[
+    ("d_store_soon", "coming soon"),
+    ("d_store_title", "Store"),
+    ("d_store_note", "Add-ons from the ARA catalog. A licence code is issued for this device after a purchase made outside the app; nothing here charges you."),
+    ("d_store_refresh", "Refresh catalog"),
+    ("d_store_activate", "Activate"),
+    ("d_store_code", "Licence code"),
+    ("d_store_addon", "Add-on"),
+    ("d_store_owned", "Owned"),
+    ("d_store_empty", "No catalog yet. Refresh to load it."),
+    ("d_store_activated", "Licence activated."),
+];
+
+const STORE_AR: Table = &[
+    ("d_store_soon", "قريبًا"),
+    ("d_store_title", "المتجر"),
+    ("d_store_note", "إضافات من كتالوج ARA. يُصدر رمز الترخيص لهذا الجهاز بعد الشراء خارج التطبيق؛ لا شيء هنا يحاسبك."),
+    ("d_store_refresh", "تحديث الكتالوج"),
+    ("d_store_activate", "تفعيل"),
+    ("d_store_code", "رمز الترخيص"),
+    ("d_store_addon", "الإضافة"),
+    ("d_store_owned", "مملوك"),
+    ("d_store_empty", "لا يوجد كتالوج بعد. حدّث لتحميله."),
+    ("d_store_activated", "تم تفعيل الترخيص."),
+];
+
+const STORE_DE: Table = &[
+    ("d_store_soon", "demnächst"),
+    ("d_store_title", "Store"),
+    ("d_store_note", "Erweiterungen aus dem ARA-Katalog. Ein Lizenzcode wird nach einem Kauf außerhalb der App für dieses Gerät ausgestellt; hier wird nichts berechnet."),
+    ("d_store_refresh", "Katalog aktualisieren"),
+    ("d_store_activate", "Aktivieren"),
+    ("d_store_code", "Lizenzcode"),
+    ("d_store_addon", "Erweiterung"),
+    ("d_store_owned", "Eigentum"),
+    ("d_store_empty", "Noch kein Katalog. Zum Laden aktualisieren."),
+    ("d_store_activated", "Lizenz aktiviert."),
+];
+
+const STORE_FR: Table = &[
+    ("d_store_soon", "bientôt"),
+    ("d_store_title", "Boutique"),
+    ("d_store_note", "Extensions du catalogue ARA. Un code de licence est émis pour cet appareil après un achat effectué hors de l'application ; rien ici ne vous facture."),
+    ("d_store_refresh", "Actualiser le catalogue"),
+    ("d_store_activate", "Activer"),
+    ("d_store_code", "Code de licence"),
+    ("d_store_addon", "Extension"),
+    ("d_store_owned", "Possédé"),
+    ("d_store_empty", "Pas encore de catalogue. Actualisez pour le charger."),
+    ("d_store_activated", "Licence activée."),
+];
+
+const STORE_IT: Table = &[
+    ("d_store_soon", "in arrivo"),
+    ("d_store_title", "Negozio"),
+    ("d_store_note", "Componenti aggiuntivi dal catalogo ARA. Un codice di licenza viene emesso per questo dispositivo dopo un acquisto fatto fuori dall'app; qui non ti viene addebitato nulla."),
+    ("d_store_refresh", "Aggiorna catalogo"),
+    ("d_store_activate", "Attiva"),
+    ("d_store_code", "Codice di licenza"),
+    ("d_store_addon", "Componente"),
+    ("d_store_owned", "Posseduto"),
+    ("d_store_empty", "Nessun catalogo. Aggiorna per caricarlo."),
+    ("d_store_activated", "Licenza attivata."),
+];
+
+const STORE_NL: Table = &[
+    ("d_store_soon", "binnenkort"),
+    ("d_store_title", "Winkel"),
+    ("d_store_note", "Uitbreidingen uit de ARA-catalogus. Een licentiesleutel wordt voor dit apparaat uitgegeven na een aankoop buiten de app; hier wordt niets in rekening gebracht."),
+    ("d_store_refresh", "Catalogus vernieuwen"),
+    ("d_store_activate", "Activeren"),
+    ("d_store_code", "Licentiesleutel"),
+    ("d_store_addon", "Uitbreiding"),
+    ("d_store_owned", "In bezit"),
+    ("d_store_empty", "Nog geen catalogus. Vernieuw om te laden."),
+    ("d_store_activated", "Licentie geactiveerd."),
+];
+
+const STORE_ES: Table = &[
+    ("d_store_soon", "próximamente"),
+    ("d_store_title", "Tienda"),
+    ("d_store_note", "Complementos del catálogo de ARA. El código de licencia se emite para este dispositivo tras una compra fuera de la app; aquí no se te cobra nada."),
+    ("d_store_refresh", "Actualizar catálogo"),
+    ("d_store_activate", "Activar"),
+    ("d_store_code", "Código de licencia"),
+    ("d_store_addon", "Complemento"),
+    ("d_store_owned", "En propiedad"),
+    ("d_store_empty", "Aún no hay catálogo. Actualiza para cargarlo."),
+    ("d_store_activated", "Licencia activada."),
+];
+
+const STORE_TR: Table = &[
+    ("d_store_soon", "yakında"),
+    ("d_store_title", "Mağaza"),
+    ("d_store_note", "ARA kataloğundaki eklentiler. Lisans kodu, uygulama dışında yapılan bir satın alma sonrası bu cihaz için verilir; burada sizden ücret alınmaz."),
+    ("d_store_refresh", "Kataloğu yenile"),
+    ("d_store_activate", "Etkinleştir"),
+    ("d_store_code", "Lisans kodu"),
+    ("d_store_addon", "Eklenti"),
+    ("d_store_owned", "Sahip olunan"),
+    ("d_store_empty", "Henüz katalog yok. Yüklemek için yenile."),
+    ("d_store_activated", "Lisans etkinleştirildi."),
+];
+
+const STORE_RU: Table = &[
+    ("d_store_soon", "скоро"),
+    ("d_store_title", "Магазин"),
+    ("d_store_note", "Дополнения из каталога ARA. Код лицензии выдаётся для этого устройства после покупки вне приложения; здесь с вас ничего не списывают."),
+    ("d_store_refresh", "Обновить каталог"),
+    ("d_store_activate", "Активировать"),
+    ("d_store_code", "Код лицензии"),
+    ("d_store_addon", "Дополнение"),
+    ("d_store_owned", "Куплено"),
+    ("d_store_empty", "Каталога пока нет. Обновите, чтобы загрузить."),
+    ("d_store_activated", "Лицензия активирована."),
+];
+
+const STORE_PT: Table = &[
+    ("d_store_soon", "em breve"),
+    ("d_store_title", "Loja"),
+    ("d_store_note", "Extras do catálogo ARA. O código de licença é emitido para este dispositivo após uma compra feita fora da aplicação; aqui nada lhe é cobrado."),
+    ("d_store_refresh", "Atualizar catálogo"),
+    ("d_store_activate", "Ativar"),
+    ("d_store_code", "Código de licença"),
+    ("d_store_addon", "Extra"),
+    ("d_store_owned", "Possuído"),
+    ("d_store_empty", "Ainda sem catálogo. Atualize para carregar."),
+    ("d_store_activated", "Licença ativada."),
+];
+
+const STORE_PL: Table = &[
+    ("d_store_soon", "wkrótce"),
+    ("d_store_title", "Sklep"),
+    ("d_store_note", "Dodatki z katalogu ARA. Kod licencji jest wydawany dla tego urządzenia po zakupie poza aplikacją; tutaj nic nie jest pobierane."),
+    ("d_store_refresh", "Odśwież katalog"),
+    ("d_store_activate", "Aktywuj"),
+    ("d_store_code", "Kod licencji"),
+    ("d_store_addon", "Dodatek"),
+    ("d_store_owned", "Posiadane"),
+    ("d_store_empty", "Brak katalogu. Odśwież, aby go wczytać."),
+    ("d_store_activated", "Licencja aktywowana."),
+];
+
+const STORE_UK: Table = &[
+    ("d_store_soon", "незабаром"),
+    ("d_store_title", "Магазин"),
+    ("d_store_note", "Додатки з каталогу ARA. Код ліцензії видається для цього пристрою після покупки поза застосунком; тут з вас нічого не списують."),
+    ("d_store_refresh", "Оновити каталог"),
+    ("d_store_activate", "Активувати"),
+    ("d_store_code", "Код ліцензії"),
+    ("d_store_addon", "Додаток"),
+    ("d_store_owned", "Придбано"),
+    ("d_store_empty", "Каталогу ще немає. Оновіть, щоб завантажити."),
+    ("d_store_activated", "Ліцензію активовано."),
+];
+
+const STORE_FA: Table = &[
+    ("d_store_soon", "به‌زودی"),
+    ("d_store_title", "فروشگاه"),
+    ("d_store_note", "افزونه‌ها از کاتالوگ ARA. کد مجوز پس از خرید بیرون از برنامه برای این دستگاه صادر می‌شود؛ اینجا چیزی از شما گرفته نمی‌شود."),
+    ("d_store_refresh", "به‌روزرسانی کاتالوگ"),
+    ("d_store_activate", "فعال‌سازی"),
+    ("d_store_code", "کد مجوز"),
+    ("d_store_addon", "افزونه"),
+    ("d_store_owned", "خریداری‌شده"),
+    ("d_store_empty", "هنوز کاتالوگی نیست. برای بارگذاری به‌روزرسانی کنید."),
+    ("d_store_activated", "مجوز فعال شد."),
+];
+
+const STORE_UR: Table = &[
+    ("d_store_soon", "جلد آ رہا ہے"),
+    ("d_store_title", "اسٹور"),
+    ("d_store_note", "ARA کیٹلاگ سے ایڈ آنز۔ لائسنس کوڈ ایپ کے باہر خریداری کے بعد اس ڈیوائس کے لیے جاری ہوتا ہے؛ یہاں آپ سے کوئی رقم نہیں لی جاتی۔"),
+    ("d_store_refresh", "کیٹلاگ تازہ کریں"),
+    ("d_store_activate", "فعال کریں"),
+    ("d_store_code", "لائسنس کوڈ"),
+    ("d_store_addon", "ایڈ آن"),
+    ("d_store_owned", "خریدا ہوا"),
+    ("d_store_empty", "ابھی کوئی کیٹلاگ نہیں۔ لوڈ کرنے کے لیے تازہ کریں۔"),
+    ("d_store_activated", "لائسنس فعال ہو گیا۔"),
+];
+
+const STORE_ID: Table = &[
+    ("d_store_soon", "segera hadir"),
+    ("d_store_title", "Toko"),
+    ("d_store_note", "Add-on dari katalog ARA. Kode lisensi diterbitkan untuk perangkat ini setelah pembelian di luar aplikasi; di sini tidak ada tagihan."),
+    ("d_store_refresh", "Segarkan katalog"),
+    ("d_store_activate", "Aktifkan"),
+    ("d_store_code", "Kode lisensi"),
+    ("d_store_addon", "Add-on"),
+    ("d_store_owned", "Dimiliki"),
+    ("d_store_empty", "Belum ada katalog. Segarkan untuk memuat."),
+    ("d_store_activated", "Lisensi diaktifkan."),
+];
+
+const STORE_MS: Table = &[
+    ("d_store_soon", "akan datang"),
+    ("d_store_title", "Kedai"),
+    ("d_store_note", "Tambahan daripada katalog ARA. Kod lesen dikeluarkan untuk peranti ini selepas pembelian di luar aplikasi; tiada caj di sini."),
+    ("d_store_refresh", "Segarkan katalog"),
+    ("d_store_activate", "Aktifkan"),
+    ("d_store_code", "Kod lesen"),
+    ("d_store_addon", "Tambahan"),
+    ("d_store_owned", "Dimiliki"),
+    ("d_store_empty", "Belum ada katalog. Segarkan untuk memuatkan."),
+    ("d_store_activated", "Lesen diaktifkan."),
+];
+
+const STORE_VI: Table = &[
+    ("d_store_soon", "sắp ra mắt"),
+    ("d_store_title", "Cửa hàng"),
+    ("d_store_note", "Tiện ích từ danh mục ARA. Mã giấy phép được cấp cho thiết bị này sau khi mua ngoài ứng dụng; ở đây không thu phí."),
+    ("d_store_refresh", "Làm mới danh mục"),
+    ("d_store_activate", "Kích hoạt"),
+    ("d_store_code", "Mã giấy phép"),
+    ("d_store_addon", "Tiện ích"),
+    ("d_store_owned", "Đã sở hữu"),
+    ("d_store_empty", "Chưa có danh mục. Làm mới để tải."),
+    ("d_store_activated", "Đã kích hoạt giấy phép."),
+];
+
+const STORE_HI: Table = &[
+    ("d_store_soon", "जल्द आ रहा है"),
+    ("d_store_title", "स्टोर"),
+    ("d_store_note", "ARA कैटलॉग के ऐड-ऑन। खरीदारी ऐप के बाहर होने के बाद इस डिवाइस के लिए लाइसेंस कोड जारी होता है; यहाँ कोई शुल्क नहीं लिया जाता।"),
+    ("d_store_refresh", "कैटलॉग ताज़ा करें"),
+    ("d_store_activate", "सक्रिय करें"),
+    ("d_store_code", "लाइसेंस कोड"),
+    ("d_store_addon", "ऐड-ऑन"),
+    ("d_store_owned", "स्वामित्व"),
+    ("d_store_empty", "अभी कोई कैटलॉग नहीं। लोड करने के लिए ताज़ा करें।"),
+    ("d_store_activated", "लाइसेंस सक्रिय हो गया।"),
+];
+
+const STORE_BN: Table = &[
+    ("d_store_soon", "শীঘ্রই আসছে"),
+    ("d_store_title", "স্টোর"),
+    ("d_store_note", "ARA ক্যাটালগের অ্যাড-অন। অ্যাপের বাইরে কেনার পর এই ডিভাইসের জন্য লাইসেন্স কোড দেওয়া হয়; এখানে কোনো চার্জ নেই।"),
+    ("d_store_refresh", "ক্যাটালগ রিফ্রেশ"),
+    ("d_store_activate", "সক্রিয় করুন"),
+    ("d_store_code", "লাইসেন্স কোড"),
+    ("d_store_addon", "অ্যাড-অন"),
+    ("d_store_owned", "মালিকানাধীন"),
+    ("d_store_empty", "এখনো কোনো ক্যাটালগ নেই। লোড করতে রিফ্রেশ করুন।"),
+    ("d_store_activated", "লাইসেন্স সক্রিয় হয়েছে।"),
+];
+
+const STORE_ZH: Table = &[
+    ("d_store_soon", "即将推出"),
+    ("d_store_title", "商店"),
+    ("d_store_note", "ARA 目录中的附加组件。在应用外购买后，会为本设备签发许可证代码；这里不向你收取任何费用。"),
+    ("d_store_refresh", "刷新目录"),
+    ("d_store_activate", "激活"),
+    ("d_store_code", "许可证代码"),
+    ("d_store_addon", "附加组件"),
+    ("d_store_owned", "已拥有"),
+    ("d_store_empty", "还没有目录。刷新以加载。"),
+    ("d_store_activated", "许可证已激活。"),
+];
+
+const STORE_JA: Table = &[
+    ("d_store_soon", "近日公開"),
+    ("d_store_title", "ストア"),
+    ("d_store_note", "ARA カタログのアドオンです。アプリ外での購入後に、この端末用のライセンスコードが発行されます。ここでは料金はかかりません。"),
+    ("d_store_refresh", "カタログを更新"),
+    ("d_store_activate", "有効化"),
+    ("d_store_code", "ライセンスコード"),
+    ("d_store_addon", "アドオン"),
+    ("d_store_owned", "所有済み"),
+    ("d_store_empty", "カタログがありません。更新して読み込みます。"),
+    ("d_store_activated", "ライセンスを有効化しました。"),
+];
+
+const STORE_KO: Table = &[
+    ("d_store_soon", "곧 출시"),
+    ("d_store_title", "스토어"),
+    ("d_store_note", "ARA 카탈로그의 추가 기능입니다. 앱 밖에서 구매한 뒤 이 기기용 라이선스 코드가 발급됩니다. 여기서는 요금이 청구되지 않습니다."),
+    ("d_store_refresh", "카탈로그 새로 고침"),
+    ("d_store_activate", "활성화"),
+    ("d_store_code", "라이선스 코드"),
+    ("d_store_addon", "추가 기능"),
+    ("d_store_owned", "보유함"),
+    ("d_store_empty", "아직 카탈로그가 없습니다. 새로 고침하여 불러오세요."),
+    ("d_store_activated", "라이선스가 활성화되었습니다."),
+];
+
+const STORE_SW: Table = &[
+    ("d_store_soon", "hivi karibuni"),
+    ("d_store_title", "Duka"),
+    ("d_store_note", "Viongezi kutoka katalogi ya ARA. Msimbo wa leseni hutolewa kwa kifaa hiki baada ya ununuzi nje ya programu; hapa hakuna malipo."),
+    ("d_store_refresh", "Onyesha katalogi upya"),
+    ("d_store_activate", "Washa"),
+    ("d_store_code", "Msimbo wa leseni"),
+    ("d_store_addon", "Kiongezi"),
+    ("d_store_owned", "Inamilikiwa"),
+    ("d_store_empty", "Hakuna katalogi bado. Onyesha upya kuipakia."),
+    ("d_store_activated", "Leseni imewashwa."),
+];
+
+const STORE_EL: Table = &[
+    ("d_store_soon", "έρχεται σύντομα"),
+    ("d_store_title", "Κατάστημα"),
+    ("d_store_note", "Πρόσθετα από τον κατάλογο ARA. Ο κωδικός άδειας εκδίδεται για αυτή τη συσκευή μετά από αγορά εκτός εφαρμογής· εδώ δεν χρεώνεσαι."),
+    ("d_store_refresh", "Ανανέωση καταλόγου"),
+    ("d_store_activate", "Ενεργοποίηση"),
+    ("d_store_code", "Κωδικός άδειας"),
+    ("d_store_addon", "Πρόσθετο"),
+    ("d_store_owned", "Κατοχή"),
+    ("d_store_empty", "Δεν υπάρχει κατάλογος. Ανανέωσε για φόρτωση."),
+    ("d_store_activated", "Η άδεια ενεργοποιήθηκε."),
+];
+
+const STORE_TABLES: &[(&str, Table)] = &[
+    ("bn", STORE_BN),
+    ("el", STORE_EL),
+    ("fa", STORE_FA),
+    ("hi", STORE_HI),
+    ("id", STORE_ID),
+    ("ja", STORE_JA),
+    ("ko", STORE_KO),
+    ("ms", STORE_MS),
+    ("sw", STORE_SW),
+    ("ur", STORE_UR),
+    ("vi", STORE_VI),
+    ("zh", STORE_ZH),
+    ("ar", STORE_AR),
+    ("de", STORE_DE),
+    ("en", STORE_EN),
+    ("es", STORE_ES),
+    ("fr", STORE_FR),
+    ("it", STORE_IT),
+    ("nl", STORE_NL),
+    ("pl", STORE_PL),
+    ("pt", STORE_PT),
+    ("ru", STORE_RU),
+    ("tr", STORE_TR),
+    ("uk", STORE_UK),
+];
+
 const HUB_TABLES: &[(&str, Table)] = &[
     ("en", HUB_EN),
     ("ar", HUB_AR),
@@ -1607,11 +1946,21 @@ pub fn get(lang: &str, key: &str) -> Option<&'static str> {
             .find(|(l, _)| *l == lang)
             .and_then(|(_, t)| t.iter().find(|(k, _)| *k == key).map(|(_, v)| *v))
     };
-    look(TABLES).or_else(|| look(HUB_TABLES))
+    look(TABLES).or_else(|| look(HUB_TABLES)).or_else(|| look(STORE_TABLES))
 }
 
 /// Every key this module is expected to cover.
 pub const KEYS: &[&str] = &[
+    "d_store_soon",
+    "d_store_title",
+    "d_store_note",
+    "d_store_refresh",
+    "d_store_activate",
+    "d_store_code",
+    "d_store_addon",
+    "d_store_owned",
+    "d_store_empty",
+    "d_store_activated",
     "d_hub_title",
     "d_hub_note",
     "d_hub_name",
