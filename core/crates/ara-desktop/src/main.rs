@@ -23,6 +23,8 @@ mod keystore;
 mod locale_files;
 mod md;
 mod providers;
+#[allow(dead_code)] // not wired to the UI yet
+mod arabic_text;
 mod pcfeat;
 mod store;
 mod security;
