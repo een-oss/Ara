@@ -4,7 +4,7 @@ name: Voice whisper build (non-blocking)
 on:
   push:
     branches: ['feature/windows*']
-    paths: ['core/crates/ara-voice/**', '.github/workflows/voice-whisper.yml']
+    paths: ['core/crates/ara-voice/**', 'core/crates/ara-desktop/**', '.github/workflows/voice-whisper.yml']
   workflow_dispatch:
 
 jobs:
@@ -36,3 +36,6 @@ jobs:
       - name: Test ara-voice with whisper
         working-directory: core
         run: cargo test -p ara-voice --features whisper
+      - name: Build ara-desktop with voice-input
+        working-directory: core
+        run: cargo build -p ara-desktop --features voice-input
