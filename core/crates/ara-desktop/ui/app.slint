@@ -16,6 +16,26 @@ global C {
     out property <color> error-container: #F9DEDC;
 }
 
+// Text shown in the UI, filled by Rust from the language files.
+export global Tr {
+    in property <bool> rtl: true;
+    out property <TextHorizontalAlignment> align: rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+    in property <string> window-title;
+    in property <string> new-chat;
+    in property <string> send;
+    in property <string> delete-chat;
+    in property <string> download-model;
+    in property <string> hint;
+    in property <string> empty;
+    in property <string> online-banner;
+    in property <string> encrypted;
+    in property <string> consent-title;
+    in property <string> consent-body;
+    in property <string> consent-accept;
+    in property <string> consent-cancel;
+    in property <string> language-title;
+}
+
 export struct ChatItem { title: string, selected: bool }
 export struct MsgItem { text: string, mine: bool, failed: bool }
 
@@ -41,7 +61,7 @@ component Btn inherits Rectangle {
 }
 
 export component App inherits Window {
-    title: "ARA آرا";
+    title: Tr.window-title;
     min-width: 760px;
     min-height: 520px;
     preferred-width: 1100px;
@@ -59,6 +79,9 @@ export component App inherits Window {
     in property <bool> busy;
     in property <bool> show-consent: false;
     in property <bool> failed-status: false;
+    in property <[string]> lang-names;
+    in-out property <int> lang-index: 0;
+    callback lang-changed(int);
 
     callback send(string);
     callback new-chat();
@@ -68,16 +91,19 @@ export component App inherits Window {
     callback model-changed(int);
     callback consent-answer(bool);
 
-    HorizontalLayout {
-        // Chat area (left), sidebar on the right: the app is Arabic, so RTL.
+    Rectangle {
+        // Sidebar on the right for right-to-left languages, on the left otherwise.
         VerticalLayout {
+            x: Tr.rtl ? 0px : 271px;
+            width: parent.width - 271px;
+            height: parent.height;
             ScrollView {
                 VerticalLayout {
                     padding: 18px;
                     spacing: 10px;
                     alignment: start;
                     if messages.length == 0 : Text {
-                        text: "ابدأ محادثة جديدة. النماذج المحلية تعمل على جهازك ولا يخرج منها شيء.";
+                        text: Tr.empty;
                         color: C.muted;
                         font-size: 15px;
                         horizontal-alignment: center;
@@ -97,7 +123,7 @@ export component App inherits Window {
                                         color: m.failed ? C.error : m.mine ? C.on-container : C.text;
                                         font-size: 16px;
                                         wrap: word-wrap;
-                                        horizontal-alignment: right;
+                                        horizontal-alignment: Tr.align;
                                     }
                                 }
                             }
@@ -113,7 +139,7 @@ export component App inherits Window {
                 background: C.error-container;
                 height: 34px;
                 Text {
-                    text: "وضع أونلاين: نص المحادثة يخرج من جهازك إلى خادم ARA ثم إلى مزوّد خارجي. غير خاص.";
+                    text: Tr.online-banner;
                     color: C.error;
                     font-size: 13px;
                     horizontal-alignment: center;
@@ -127,7 +153,7 @@ export component App inherits Window {
                     padding: 14px;
                     spacing: 10px;
                     Btn {
-                        label: busy ? "…" : "إرسال";
+                        label: busy ? "…" : Tr.send;
                         primary: true;
                         enabled: !busy && model-installed;
                         width: 90px;
@@ -144,7 +170,7 @@ export component App inherits Window {
                             height: parent.height;
                             font-size: 16px;
                             color: C.text;
-                            horizontal-alignment: right;
+                            horizontal-alignment: Tr.align;
                             vertical-alignment: center;
                             single-line: true;
                             accepted => { if (!busy && model-installed) { send(self.text); self.text = ""; } }
@@ -152,28 +178,30 @@ export component App inherits Window {
                         if input.text == "" : Text {
                             x: 12px;
                             width: parent.width - 24px;
-                            text: "اكتب رسالتك...";
+                            text: Tr.hint;
                             color: C.muted;
                             font-size: 16px;
-                            horizontal-alignment: right;
+                            horizontal-alignment: Tr.align;
                             vertical-alignment: center;
                         }
                     }
                 }
             }
         }
-        Rectangle { width: 1px; background: C.line; }
+        Rectangle { x: Tr.rtl ? parent.width - 271px : 270px; width: 1px; height: parent.height; background: C.line; }
         Rectangle {
+            x: Tr.rtl ? parent.width - 270px : 0px;
             width: 270px;
+            height: parent.height;
             background: C.bg;
             VerticalLayout {
                 padding: 14px;
                 spacing: 8px;
                 HorizontalLayout {
                     spacing: 10px;
-                    alignment: end;
+                    alignment: Tr.rtl ? end : start;
                     Text {
-                        text: "ARA آرا";
+                        text: Tr.window-title;
                         color: C.primary;
                         font-size: 24px;
                         font-weight: 700;
@@ -181,14 +209,14 @@ export component App inherits Window {
                     }
                     Image { source: @image-url("logo.png"); width: 40px; height: 40px; image-fit: contain; }
                 }
-                Btn { label: "+ محادثة جديدة"; primary: true; clicked => { new-chat(); } }
+                Btn { label: "+ " + Tr.new-chat; primary: true; clicked => { new-chat(); } }
                 ComboBox {
                     model: model-names;
                     current-index <=> model-index;
                     selected => { model-changed(model-index); }
                 }
                 if !model-installed : Btn {
-                    label: "تنزيل النموذج";
+                    label: Tr.download-model;
                     enabled: !busy;
                     clicked => { download(); }
                 }
@@ -197,7 +225,7 @@ export component App inherits Window {
                     color: failed-status ? C.error : C.muted;
                     font-size: 13px;
                     wrap: word-wrap;
-                    horizontal-alignment: right;
+                    horizontal-alignment: Tr.align;
                 }
                 ScrollView {
                     VerticalLayout {
@@ -214,19 +242,24 @@ export component App inherits Window {
                                 color: c.selected ? C.primary : C.text;
                                 font-size: 15px;
                                 overflow: elide;
-                                horizontal-alignment: right;
+                                horizontal-alignment: Tr.align;
                                 vertical-alignment: center;
                             }
                             TouchArea { clicked => { select-chat(i); } }
                         }
                     }
                 }
-                Btn { label: "حذف المحادثة"; clicked => { delete-chat(); } }
+                ComboBox {
+                    model: lang-names;
+                    current-index <=> lang-index;
+                    selected => { lang-changed(lang-index); }
+                }
+                Btn { label: Tr.delete-chat; clicked => { delete-chat(); } }
                 Text {
-                    text: "المحادثات مشفّرة على القرص.";
+                    text: Tr.encrypted;
                     color: C.muted;
                     font-size: 12px;
-                    horizontal-alignment: right;
+                    horizontal-alignment: Tr.align;
                 }
             }
         }
@@ -244,24 +277,24 @@ export component App inherits Window {
                 padding: 22px;
                 spacing: 12px;
                 Text {
-                    text: "تشغيل ARA Cloud؟";
+                    text: Tr.consent-title;
                     font-size: 20px;
                     font-weight: 700;
                     color: C.text;
-                    horizontal-alignment: right;
+                    horizontal-alignment: Tr.align;
                 }
                 Text {
-                    text: "عند تشغيل ARA Cloud تخرج رسائل المحادثة من هذا الكمبيوتر عبر الإنترنت. تمر عبر وسيط ARA إلى مزوّدي ذكاء اصطناعي خارجيين. يُرسَل نص المحادثة فقط، وتُخفى الإيميلات وأرقام الهاتف والبطاقات والهويات قدر الإمكان، أما الأسماء والعناوين وباقي الكلام فلا تُخفى. وسياسات المزوّدين تختلف وقد تتغير، ولا نتحكم فيها. لا ترسل أسرارًا أو معلومات حساسة. يوجد حد يومي صغير لكل تثبيت.";
+                    text: Tr.consent-body;
                     font-size: 15px;
                     color: C.muted;
                     wrap: word-wrap;
-                    horizontal-alignment: right;
+                    horizontal-alignment: Tr.align;
                 }
                 HorizontalLayout {
                     spacing: 10px;
                     alignment: end;
-                    Btn { label: "إلغاء"; width: 110px; clicked => { consent-answer(false); } }
-                    Btn { label: "فهمت، شغّله"; primary: true; width: 150px; clicked => { consent-answer(true); } }
+                    Btn { label: Tr.consent-cancel; width: 110px; clicked => { consent-answer(false); } }
+                    Btn { label: Tr.consent-accept; primary: true; width: 190px; clicked => { consent-answer(true); } }
                 }
             }
         }

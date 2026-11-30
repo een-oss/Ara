@@ -56,7 +56,7 @@ impl Engine {
             .collect();
         v.push(ModelInfo {
             id: CLOUD_ID.into(),
-            name: "ARA Cloud (أونلاين)".into(),
+            name: crate::i18n::tr("d_cloud_model"),
             size_gb: 0.0,
             installed: true,
             cloud: true,
@@ -130,7 +130,7 @@ impl Engine {
             .get(id)
             .ok_or_else(|| AraError::NotFound(format!("model {id}")))?;
         if self.store.state(spec) != InstallState::Installed {
-            return Err(AraError::NotFound("النموذج غير منزّل".into()));
+            return Err(AraError::NotFound(crate::i18n::tr("d_not_installed")));
         }
         generate_local(&self.store.model_path(&spec.id), &chat, on_text)
     }
@@ -206,36 +206,37 @@ fn install_id(dir: &Path) -> AraResult<String> {
     Ok(id)
 }
 
-/// Arabic text for an error, same wording as the phone app for ARA Cloud
-/// (`ara_cloud:<code>`, see OnlineSection.kt and values-ar/strings.xml).
+/// Text for an error in the current UI language. ARA Cloud errors reuse the
+/// phone app's strings (`online_*`, see OnlineSection.kt).
 pub fn friendly_error(e: &AraError) -> String {
+    friendly_error_in(&crate::i18n::current(), e)
+}
+
+pub fn friendly_error_in(lang: &str, e: &AraError) -> String {
+    use crate::i18n::tr_in;
     let raw = e.to_string();
     if raw.contains(CONSENT_REQUIRED) {
-        return "لم يتم إرسال أي شيء: وضع الأونلاين يحتاج موافقتك أولاً.".into();
+        return tr_in(lang, "d_cancelled");
     }
     if let Some(i) = raw.find("ara_cloud:") {
         let code: String = raw[i + "ara_cloud:".len()..]
             .chars()
             .take_while(|c| c.is_alphabetic() || *c == '_')
             .collect();
-        return match code.as_str() {
-            "user_quota" => "استخدمت إجابات اليوم عبر الإنترنت. جرّب غدًا أو استخدم نموذجًا على جهازك.",
-            "slow_down" | "ip_limit" | "registration_closed" | "busy" => {
-                "طلبات كثيرة. انتظر دقيقة وجرّب تاني."
-            }
-            "global_cap" => {
-                "سعة الإجابات عبر الإنترنت لليوم خلصت. جرّب بكرة أو استخدم نموذجًا على جهازك."
-            }
-            "disabled" => "ARA Cloud متوقف حاليًا. استخدم نموذجًا على جهازك.",
-            "too_long" => "الرسالة طويلة جدًا على ARA Cloud. اختصرها وجرّب تاني.",
-            _ => "ARA Cloud ما قدرش يرد دلوقتي. جرّب كمان شوية.",
-        }
-        .into();
+        let key = match code.as_str() {
+            "user_quota" => "online_quota_used",
+            "slow_down" | "ip_limit" | "registration_closed" | "busy" => "online_slow_down",
+            "global_cap" => "online_global_cap",
+            "disabled" => "online_disabled",
+            "too_long" => "online_too_long",
+            _ => "online_failed",
+        };
+        return tr_in(lang, key);
     }
     if raw.contains("strict offline") {
-        return "وضع عدم الاتصال الصارم مفعّل.".into();
+        return tr_in(lang, "d_strict");
     }
-    format!("حدث خطأ: {raw}")
+    format!("{}{raw}", tr_in(lang, "d_error"))
 }
 
 #[cfg(test)]
@@ -280,14 +281,16 @@ mod tests {
 
     #[test]
     fn friendly_errors_are_arabic_not_codes() {
-        let q = friendly_error(&AraError::InsufficientResources(
-            "ara_cloud:user_quota".into(),
-        ));
+        let q = friendly_error_in(
+            "ar",
+            &AraError::InsufficientResources("ara_cloud:user_quota".into()),
+        );
         assert!(q.contains("إجابات اليوم") && !q.contains("ara_cloud"));
-        let o = friendly_error(&AraError::Io("ara_cloud:upstream_failed".into()));
+        let o = friendly_error_in("ar", &AraError::Io("ara_cloud:upstream_failed".into()));
         assert!(!o.contains("ara_cloud"));
         assert!(
-            friendly_error(&AraError::Unsupported(CONSENT_REQUIRED.into())).contains("موافقتك")
+            friendly_error_in("ar", &AraError::Unsupported(CONSENT_REQUIRED.into()))
+                .contains("موافقتك")
         );
     }
 }

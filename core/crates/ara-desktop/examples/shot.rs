@@ -7,6 +7,13 @@ use std::rc::Rc;
 
 slint::include_modules!();
 
+#[path = "../src/i18n.rs"]
+mod i18n;
+#[path = "../src/locale_files.rs"]
+mod locale_files;
+#[path = "../src/ui_text.rs"]
+mod ui_text;
+
 struct P(Rc<MinimalSoftwareWindow>);
 impl Platform for P {
     fn create_window_adapter(&self) -> Result<Rc<dyn WindowAdapter>, slint::PlatformError> {
@@ -48,6 +55,7 @@ fn main() {
     let win = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
     slint::platform::set_platform(Box::new(P(win.clone()))).unwrap();
     let app = App::new().unwrap();
+    ui_text::apply_language(&app, "ar");
     app.show().unwrap();
     win.set_size(slint::PhysicalSize::new(W, H));
     app.set_chats(ModelRc::new(VecModel::from(vec![
@@ -118,4 +126,14 @@ fn main() {
     app.set_model_cloud(false);
     app.set_messages(msgs(&[]));
     snap(&win, &format!("{out}/6-empty.png"));
+
+    // 7. other languages: main screen with the consent dialog open.
+    app.set_messages(msgs(&[]));
+    app.set_model_index(1);
+    app.set_model_cloud(true);
+    app.set_show_consent(true);
+    for tag in ["en", "fr", "ru", "hi", "ja", "fa", "es"] {
+        ui_text::apply_language(&app, tag);
+        snap(&win, &format!("{out}/lang-{tag}.png"));
+    }
 }

@@ -11,7 +11,11 @@
 mod consent;
 mod engine;
 mod history;
+mod i18n;
 mod keystore;
+mod locale_files;
+mod ui_text;
+use ui_text::apply_language;
 
 use ara_core_api::AraResult;
 use consent::{ConsentGate, Decision};
@@ -108,6 +112,22 @@ fn save(st: &State) {
     }
 }
 
+/// Saved language choice: "system" or a tag from `i18n::LANGS`.
+fn read_lang_pref() -> String {
+    std::fs::read_to_string(data_dir().join("settings.json"))
+        .ok()
+        .and_then(|t| serde_json::from_str::<Value>(&t).ok())
+        .and_then(|v| v["lang"].as_str().map(str::to_string))
+        .filter(|l| l == "system" || i18n::LANGS.iter().any(|(t, _, _)| t == l))
+        .unwrap_or_else(|| "system".into())
+}
+
+fn write_lang_pref(pref: &str) {
+    let d = data_dir();
+    let _ = std::fs::create_dir_all(&d);
+    let _ = std::fs::write(d.join("settings.json"), json!({"lang": pref}).to_string());
+}
+
 fn refresh(app: &App, model_index: Option<usize>) {
     with(|st| {
         let chats: Vec<ChatItem> = st
@@ -116,7 +136,7 @@ fn refresh(app: &App, model_index: Option<usize>) {
             .enumerate()
             .map(|(i, c)| ChatItem {
                 title: if c.title.is_empty() {
-                    "محادثة".into()
+                    i18n::tr("d_chat_default").into()
                 } else {
                     c.title.as_str().into()
                 },
@@ -263,8 +283,11 @@ fn start_send(app: &App, text: String) {
                                     m.failed = true;
                                     m.content = friendly_error(&e);
                                 } else {
-                                    m.content
-                                        .push_str(&format!("\n[توقف: {}]", friendly_error(&e)));
+                                    m.content.push_str(&format!(
+                                        "\n[{}: {}]",
+                                        i18n::tr("d_stopped"),
+                                        friendly_error(&e)
+                                    ));
                                 }
                             }
                         }
@@ -308,7 +331,22 @@ fn run() -> AraResult<()> {
             .position(|m| m.installed)
             .unwrap_or(0)
     });
+    apply_language(&app, &read_lang_pref());
     refresh(&app, Some(first));
+
+    let w = app.as_weak();
+    app.on_lang_changed(move |i| {
+        let pref = if i <= 0 {
+            "system".to_string()
+        } else {
+            i18n::LANGS[(i - 1) as usize].0.to_string()
+        };
+        write_lang_pref(&pref);
+        if let Some(app) = w.upgrade() {
+            apply_language(&app, &pref);
+            refresh(&app, None);
+        }
+    });
 
     let w = app.as_weak();
     app.on_send(move |t| {
@@ -371,7 +409,7 @@ fn run() -> AraResult<()> {
         };
         let engine = with(|st| {
             st.busy = true;
-            st.status = "بدء التنزيل...".into();
+            st.status = i18n::tr("d_dl_start");
             st.status_failed = false;
             st.engine.clone()
         });
@@ -380,7 +418,7 @@ fn run() -> AraResult<()> {
             let id = model.id.clone();
             let res = engine.download(&id, &mut |pct| {
                 ui(move |app| {
-                    with(|st| st.status = format!("تنزيل... {pct}%"));
+                    with(|st| st.status = format!("{}{pct}%", i18n::tr("d_dl_progress")));
                     refresh(&app, None);
                 });
             });
@@ -389,11 +427,11 @@ fn run() -> AraResult<()> {
                     st.busy = false;
                     match res {
                         Ok(()) => {
-                            st.status = "تم التنزيل والتحقق من السلامة (SHA-256).".into();
+                            st.status = i18n::tr("d_dl_done");
                             st.status_failed = false;
                         }
                         Err(e) => {
-                            st.status = format!("فشل التنزيل: {}", friendly_error(&e));
+                            st.status = format!("{}{}", i18n::tr("d_dl_fail"), friendly_error(&e));
                             st.status_failed = true;
                         }
                     }
