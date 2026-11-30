@@ -537,7 +537,13 @@ fn run() -> AraResult<()> {
         if with(|st| st.busy) {
             // Stop/pause reaches the running generation; nothing else is safe mid-step.
             if action == 0 || action == 2 {
+                let wanted = if action == 0 {
+                    ara_missions::Status::Paused
+                } else {
+                    ara_missions::Status::Cancelled
+                };
                 with(|st| {
+                    st.tasks.request_stop(wanted);
                     if let Ok(slot) = st.step_cancel.lock() {
                         if let Some(token) = slot.as_ref() {
                             token.cancel();
@@ -767,24 +773,37 @@ fn run() -> AraResult<()> {
                     Err(e) => app.set_settings_status(friendly_error(&e).into()),
                     Ok(restored) => {
                         if let Some((chats, settings, task_data)) = restored {
-                            let saved = with(|st| st.history.save(&chats));
-                            if let Err(e) = saved {
-                                app.set_settings_status(friendly_error(&e).into());
-                                refresh(app, None);
-                                return;
-                            }
-                            let tasks_restored = match task_data.as_deref() {
-                                Some(json) => with(|st| st.tasks.import_json(json)),
-                                None => Ok(0),
+                            // Every store the restore replaces is copied first, so a
+                            // failure part way through puts the old state back rather
+                            // than leaving chats, tasks and settings from different days.
+                            let home = data_dir();
+                            let guard = backup::Snapshot::take(&[
+                                home.join("chats.enc"),
+                                home.join("settings.json"),
+                                home.join("missions"),
+                                home.join("scheduler"),
+                            ]);
+                            let mut guard = match guard {
+                                Ok(g) => g,
+                                Err(e) => {
+                                    app.set_settings_status(
+                                        format!("Restore not started: {e}").into(),
+                                    );
+                                    refresh(app, None);
+                                    return;
+                                }
                             };
-                            if let Err(e) = tasks_restored {
-                                app.set_settings_status(friendly_error(&e).into());
+                            let mut failure: Option<String> = None;
+                            if let Err(e) = with(|st| st.history.save(&chats)) {
+                                failure = Some(friendly_error(&e));
                             }
-                            with(|st| {
-                                st.chats = load_chats(&chats);
-                                st.cur = if st.chats.is_empty() { None } else { Some(0) };
-                                st.gate = ConsentGate::default();
-                            });
+                            if failure.is_none() {
+                                if let Some(json) = task_data.as_deref() {
+                                    if let Err(e) = with(|st| st.tasks.import_json(json)) {
+                                        failure = Some(friendly_error(&e));
+                                    }
+                                }
+                            }
                             let mut settings: Value =
                                 serde_json::from_str(&settings).unwrap_or_else(|_| json!({}));
                             if !settings.is_object() {
@@ -794,10 +813,37 @@ fn run() -> AraResult<()> {
                             let offline = app.get_strict_offline()
                                 || settings["strict_offline"].as_bool().unwrap_or(false);
                             settings["strict_offline"] = json!(offline);
-                            let persist = std::fs::write(
-                                data_dir().join("settings.json"),
-                                settings.to_string(),
-                            );
+                            if failure.is_none() {
+                                if let Err(e) = std::fs::write(
+                                    data_dir().join("settings.json"),
+                                    settings.to_string(),
+                                ) {
+                                    failure = Some(format!("settings write failed: {e}"));
+                                }
+                            }
+                            if let Some(why) = failure {
+                                let undone = guard.rollback();
+                                let now = with(|st| st.history.load());
+                                with(|st| {
+                                    st.chats = load_chats(&now);
+                                    st.cur = if st.chats.is_empty() { None } else { Some(0) };
+                                });
+                                let status = match undone {
+                                    Ok(()) => format!("Restore failed, previous data kept: {why}"),
+                                    Err(e) => format!(
+                                        "Restore failed and could not be undone: {why} / {e}"
+                                    ),
+                                };
+                                app.set_settings_status(status.into());
+                                refresh(app, None);
+                                return;
+                            }
+                            guard.keep();
+                            with(|st| {
+                                st.chats = load_chats(&chats);
+                                st.cur = if st.chats.is_empty() { None } else { Some(0) };
+                                st.gate = ConsentGate::default();
+                            });
                             with(|st| st.engine.set_strict_offline(offline));
                             app.set_strict_offline(offline);
                             apply_language(
@@ -805,13 +851,7 @@ fn run() -> AraResult<()> {
                                 &read_lang_pref(),
                                 with(|st| st.engine.cloud_is_local()),
                             );
-                            if let Err(e) = persist {
-                                app.set_settings_status(
-                                    format!("Chats restored, settings write failed: {e}").into(),
-                                );
-                            } else {
-                                app.set_settings_status(i18n::tr("d_restore_done").into());
-                            }
+                            app.set_settings_status(i18n::tr("d_restore_done").into());
                             audit("backup_restored");
                         } else {
                             audit("backup_exported");

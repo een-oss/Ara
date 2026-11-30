@@ -334,18 +334,22 @@ impl MissionStore {
     pub fn import_json(&self, json: &str) -> AraResult<usize> {
         let entries: std::collections::BTreeMap<String, String> = serde_json::from_str(json)
             .map_err(|_| AraError::InvalidInput("corrupted task backup".into()))?;
-        fs::create_dir_all(&self.dir)?;
-        let mut count = 0;
-        for (name, body) in entries {
+        // Check every entry before writing any of them: a rejected archive must
+        // not leave half of its contents in the live store.
+        for (name, body) in &entries {
             let ok_name = !name.is_empty()
                 && name.len() <= 96
                 && name
                     .chars()
                     .all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '-')
                 && !name.starts_with('.');
-            if !ok_name || serde_json::from_str::<serde_json::Value>(&body).is_err() {
+            if !ok_name || serde_json::from_str::<serde_json::Value>(body).is_err() {
                 return Err(AraError::InvalidInput("unsafe entry in task backup".into()));
             }
+        }
+        fs::create_dir_all(&self.dir)?;
+        let mut count = 0;
+        for (name, body) in entries {
             self.write_blob(&self.dir.join(&name), body.as_bytes())?;
             count += 1;
         }

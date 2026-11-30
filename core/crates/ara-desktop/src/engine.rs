@@ -265,6 +265,9 @@ fn run_agent(
         cancel,
         &mut |_| {},
     )?;
+    // The engine stops its decode loop on cancellation and returns the text it
+    // produced so far; a stop must never be reported as ordinary progress.
+    cancel.check()?;
     Ok(result.text)
 }
 #[cfg(not(feature = "llama"))]
