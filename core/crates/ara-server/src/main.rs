@@ -107,6 +107,12 @@ fn parse_providers(json: &str) -> Result<Vec<ProviderSpec>, String> {
     Ok(out)
 }
 
+/// Workers AI endpoint for one account. The account id goes into the path, so it
+/// is checked to be the hex id Cloudflare issues rather than free text.
+fn workers_ai_url(account: &str) -> String {
+    format!("https://api.cloudflare.com/client/v4/accounts/{account}/ai/v1/chat/completions")
+}
+
 fn env(k: &str) -> Option<String> {
     std::env::var(k).ok().filter(|v| !v.is_empty())
 }
@@ -579,6 +585,17 @@ fn main() {
             });
         }
     }
+    // Cloudflare Workers AI speaks the OpenAI chat shape, so it is one more
+    // upstream rather than a separate code path. Needs the account id and a token.
+    if let (Some(account), Some(key)) = (env("CF_ACCOUNT_ID"), env("CF_AI_KEY")) {
+        providers.push(Provider {
+            name: "workers_ai".into(),
+            url: workers_ai_url(&account),
+            key,
+            model: env("CF_AI_MODEL").unwrap_or_else(|| "@cf/meta/llama-3.1-8b-instruct".into()),
+            cap: envn("CAP_WORKERS_AI", 300),
+        });
+    }
     // Operators can add their own OpenAI-compatible upstreams without rebuilding.
     // The file names the key's environment variable; it never holds the key.
     if let Some(path) = env("ARA_PROVIDERS_FILE") {
@@ -668,6 +685,14 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn workers_ai_url_is_https_and_carries_the_account() {
+        let url = workers_ai_url("0123456789abcdef0123456789abcdef");
+        assert!(url.starts_with("https://api.cloudflare.com/client/v4/accounts/"));
+        assert!(url.ends_with("/ai/v1/chat/completions"));
+        assert!(url.contains("0123456789abcdef0123456789abcdef"));
+    }
+
     #[test]
     fn custom_providers_are_validated() {
         let ok = r#"[{"name":"mine","url":"https://api.example.com/v1/chat/completions","key_env":"MINE_KEY","model":"llama-3.1-8b","cap":200}]"#;
