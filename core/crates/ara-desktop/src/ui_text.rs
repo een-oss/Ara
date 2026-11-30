@@ -46,6 +46,8 @@ pub fn apply_language(app: &App, pref: &str, local_server: bool) {
     t.set_order_rejected(tr("d_order_rejected").into());
     t.set_order_sending(tr("d_order_sending").into());
     t.set_order_err(tr("d_order_err").into());
+    t.set_currency_label(tr("d_currency_label").into());
+    t.set_currency_auto(tr("d_currency_auto").into());
     t.set_theme_title(tr("d_theme_title").into());
     t.set_theme_light(tr("d_theme_light").into());
     t.set_theme_dark(tr("d_theme_dark").into());

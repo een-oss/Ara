@@ -106,26 +106,106 @@ pub struct Row {
 
 /// The catalog as rows in the user's language, cheapest first as the manifest
 /// orders them.
-pub fn rows(m: &Manifest, list: &[License], now_unix: u64, arabic: bool) -> Vec<Row> {
+pub fn rows(m: &Manifest, list: &[License], now_unix: u64, arabic: bool, pricing: &Pricing) -> Vec<Row> {
     m.addons
         .iter()
         .map(|a: &AddonEntry| Row {
             id: a.id.clone(),
             name: if arabic { a.name_ar.clone() } else { a.name_en.clone() },
             desc: if arabic { a.desc_ar.clone() } else { a.desc_en.clone() },
-            price: price_text(a),
+            price: pricing.text(a),
             available: a.status == "available" && a.pack_url.is_some(),
             owned: owned(list, &a.id, now_unix),
         })
         .collect()
 }
 
-fn price_text(a: &AddonEntry) -> String {
-    if a.price_egp_eg == 0 && a.price_usd_low.is_empty() {
-        return String::new();
+/// Prices from the catalog only. The region comes from the Windows regional
+/// setting on this PC and the choice never leaves it: no IP lookup, no
+/// network call, nothing about it is sent anywhere.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Pricing {
+    /// Two-letter region such as "EG", or empty when unknown.
+    pub region: String,
+    /// The user's override: None means automatic.
+    pub choice: Option<Currency>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Currency {
+    Egp,
+    Usd,
+}
+
+impl Currency {
+    /// Saved setting value: "auto", "egp" or "usd".
+    pub fn from_setting(s: &str) -> Option<Currency> {
+        match s {
+            "egp" => Some(Currency::Egp),
+            "usd" => Some(Currency::Usd),
+            _ => None,
+        }
     }
-    // EGP for Egypt, the low USD tier elsewhere; both are in the manifest.
-    format!("{} EGP · ${}", a.price_egp_eg, a.price_usd_low)
+    pub fn setting(c: Option<Currency>) -> &'static str {
+        match c {
+            None => "auto",
+            Some(Currency::Egp) => "egp",
+            Some(Currency::Usd) => "usd",
+        }
+    }
+}
+
+// Same regional tiers as the phone app (StoreScreen.kt), so a code costs the
+// same on both.
+const HIGH_INCOME: &[&str] = &[
+    "US", "CA", "GB", "IE", "FR", "DE", "NL", "BE", "LU", "CH", "AT", "IT", "ES", "PT", "SE", "NO",
+    "DK", "FI", "IS", "JP", "KR", "AU", "NZ", "SG", "IL", "TW", "HK",
+];
+const MID_INCOME: &[&str] = &[
+    "SA", "AE", "KW", "QA", "BH", "OM", "PL", "CZ", "SK", "HU", "RO", "BG", "HR", "GR", "TR", "RU",
+    "BR", "MX", "AR", "CL", "CO", "PE", "CN", "MY", "TH", "ZA",
+];
+
+impl Pricing {
+    pub fn new(region: &str, choice: Option<Currency>) -> Pricing {
+        Pricing { region: region.trim().to_uppercase(), choice }
+    }
+
+    /// The currency actually shown.
+    pub fn currency(&self) -> Currency {
+        self.choice.unwrap_or(if self.region == "EG" { Currency::Egp } else { Currency::Usd })
+    }
+
+    /// Which catalog dollar price applies: the tier of the region; the low
+    /// tier for a region in no list (Egypt included, when the user picks
+    /// USD); the high tier when the region is unknown.
+    pub fn usd_tier<'a>(&self, a: &'a AddonEntry) -> &'a str {
+        let r = self.region.as_str();
+        if HIGH_INCOME.contains(&r) {
+            &a.price_usd_high
+        } else if MID_INCOME.contains(&r) {
+            &a.price_usd_mid
+        } else if r.is_empty() {
+            &a.price_usd_high
+        } else {
+            &a.price_usd_low
+        }
+    }
+
+    pub fn text(&self, a: &AddonEntry) -> String {
+        match self.currency() {
+            Currency::Egp if a.price_egp_eg > 0 => format!("{} EGP", a.price_egp_eg),
+            Currency::Egp => String::new(),
+            Currency::Usd => {
+                let v = self.usd_tier(a);
+                if v.is_empty() {
+                    String::new()
+                } else {
+                    format!("${v}")
+                }
+            }
+        }
+    }
 }
 
 /// An order the user sent and has not seen settled yet. Kept on disk so a
@@ -247,15 +327,40 @@ mod tests {
              "version":1,"status":"coming_soon","price_egp_eg":99,"price_usd_low":"3",
              "price_usd_mid":"5","price_usd_high":"9"}]}"#;
         let m = ara_licenses::parse_manifest(json).unwrap();
-        let list = rows(&m, &[], 0, false);
+        let eg = Pricing::new("EG", None);
+        let list = rows(&m, &[], 0, false, &eg);
         assert_eq!(list[0].name, "Role");
-        assert_eq!(list[0].price, "199 EGP · $5");
+        assert_eq!(list[0].price, "199 EGP");
         assert!(list[0].available);
         assert!(!list[1].available);
         // A coming-soon add-on still shows its price.
-        assert_eq!(list[1].price, "99 EGP · $3");
-        let ar = rows(&m, &[], 0, true);
+        assert_eq!(list[1].price, "99 EGP");
+        let ar = rows(&m, &[], 0, true, &eg);
         assert_eq!(ar[0].name, "دور");
+    }
+
+    #[test]
+    fn currency_follows_the_region_with_an_override_and_the_phones_tiers() {
+        let m = ara_licenses::parse_manifest(
+            r#"{"version":3,"addons":[{"id":"a1","kind":"roles","name_ar":"د","name_en":"R","desc_ar":"و","desc_en":"D",
+            "version":1,"status":"available","price_egp_eg":199,"price_usd_low":"5","price_usd_mid":"9","price_usd_high":"19"}]}"#,
+        )
+        .unwrap();
+        let a = &m.addons[0];
+        let t = |region: &str, c: Option<Currency>| Pricing::new(region, c).text(a);
+        assert_eq!(t("EG", None), "199 EGP");
+        assert_eq!(t("eg", None), "199 EGP");
+        assert_eq!(t("US", None), "$19");
+        assert_eq!(t("SA", None), "$9");
+        assert_eq!(t("PK", None), "$5");
+        assert_eq!(t("", None), "$19");
+        // Override wins both ways; USD in Egypt uses the low tier.
+        assert_eq!(t("EG", Some(Currency::Usd)), "$5");
+        assert_eq!(t("US", Some(Currency::Egp)), "199 EGP");
+        assert_eq!(Currency::from_setting("usd"), Some(Currency::Usd));
+        assert_eq!(Currency::from_setting("auto"), None);
+        assert_eq!(Currency::from_setting("junk"), None);
+        assert_eq!(Currency::setting(Some(Currency::Egp)), "egp");
     }
 
     #[test]

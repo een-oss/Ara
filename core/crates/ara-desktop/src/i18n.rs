@@ -466,6 +466,40 @@ pub fn pick(tag: &str) -> String {
     }
 }
 
+/// Two-letter region from a locale tag ("ar-EG", "en_US.UTF-8" -> "EG", "US").
+/// Empty when the tag has none ("en", "C").
+pub fn region_of(tag: &str) -> String {
+    tag.split(['-', '_', '.', '@'])
+        .skip(1)
+        .find(|p| p.len() == 2 && p.chars().all(|c| c.is_ascii_alphabetic()))
+        .map(|p| p.to_uppercase())
+        .unwrap_or_default()
+}
+
+/// The region of the Windows regional format (locale name, for example
+/// "ar-EG") or of LANG on other systems. Read from this PC only; nothing is
+/// looked up on a network. Empty when unknown.
+pub fn system_region() -> String {
+    #[cfg(windows)]
+    {
+        use windows_sys::Win32::Globalization::GetUserDefaultLocaleName;
+        let mut buf = [0u16; 85];
+        let n = unsafe { GetUserDefaultLocaleName(buf.as_mut_ptr(), buf.len() as i32) };
+        if n > 1 {
+            return region_of(&String::from_utf16_lossy(&buf[..n as usize - 1]));
+        }
+        String::new()
+    }
+    #[cfg(not(windows))]
+    {
+        let v = ["LC_ALL", "LC_MESSAGES", "LANG"]
+            .iter()
+            .filter_map(|k| std::env::var(k).ok())
+            .find(|v| !v.is_empty() && v != "C" && v != "POSIX");
+        region_of(&v.unwrap_or_default())
+    }
+}
+
 /// The Windows or system display language.
 pub fn system_tag() -> String {
     #[cfg(windows)]
@@ -532,6 +566,16 @@ mod tests {
             assert_eq!(t[tag].len(), 138, "{tag}");
         }
         assert_eq!(t.len(), 25);
+    }
+
+    #[test]
+    fn region_is_read_from_the_locale_tag() {
+        assert_eq!(region_of("ar-EG"), "EG");
+        assert_eq!(region_of("en_US.UTF-8"), "US");
+        assert_eq!(region_of("sr-Latn-RS"), "RS");
+        assert_eq!(region_of("en"), "");
+        assert_eq!(region_of("C"), "");
+        assert_eq!(region_of(""), "");
     }
 
     #[test]

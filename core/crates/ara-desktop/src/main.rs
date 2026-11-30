@@ -383,7 +383,22 @@ fn engine_install_id(dir: &std::path::Path) -> String {
         .unwrap_or_default()
 }
 
+/// Currency choice saved in settings ("auto", "egp", "usd") and the region of
+/// this PC. Both stay on this PC.
+fn store_choice() -> Option<store::Currency> {
+    store::Currency::from_setting(read_settings()["currency"].as_str().unwrap_or("auto"))
+}
+
+fn store_pricing() -> store::Pricing {
+    store::Pricing::new(&i18n::system_region(), store_choice())
+}
+
 fn refresh_store(app: &App) {
+    app.set_store_currency_index(match store_choice() {
+        None => 0,
+        Some(store::Currency::Egp) => 1,
+        Some(store::Currency::Usd) => 2,
+    });
     let dir = data_dir();
     let catalog = store::cached(&dir);
     let list = store::licenses(&dir);
@@ -394,7 +409,7 @@ fn refresh_store(app: &App) {
     let arabic = i18n::current() == "ar";
     let (items, names) = match &catalog {
         Some(m) => {
-            let rows = store::rows(m, &list, now, arabic);
+            let rows = store::rows(m, &list, now, arabic, &store_pricing());
             let items: Vec<StoreItem> = rows
                 .iter()
                 .map(|r| StoreItem {
@@ -1495,6 +1510,21 @@ fn run() -> AraResult<()> {
                 audit("store_catalog_refreshed");
             }
             Err(e) => app.set_store_status(format!("{e}").into()),
+        }
+        refresh_store(&app);
+    });
+
+    let w_cur = app.as_weak();
+    app.on_store_currency_changed(move |i| {
+        let Some(app) = w_cur.upgrade() else { return };
+        let choice = match i {
+            1 => Some(store::Currency::Egp),
+            2 => Some(store::Currency::Usd),
+            _ => None,
+        };
+        if let Err(e) = write_setting("currency", json!(store::Currency::setting(choice))) {
+            app.set_store_status(friendly_error(&e).into());
+            return;
         }
         refresh_store(&app);
     });

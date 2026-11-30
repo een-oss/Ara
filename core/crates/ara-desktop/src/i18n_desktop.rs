@@ -5663,6 +5663,153 @@ const ST_TABLES: &[(&str, Table)] = &[
     ("zh", ST_ZH),
 ];
 
+const CU_AR: Table = &[
+    ("d_currency_label", "العملة"),
+    ("d_currency_auto", "تلقائي (من منطقة ويندوز)"),
+];
+
+const CU_BN: Table = &[
+    ("d_currency_label", "মুদ্রা"),
+    ("d_currency_auto", "স্বয়ংক্রিয় (Windows অঞ্চল অনুযায়ী)"),
+];
+
+const CU_DE: Table = &[
+    ("d_currency_label", "Währung"),
+    ("d_currency_auto", "Automatisch (aus der Windows-Region)"),
+];
+
+const CU_EL: Table = &[
+    ("d_currency_label", "Νόμισμα"),
+    ("d_currency_auto", "Αυτόματα (από την περιοχή των Windows)"),
+];
+
+const CU_EN: Table = &[
+    ("d_currency_label", "Currency"),
+    ("d_currency_auto", "Automatic (from the Windows region)"),
+];
+
+const CU_ES: Table = &[
+    ("d_currency_label", "Moneda"),
+    ("d_currency_auto", "Automática (según la región de Windows)"),
+];
+
+const CU_FA: Table = &[
+    ("d_currency_label", "واحد پول"),
+    ("d_currency_auto", "خودکار (از منطقه ویندوز)"),
+];
+
+const CU_FR: Table = &[
+    ("d_currency_label", "Devise"),
+    ("d_currency_auto", "Automatique (selon la région Windows)"),
+];
+
+const CU_HI: Table = &[
+    ("d_currency_label", "मुद्रा"),
+    ("d_currency_auto", "स्वचालित (Windows क्षेत्र से)"),
+];
+
+const CU_ID: Table = &[
+    ("d_currency_label", "Mata uang"),
+    ("d_currency_auto", "Otomatis (dari wilayah Windows)"),
+];
+
+const CU_IT: Table = &[
+    ("d_currency_label", "Valuta"),
+    ("d_currency_auto", "Automatica (dall'area geografica di Windows)"),
+];
+
+const CU_JA: Table = &[
+    ("d_currency_label", "通貨"),
+    ("d_currency_auto", "自動（Windows の地域から）"),
+];
+
+const CU_KO: Table = &[
+    ("d_currency_label", "통화"),
+    ("d_currency_auto", "자동(Windows 지역 기준)"),
+];
+
+const CU_MS: Table = &[
+    ("d_currency_label", "Mata wang"),
+    ("d_currency_auto", "Automatik (daripada rantau Windows)"),
+];
+
+const CU_NL: Table = &[
+    ("d_currency_label", "Valuta"),
+    ("d_currency_auto", "Automatisch (uit de Windows-regio)"),
+];
+
+const CU_PL: Table = &[
+    ("d_currency_label", "Waluta"),
+    ("d_currency_auto", "Automatycznie (z regionu Windows)"),
+];
+
+const CU_PT: Table = &[
+    ("d_currency_label", "Moeda"),
+    ("d_currency_auto", "Automática (da região do Windows)"),
+];
+
+const CU_RU: Table = &[
+    ("d_currency_label", "Валюта"),
+    ("d_currency_auto", "Автоматически (по региону Windows)"),
+];
+
+const CU_SW: Table = &[
+    ("d_currency_label", "Sarafu"),
+    ("d_currency_auto", "Kiotomatiki (kutoka eneo la Windows)"),
+];
+
+const CU_TR: Table = &[
+    ("d_currency_label", "Para birimi"),
+    ("d_currency_auto", "Otomatik (Windows bölgesinden)"),
+];
+
+const CU_UK: Table = &[
+    ("d_currency_label", "Валюта"),
+    ("d_currency_auto", "Автоматично (за регіоном Windows)"),
+];
+
+const CU_UR: Table = &[
+    ("d_currency_label", "کرنسی"),
+    ("d_currency_auto", "خودکار (ونڈوز ریجن سے)"),
+];
+
+const CU_VI: Table = &[
+    ("d_currency_label", "Tiền tệ"),
+    ("d_currency_auto", "Tự động (theo khu vực Windows)"),
+];
+
+const CU_ZH: Table = &[
+    ("d_currency_label", "货币"),
+    ("d_currency_auto", "自动（根据 Windows 地区）"),
+];
+
+const CU_TABLES: &[(&str, Table)] = &[
+    ("ar", CU_AR),
+    ("bn", CU_BN),
+    ("de", CU_DE),
+    ("el", CU_EL),
+    ("en", CU_EN),
+    ("es", CU_ES),
+    ("fa", CU_FA),
+    ("fr", CU_FR),
+    ("hi", CU_HI),
+    ("id", CU_ID),
+    ("it", CU_IT),
+    ("ja", CU_JA),
+    ("ko", CU_KO),
+    ("ms", CU_MS),
+    ("nl", CU_NL),
+    ("pl", CU_PL),
+    ("pt", CU_PT),
+    ("ru", CU_RU),
+    ("sw", CU_SW),
+    ("tr", CU_TR),
+    ("uk", CU_UK),
+    ("ur", CU_UR),
+    ("vi", CU_VI),
+    ("zh", CU_ZH),
+];
+
 const CL_TABLES: &[(&str, Table)] = &[
     ("ar", CL_AR),
     ("bn", CL_BN),
@@ -5711,6 +5858,7 @@ pub fn get(lang: &str, key: &str) -> Option<&'static str> {
         .or_else(|| look(TH_TABLES))
         .or_else(|| look(TN_TABLES))
         .or_else(|| look(ST_TABLES))
+        .or_else(|| look(CU_TABLES))
 }
 
 /// Every key this module is expected to cover.
@@ -5742,6 +5890,8 @@ pub const KEYS: &[&str] = &[
     "d_theme_light",
     "d_theme_dark",
     "d_tasks_need_model",
+    "d_currency_label",
+    "d_currency_auto",
     "d_buy_title",
     "d_device_id",
     "d_copy_id",
