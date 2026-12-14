@@ -118,7 +118,8 @@ class ChatSession private constructor(private val app: Context) {
         (0 until (rows?.length() ?: 0)).mapNotNull { i ->
             val row = rows?.optJSONObject(i) ?: return@mapNotNull null
             if (row.optJSONObject("install")?.optString("state") != "installed") return@mapNotNull null
-            row.optJSONObject("spec")?.optString("id")?.takeUnless { it.isBlank() }
+            // The model spec is flattened into the row, so the id is top-level.
+            row.optString("id").takeUnless { it.isBlank() }
         }
     }.getOrDefault(emptyList())
 
