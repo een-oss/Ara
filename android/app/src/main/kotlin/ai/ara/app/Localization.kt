@@ -8,17 +8,41 @@ import androidx.compose.ui.platform.LocalConfiguration
 import java.util.Locale
 
 /**
- * Applies the user's in-app language choice (Settings/top-bar toggle) on top
- * of the context the Activity was created with. "system" leaves the phone's
- * locale untouched. Called from `MainActivity.attachBaseContext`, so every
- * resource read below it — including the splash and the first frame — is
- * already in the chosen language.
+ * Every language the in-app picker offers, in the order it shows them.
+ * "system" follows the phone. Each tag needs its own `values-<tag>` folder;
+ * `LocaleCoverageTest` fails the build if one is missing or if a language
+ * folder exists that the picker never offers. "id" is Indonesian, whose
+ * resources Android keeps under the legacy qualifier `values-in`.
+ */
+val SUPPORTED_LANGUAGE_TAGS = listOf(
+    "system", "ar", "en", "tr", "es", "fr", "de", "ru", "fa", "ur", "id", "pt", "it",
+    "hi", "zh", "ko", "ja", "nl", "pl", "uk", "bn", "vi", "ms", "sw", "el",
+)
+
+/**
+ * Applies the user's in-app language choice (Settings) on top of the context
+ * the Activity was created with. "system" leaves the phone's own locale in
+ * place. Called from `MainActivity.attachBaseContext`, so every resource read
+ * below it - including the splash and the first frame - is already in the
+ * chosen language.
+ *
+ * The process default locale is set on both paths. It used to be set only
+ * when a language was chosen, so picking Arabic and then going back to
+ * "system" left Arabic as `Locale.getDefault()` for the rest of the process:
+ * the phone's own language never came back, and anything that reads the
+ * default locale (the voice language, formatters) kept answering in Arabic
+ * until the app was killed.
  */
 fun wrapWithAppLocale(base: Context): Context {
     val tag = readAppLocalePref(base)
-    if (tag == "system") return base
-    val locale = Locale.forLanguageTag(tag)
+    val system = base.resources.configuration.locales[0]
+    val locale = if (tag == "system" || tag.isBlank()) {
+        if (system.language.isNullOrEmpty()) Locale.getDefault() else system
+    } else {
+        Locale.forLanguageTag(tag)
+    }
     Locale.setDefault(locale)
+    if (tag == "system" || tag.isBlank()) return base
     val config = Configuration(base.resources.configuration)
     config.setLocale(locale)
     config.setLayoutDirection(locale)

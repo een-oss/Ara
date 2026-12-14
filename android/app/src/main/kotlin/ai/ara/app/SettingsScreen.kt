@@ -481,7 +481,7 @@ fun SettingsScreen(
             text = {
                 Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState())) {
                     val current = readAppLocalePref(ctx)
-                    listOf("system", "ar", "en", "tr", "es", "fr", "de", "ru", "fa", "ur", "id", "pt", "it", "hi", "zh", "ko", "ja", "nl", "pl", "uk", "bn", "vi", "ms", "sw", "el").forEach { tag ->
+                    SUPPORTED_LANGUAGE_TAGS.forEach { tag ->
                         val label = when (tag) {
                             "system" -> stringResource(R.string.language_system)
                             else -> localeDisplayName(tag)
