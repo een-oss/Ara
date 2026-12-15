@@ -25,6 +25,16 @@ class LocaleCoverageTest {
         return null
     }
 
+    /** [resDir], or a skipped test when the resources are not reachable. */
+    private fun resOrSkip(): File {
+        val dir = resDir()
+        if (dir == null) {
+            assumeTrue("app resources not found from ${File("").absolutePath}", false)
+            return File(".")
+        }
+        return dir
+    }
+
     /** Translatable strings of one values folder: name -> text. */
     private fun strings(dir: File): Map<String, String> {
         val file = File(dir, "strings.xml")
@@ -53,8 +63,7 @@ class LocaleCoverageTest {
 
     @Test
     fun arabicTranslatesEveryTranslatableString() {
-        val res = resDir()
-        assumeTrue("app resources not found from ${File("").absolutePath}", res != null)
+        val res = resOrSkip()
         val base = strings(File(res, "values"))
         assertTrue("base strings did not parse (${base.size})", base.size > 400)
         val ar = strings(File(res, "values-ar"))
@@ -64,8 +73,7 @@ class LocaleCoverageTest {
 
     @Test
     fun everyOfferedLanguageHasItsResources() {
-        val res = resDir()
-        assumeTrue("app resources not found from ${File("").absolutePath}", res != null)
+        val res = resOrSkip()
         for (tag in SUPPORTED_LANGUAGE_TAGS.filter { it != "system" }) {
             assertTrue(
                 "the picker offers \"$tag\" but res/${folderFor(tag)} does not exist",
@@ -76,8 +84,7 @@ class LocaleCoverageTest {
 
     @Test
     fun noLanguageFolderIsUnreachableFromThePicker() {
-        val res = resDir()
-        assumeTrue("app resources not found from ${File("").absolutePath}", res != null)
+        val res = resOrSkip()
         val offered = SUPPORTED_LANGUAGE_TAGS.map { folderFor(it) }.toSet()
         val unreachable = res.listFiles()
             .orEmpty()
@@ -91,13 +98,12 @@ class LocaleCoverageTest {
 
     @Test
     fun everyTranslationKeepsItsPlaceholders() {
-        val res = resDir()
-        assumeTrue("app resources not found from ${File("").absolutePath}", res != null)
+        val res = resOrSkip()
         val base = strings(File(res, "values"))
         val problems = ArrayList<String>()
         res.listFiles().orEmpty().filter { it.isDirectory && it.name.startsWith("values-") }.forEach { dir ->
-            strings(dir).forEach { (key, text) ->
-                val expected = base[key] ?: return@forEach
+            strings(dir).forEach strings@{ (key, text) ->
+                val expected = base[key] ?: return@strings
                 if (placeholders(expected) != placeholders(text)) {
                     problems.add("${dir.name}/$key: ${placeholders(text)} vs ${placeholders(expected)}")
                 }
