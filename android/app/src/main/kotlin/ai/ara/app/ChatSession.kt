@@ -62,33 +62,66 @@ class ChatSession private constructor(private val app: Context) {
         voiceOutput.speakingChanged = { isSpeaking -> speaking = isSpeaking }
     }
 
-    private val modelPrefs = app.getSharedPreferences("chat_session", Context.MODE_PRIVATE)
+    private val modelPrefs = app.getSharedPreferences(LastModel.PREFS, Context.MODE_PRIVATE)
 
-    /** Refreshes the loaded-model state. The core keeps the loaded model
-     *  only in memory, so after every app start nothing was loaded and the
-     *  first-run "download a model" card and a "no model loaded" error
-     *  showed even though the model file was on disk. Now the last model
-     *  that was loaded is remembered and reloaded here when nothing is
-     *  loaded (local models only; failure falls back to the old state). */
+    /** True while a refresh is in flight: ChatScreen asks twice (once for the
+     *  model, once after the router/cloud setup) and a second pass would only
+     *  repeat the same load and catalog scan. */
+    private var refreshing = false
+
+    /** Refreshes the loaded-model state. The core keeps the loaded model in
+     *  memory only, so after every app start nothing was loaded and the
+     *  first-run "download a model" card and a "no model loaded" error showed
+     *  even though the model file was on disk. Now the model loaded last is
+     *  remembered and reloaded here; with no memory yet (a download that was
+     *  never loaded) the single installed model is loaded instead. A
+     *  remembered id whose file is gone is dropped. See [LastModel]. */
     fun refreshLoaded(bridge: CoreBridge) {
+        if (refreshing) return
+        refreshing = true
         scope.launch {
-            var id = bridge.io { loadedModel() }
-            if (id == null) {
-                val last = modelPrefs.getString("last_model", null)
-                if (last != null && !last.startsWith("cloud:")) {
-                    runCatching { bridge.io { loadModel(last) } }
-                    id = bridge.io { loadedModel() }
+            try {
+                var id = bridge.io { loadedModel() }
+                if (id == null) {
+                    val remembered = modelPrefs.getString(LastModel.KEY, null)
+                    val installed = installedLocalIds(bridge)
+                    for (candidate in LastModel.candidates(id, remembered, installed)) {
+                        runCatching { bridge.io { loadModel(candidate) } }
+                        id = bridge.io { loadedModel() }
+                        if (id != null) break
+                    }
+                    if (id == null && remembered != null) {
+                        // The remembered file is gone (deleted or never
+                        // finished): drop it so the next start is clean.
+                        modelPrefs.edit().remove(LastModel.KEY).apply()
+                    }
                 }
+                LastModel.toRemember(id)?.let {
+                    modelPrefs.edit().putString(LastModel.KEY, it).apply()
+                }
+                // ARA Cloud counts as a ready model: with no local model
+                // loaded the core answers through it, so the composer must
+                // stay enabled.
+                if (id == null && runCatching { bridge.io { onlineReady() } }.getOrDefault(false)) {
+                    id = "cloud:ara-online/proxy"
+                }
+                loaded = id
+            } finally {
+                refreshing = false
             }
-            if (id != null && !id.startsWith("cloud:")) modelPrefs.edit().putString("last_model", id).apply()
-            // ARA Cloud counts as a ready model: with no local model loaded
-            // the core answers through it, so the composer must stay enabled.
-            if (id == null && runCatching { bridge.io { onlineReady() } }.getOrDefault(false)) {
-                id = "cloud:ara-online/proxy"
-            }
-            loaded = id
         }
     }
+
+    /** Ids of the models whose files are fully installed on this device. */
+    private suspend fun installedLocalIds(bridge: CoreBridge): List<String> = runCatching {
+        val rows = bridge.models("automatic", "", "").optJSONArray("models")
+        (0 until (rows?.length() ?: 0)).mapNotNull { i ->
+            val row = rows?.optJSONObject(i) ?: return@mapNotNull null
+            if (row.optJSONObject("install")?.optString("state") != "installed") return@mapNotNull null
+            // The model spec is flattened into the row, so the id is top-level.
+            row.optString("id").takeUnless { it.isBlank() }
+        }
+    }.getOrDefault(emptyList())
 
     fun ensurePersonas(bridge: CoreBridge) {
         if (personasLoaded) return
