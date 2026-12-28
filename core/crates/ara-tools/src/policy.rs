@@ -53,6 +53,7 @@ impl PermissionStore {
             Memory,
             SmartHome,
             MediaGeneration,
+            DelegateRemote,
         ] {
             s.set(p, Grant::Always);
         }

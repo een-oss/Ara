@@ -169,7 +169,28 @@ pub fn service_manifests() -> Vec<ToolManifest> {
             SideEffect::External,
             Runtime::Service,
         ),
+        hermes_manifest(),
     ]
+}
+
+/// `hermes_delegate` needs a much longer budget than the other core tools: the
+/// remote agent runs its own tool loop before it answers.
+fn hermes_manifest() -> ToolManifest {
+    let mut m = manifest(
+        "hermes_delegate",
+        "Hand one task to the user's Hermes Agent on their machine and return its answer with the commands it ran, its exit code and raw output. Read-only tasks only.",
+        vec![
+            ("task", ParamSpec::string(1000, true, "what Hermes should do, in plain language")),
+            ("task_id", ParamSpec::string(64, true, "id ARA assigns; checked against the reply")),
+        ],
+        vec![Permission::DelegateRemote],
+        SideEffect::External,
+        Runtime::Core,
+    );
+    m.timeout_ms = 120_000;
+    m.max_output_bytes = 32_768;
+    m.rate_per_minute = 6;
+    m
 }
 
 pub const APPS: &[&str] = &[
@@ -381,6 +402,14 @@ pub fn precheck(tool: &str, args: &Value) -> Result<(), String> {
         }
     }
     match tool {
+        "hermes_delegate" => {
+            if s("task").map(str::trim).unwrap_or("").is_empty() {
+                return Err("task must not be empty".into());
+            }
+            if s("task_id").map(str::trim).unwrap_or("").is_empty() {
+                return Err("task_id must not be empty".into());
+            }
+        }
         "open_url" => {
             let u = s("url").unwrap_or("");
             let host = u.strip_prefix("https://").unwrap_or("");
@@ -451,6 +480,7 @@ pub fn summarize(m: &ToolManifest, args: &Value) -> String {
         format!("«{t}»")
     };
     match m.id.as_str() {
+        "hermes_delegate" => format!("Hermes → {}", short(s("task"))),
         "whatsapp_compose" => format!("WhatsApp → {}: {}", or_pick(s("phone")), short(s("text"))),
         "telegram_compose" => format!("Telegram → (choose chat): {}", short(s("text"))),
         "sms_compose" => format!("SMS → {}: {}", or_pick(s("phone")), short(s("text"))),
@@ -523,6 +553,7 @@ pub fn run_core(call: &ToolCall) -> AraResult<Value> {
                 "reading_minutes": (words as f64 / 200.0 * 10.0).ceil() / 10.0,
             }))
         }
+        "hermes_delegate" => crate::hermes::delegate(s("task_id"), s("task")),
         other => Err(AraError::NotFound(format!("core tool '{other}'"))),
     }
 }

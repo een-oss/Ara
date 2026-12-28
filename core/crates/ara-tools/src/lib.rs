@@ -14,6 +14,7 @@
 
 pub mod builtin;
 pub mod content_policy;
+pub mod hermes;
 pub mod parse;
 pub mod personas;
 pub mod policy;
@@ -57,6 +58,10 @@ pub enum Permission {
     /// in `precheck` first, regardless of this permission's grant — a
     /// refused prompt never reaches the network at all.
     MediaGeneration,
+    /// Hand a task to the user's own Hermes Agent on their machine and bring the
+    /// result back. Separate from the API Hub providers: Hermes is an agent, not
+    /// an inference endpoint, and its answers arrive as claims to be checked.
+    DelegateRemote,
 }
 
 /// What happens to the world when the tool runs.

@@ -314,6 +314,7 @@ dependencies = [
  "ara-crypto",
  "serde",
  "serde_json",
+ "ureq",
 ]
 
 [[package]]

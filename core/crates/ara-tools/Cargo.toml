@@ -10,3 +10,4 @@ ara-core-api.workspace = true
 ara-crypto = { path = "../ara-crypto" }
 serde.workspace = true
 serde_json.workspace = true
+ureq = { version = "=3.5.1", default-features = false, features = ["rustls"] }
