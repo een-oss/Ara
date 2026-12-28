@@ -73,7 +73,23 @@ So:
 
 * The FFI method and the settings screen (endpoint, token, timeout, CA, and a
   "test connection" action). The Rust side takes its settings through
-  `ara_tools::hermes::configure`.
+  `ara_tools::hermes::configure`. The three methods below were written against
+  `ara-ffi`'s `Core` but could not be compiled here - that crate builds
+  llama.cpp through `llama-cpp-sys-2`, whose native build fails in this
+  environment - so they were removed rather than committed unverified:
+
+  ```rust
+  pub fn hermes_configure(&self, endpoint: String, api_key: String,
+                          ca_pem: Option<String>) -> Result<(), FfiError>;
+  pub fn hermes_disable(&self);
+  pub fn hermes_delegate(&self, task: String, task_id: String) -> Result<String, FfiError>;
+  ```
+
+  `endpoint` is what the user pastes (`https://192.168.1.20:8443` for the
+  proxy, `http://127.0.0.1:8642` when both run on one machine); the key is the
+  proxy token. `hermes_delegate` returns the judged JSON and must be refused
+  under Strict Offline Mode before any socket opens, like the other cloud calls
+  in that file.
 * A LAN test from a second device.
 * Supervising the Hermes gateway so a reboot does not silently stop the cron
   jobs.
